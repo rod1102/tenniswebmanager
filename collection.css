@@ -207,7 +207,7 @@
 .progres .barre i { display: block; height: 100%; background: var(--ball); border-radius: 4px; }
 .album { display: grid; gap: 14px; }
 .page-joueur { display: grid; grid-template-columns: 170px 1fr; gap: 16px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
-.page-joueur .qui b { display: block; font-family: var(--display); font-weight: 900; font-size: 22px; line-height: 1; text-transform: uppercase; }
+.page-joueur .qui b { display: block; font-family: var(--display); font-weight: 900; font-size: 22px; line-height: 1; text-transform: uppercase; color: #fff; }
 .page-joueur .qui span { font-size: 12.5px; color: var(--muted); }
 .slots { display: flex; flex-wrap: wrap; gap: 12px; }
 .slot { display: grid; gap: 4px; justify-items: center; font-size: 11px; color: var(--muted); font-family: var(--mono); }
