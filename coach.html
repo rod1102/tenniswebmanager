@@ -10,6 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=20261127b">
+    <link rel="stylesheet" href="collection.css?v=20261201">
 </head>
 <body>
     <div class="dashboard-page">
@@ -29,6 +30,7 @@
                         <a href="annuaire.html">Annuaire</a>
                         <a href="capitanat.html">Capitanat</a>
                         <a href="statistiques.html">Statistiques</a>
+                        <a href="collection.html">Collection</a>
                         <a href="regles.html">Règles</a>
                         <a href="https://discord.gg/G4NrCJQaxC" target="_blank" rel="noopener">Discord</a>
                         <a href="admin.html" id="admin-link" style="display:none;">Administration</a>
@@ -45,6 +47,7 @@
                 <button class="tab-btn" data-tab="palmares">Palmarès</button>
                 <button class="tab-btn" data-tab="pronostics">Pronostics</button>
                 <button class="tab-btn" data-tab="badges">Badges</button>
+                <button class="tab-btn" data-tab="collection">Collection</button>
             </div>
 
             <div class="tab-panel" id="tab-infos"></div>
@@ -52,6 +55,18 @@
             <div class="tab-panel" id="tab-palmares" style="display:none;"></div>
             <div class="tab-panel" id="tab-pronostics" style="display:none;"></div>
             <div class="tab-panel" id="tab-badges" style="display:none;"></div>
+            <div class="tab-panel" id="tab-collection" style="display:none;">
+                <div class="col-scope">
+                    <div class="album-tete">
+                        <div class="onglets" role="tablist" id="col-onglets">
+                            <button type="button" class="onglet" role="tab" aria-selected="true" data-o="joueurs">Joueurs</button>
+                            <button type="button" class="onglet" role="tab" aria-selected="false" data-o="moments">Moments</button>
+                        </div>
+                        <div class="progres" id="col-progres"></div>
+                    </div>
+                    <div class="album" id="col-album"><p class="match-hint">Chargement...</p></div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -273,6 +288,35 @@
             }).catch(function () {});
         }
 
+        // Onglet Collection (2026-12-01) : album en lecture seule des cartes du coach,
+        // meme rendu que collection.html (collection.js) ; une carte s'ouvre en grand au clic.
+        let collection = null;
+        let ongletCollection = 'joueurs';
+        function rendreCollection() {
+            document.querySelectorAll('#col-onglets .onglet').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.o === ongletCollection)); });
+            const cartes = (collection.cartes || []).filter(function (c) { return (c.famille === 'moment') === (ongletCollection === 'moments'); });
+            const nbPages = new Set(cartes.map(function (c) { return (c.joueur ? c.joueur.playerId : 0) + ':' + (c.tournoi ? c.tournoi.id : 0); })).size;
+            document.getElementById('col-progres').innerHTML = '<span>' + cartes.length + ' carte' + (cartes.length > 1 ? 's' : '') + ' · ' + nbPages + ' ' + (ongletCollection === 'moments' ? 'Moment' : 'joueur') + (nbPages > 1 ? 's' : '') + '</span>';
+            window.TWMCollection.rendreAlbum(document.getElementById('col-album'), collection, ongletCollection);
+        }
+        async function chargerCollection() {
+            try {
+                const rep = await fetch('/api/collection/coach/' + encodeURIComponent(coachId));
+                const d = await rep.json();
+                if (!rep.ok) throw new Error(d.error);
+                collection = d;
+                rendreCollection();
+            } catch (err) {
+                document.getElementById('col-album').innerHTML = '<p class="match-hint">' + ((err && err.message) || 'Impossible de charger la collection.') + '</p>';
+            }
+        }
+        document.getElementById('col-onglets').addEventListener('click', function (e) {
+            const b = e.target.closest('[data-o]');
+            if (!b || !collection) return;
+            ongletCollection = b.dataset.o;
+            rendreCollection();
+        });
+
         async function chargerFiche() {
             const response = await fetch('/api/coach/' + coachId);
             const data = await response.json();
@@ -293,6 +337,7 @@
             afficherPalmares(data);
             afficherPronos(data);
             afficherBadges(data);
+            chargerCollection();
         }
 
         document.getElementById('logout-btn').addEventListener('click', function (e) {
@@ -315,6 +360,7 @@
         verifierAdmin();
         chargerFiche();
     </script>
+    <script src="collection.js?v=20261201"></script>
     <script src="retour.js?v=20260829"></script>
     <script src="cloche.js?v=20261124b"></script>
     <script src="cadeaux.js?v=20261126b"></script>

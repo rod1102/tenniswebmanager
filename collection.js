@@ -107,8 +107,68 @@
     }
     document.addEventListener('click', function (e) {
         const f = e.target.closest && e.target.closest('.flip');
-        if (f) f.classList.toggle('retournee');
+        if (!f) return;
+        // Dans l'album, une carte s'ouvre en grand (2026-12-01) ; ailleurs elle se retourne.
+        if (f.dataset.zoom != null && zoomCartes[f.dataset.zoom]) { ouvrirZoom(zoomCartes[f.dataset.zoom]); return; }
+        f.classList.toggle('retournee');
     });
+
+    /* ---------- Carte en grand (3/4 de la hauteur de l'ecran) ---------- */
+    let zoomCartes = [];
+    function ouvrirZoom(exemplaires) {
+        let i = 0;
+        const fond = document.createElement('div');
+        fond.className = 'col-scope col-zoom';
+        fond.setAttribute('role', 'dialog');
+        fond.setAttribute('aria-modal', 'true');
+        document.body.appendChild(fond);
+        document.body.style.overflow = 'hidden';
+        const precedentFocus = document.activeElement;
+        function taille() {
+            // carte = 15em x 21em : hauteur = 75 % de l'ecran, sans deborder en largeur
+            return Math.max(8, Math.min(window.innerHeight * 0.75 / 21, window.innerWidth * 0.92 / 15));
+        }
+        function dessiner() {
+            const c = exemplaires[i];
+            const plusieurs = exemplaires.length > 1;
+            fond.setAttribute('aria-label', 'Carte ' + nomDe(c));
+            fond.innerHTML = '<button type="button" class="zoom-fermer" aria-label="Fermer">✕</button>' +
+                '<div class="zoom-carte">' + carteFlip(c, taille()) + '</div>' +
+                '<div class="zoom-legende">' +
+                (plusieurs ? '<button type="button" class="zoom-nav" data-pas="-1" aria-label="Exemplaire précédent">‹</button>' : '') +
+                '<span><b style="color:var(--r-' + c.rarete + ')">' + RLABEL[c.rarete] + '</b> · N° ' + serial(c.numero, c.total) +
+                (plusieurs ? ' · exemplaire ' + (i + 1) + '/' + exemplaires.length : '') + '<br><small>Touche la carte pour la retourner</small></span>' +
+                (plusieurs ? '<button type="button" class="zoom-nav" data-pas="1" aria-label="Exemplaire suivant">›</button>' : '') +
+                '</div>';
+            fond.querySelector('.zoom-fermer').focus();
+        }
+        function fermer() {
+            fond.remove();
+            document.body.style.overflow = '';
+            document.removeEventListener('keydown', clavier);
+            window.removeEventListener('resize', redim);
+            if (precedentFocus && precedentFocus.focus) precedentFocus.focus();
+        }
+        function clavier(e) {
+            if (e.key === 'Escape') fermer();
+            else if (exemplaires.length > 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+                i = (i + (e.key === 'ArrowLeft' ? -1 : 1) + exemplaires.length) % exemplaires.length; dessiner();
+            }
+        }
+        function redim() {
+            const retournee = !!fond.querySelector('.flip.retournee');
+            dessiner();
+            if (retournee) fond.querySelector('.flip').classList.add('retournee');
+        }
+        fond.addEventListener('click', function (e) {
+            const nav = e.target.closest('.zoom-nav');
+            if (nav) { e.stopPropagation(); i = (i + Number(nav.dataset.pas) + exemplaires.length) % exemplaires.length; dessiner(); return; }
+            if (e.target === fond || e.target.closest('.zoom-fermer')) fermer();
+        });
+        document.addEventListener('keydown', clavier);
+        window.addEventListener('resize', redim);
+        dessiner();
+    }
 
     /* ---------- Ouverture animee (plein ecran) ---------- */
     const reduit = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -217,6 +277,7 @@
         }
         liste.sort(function (a, b) { return nomDe(a.base).localeCompare(nomDe(b.base)); });
         const tirage = onglet === 'moments' ? data.tirages.moment : data.tirages.joueur;
+        zoomCartes = [];
         conteneur.innerHTML = liste.map(function (p) {
             const b = p.base, j = b.joueur || {}, t = b.tournoi;
             const titre = t ? t.nom : (j.prenom + ' ' + j.nom);
@@ -228,7 +289,9 @@
                     const n = rest[r] || 0;
                     const lib = '<span style="color:var(--r-' + r + ')">' + RNOM[r] + '</span><span>' + n + ' restant' + (n > 1 ? 's' : '') + '</span>';
                     if (!own) return '<div class="slot"><div class="case-vide"><div><b>?</b>' + RNOM[r] + '<br>/' + tirage[r] + '</div></div>' + lib + '</div>';
-                    return '<div class="slot"><div class="' + (own.length > 1 ? 'double' : '') + '" data-n="×' + own.length + '">' + carteFlip(own[0], 7) + '</div>' + lib + '</div>';
+                    zoomCartes.push(own);
+                    const vignette = carteFlip(own[0], 7).replace('<button type="button" class="flip"', '<button type="button" class="flip" data-zoom="' + (zoomCartes.length - 1) + '"').replace('aria-label="Retourner la carte', 'aria-label="Afficher en grand la carte');
+                    return '<div class="slot"><div class="' + (own.length > 1 ? 'double' : '') + '" data-n="×' + own.length + '">' + vignette + '</div>' + lib + '</div>';
                 }).join('') + '</div></div>';
         }).join('');
     }

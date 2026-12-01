@@ -335,9 +335,12 @@ module.exports = function installerCollectionAvent(app, db, outils) {
     /* ---------------- Album ---------------- */
     // Mes cartes + pour chaque joueur / Moment present dans l'album, combien
     // d'exemplaires de chaque rarete restent a trouver dans tout le jeu.
-    app.get('/api/collection', function (req, res) {
+    // /api/collection = mes cartes ; /api/collection/coach/:userId = celles d'un autre
+    // coach, en lecture seule (onglet Collection de coach.html, 2026-12-01).
+    app.get(['/api/collection', '/api/collection/coach/:userId'], function (req, res) {
         try {
             const userId = req.params.userId ? Number(req.params.userId) : req.userId;
+            if (!Number.isInteger(userId) || userId <= 0) return res.status(400).json({ error: 'Coach invalide.' });
             const ids = db.prepare('SELECT id FROM cartes WHERE user_id = ? ORDER BY famille, player_id, tournoi_id, rarete, numero').all(userId).map(function (r) { return r.id; });
             const cartes = decrireCartes(ids);
             const restants = {};
