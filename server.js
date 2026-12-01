@@ -1470,6 +1470,60 @@ app.get('/api/admin/comparer-journaux/:a/:b', (req, res) => {
     }
 });
 
+// XP PLACES chaque semaine par plusieurs joueurs, en tableau HTML lisible (2026-12-01,
+// demande explicite). Au passage de semaine : erosion (-4 %, arrondi par defaut, sauf
+// Pre-saison / Semaine 0) PUIS ajout des XP programmes (plafond MAX_COMPETENCE) ; donc
+// XP places = somme sur les 8 competences de (apres - erodee(avant)). Inclut les XP
+// de tournoi (meme reserve que l'entrainement). :ids = numeros ou noms separes par des virgules.
+app.get('/api/admin/xp-places/:ids', (req, res) => {
+    try {
+        if (!estAdmin(req.userId)) return res.status(403).send('Acces reserve a l administrateur.');
+        const COMP = ['service', 'retour', 'coup_droit_revers', 'effet', 'volee', 'deplacement', 'puissance', 'resistance'];
+        const esc = function (t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+        const joueurs = [];
+        for (const cle of req.params.ids.split(',').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 8)) {
+            let p = /^\d+$/.test(cle) ? db.prepare('SELECT id, prenom, nom FROM players WHERE id = ?').get(Number(cle)) : null;
+            if (!p) {
+                const l = db.prepare("SELECT id, prenom, nom FROM players WHERE statut = 'valide'").all()
+                    .filter(function (x) { return (x.prenom + ' ' + x.nom).toLowerCase().indexOf(cle.toLowerCase()) !== -1; });
+                if (l.length !== 1) return res.status(400).send(esc('"' + cle + '" : ' + (l.length ? 'plusieurs joueurs (' + l.map(function (x) { return x.id + ' ' + x.prenom + ' ' + x.nom; }).join(', ') + ')' : 'introuvable')));
+                p = l[0];
+            }
+            joueurs.push(p);
+        }
+        const ACTIONS = { generique: 'Entr. générique', surface_dur: 'Entr. dur', surface_terre: 'Entr. terre', surface_herbe: 'Entr. herbe', repos: 'Repos', coaching_mental: 'Coaching mental', tournoi: 'Tournoi', afk: 'Rien (AFK)' };
+        const journaux = joueurs.map(function (p) { return new Map(db.prepare('SELECT * FROM journal_semaine_joueur WHERE player_id = ?').all(p.id).map(function (r) { return [r.semaine, r]; })); });
+        const semaines = Array.from(new Set([].concat.apply([], journaux.map(function (j) { return Array.from(j.keys()); })))).sort(function (a, b) { return a - b; });
+        const totaux = joueurs.map(function () { return 0; });
+        const lignes = semaines.map(function (s) {
+            const ph = phaseAffichee(s);
+            const erosion = ph.type === 'tournoi';
+            const cellules = journaux.map(function (j, i) {
+                const r = j.get(s);
+                if (!r || r.service_avant == null || r.service_apres == null) return '<td class="vide" colspan="2">—</td>';
+                let places = 0;
+                COMP.forEach(function (c) { places += r[c + '_apres'] - (erosion ? Math.floor(r[c + '_avant'] * 0.96) : r[c + '_avant']); });
+                totaux[i] += places;
+                const action = (ACTIONS[r.action_prevue] || r.action_prevue || '—') + (r.tournoi_nom ? ' : ' + r.tournoi_nom : '');
+                const total = COMP.reduce(function (t, c) { return t + r[c + '_apres']; }, 0);
+                return '<td>' + esc(action) + (r.condition_apres === 'blesse' ? ' <b class="blesse">blessé</b>' : '') + '</td><td class="n' + (places <= 0 ? ' zero' : '') + '"><b>' + places + '</b><small>total ' + total + '</small></td>';
+            }).join('');
+            return '<tr><th>' + (ph.type === 'tournoi' ? 'S' + ph.positionSemaine : (ph.type === 's0' ? 'S0' : 'Pré-saison')) + '</th>' + cellules + '</tr>';
+        }).join('');
+        res.set('Content-Type', 'text/html; charset=utf-8').send('<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>XP placés</title><style>' +
+            'body{font-family:system-ui,sans-serif;background:#0A1628;color:#E6EBF0;margin:16px}h1{font-size:20px}p{color:#8B98A5;font-size:13px;max-width:820px}' +
+            'table{border-collapse:collapse;font-size:13px}th,td{border:1px solid #23384f;padding:5px 8px;text-align:left;vertical-align:top}thead th{background:#13304D}' +
+            'td.n{text-align:right;min-width:70px}td.n b{font-size:15px;color:#D4F000;display:block}td.n small{color:#8B98A5}td.zero b{color:#FF8A80}td.vide{color:#5B6876;text-align:center}' +
+            '.blesse{color:#FF8A80}tfoot td,tfoot th{background:#13304D;font-weight:700}</style></head><body>' +
+            '<h1>XP placés chaque semaine</h1><p>Chiffre jaune = XP réellement ajoutés aux compétences au passage dans cette semaine (entraînement + tournoi, après l\'érosion de −4 %). En rouge : 0 ou moins, la semaine n\'a rien ajouté. « total » = somme des 8 compétences après la semaine.</p>' +
+            '<table><thead><tr><th>Semaine</th>' + joueurs.map(function (p) { return '<th colspan="2">' + esc(p.prenom + ' ' + p.nom) + '</th>'; }).join('') + '</tr></thead><tbody>' + lignes + '</tbody>' +
+            '<tfoot><tr><th>Total placé</th>' + totaux.map(function (t) { return '<td colspan="2" style="text-align:right;color:#D4F000">' + t + ' XP</td>'; }).join('') + '</tr></tfoot></table></body></html>');
+    } catch (err) {
+        console.error(err);
+        res.status(500).send('ERREUR : ' + err.message);
+    }
+});
+
 app.get('/api/admin/niveaux-confrontation/:playerId/:adversaire', (req, res) => {
     try {
         if (!estAdmin(req.userId)) {
