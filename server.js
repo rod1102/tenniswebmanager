@@ -1420,6 +1420,56 @@ app.get('/api/admin/stats-balles-break', (req, res) => {
 // d'un bot vaut niveau + BONUS_POINTS_IMPORTANTS_BOT (+100 pour les matchs joues
 // avant le 2026-10-01, cf. la constante) ; celui d'un reel n'est pas enregistre.
 // Demande utilisateur 2026-10-01.
+// Comparaison semaine par semaine de deux joueurs (2026-12-01, demande explicite :
+// comprendre comment un joueur blesse rattrape un autre). Lecture seule, admin.
+// :a / :b = numero de joueur OU morceau de nom. Par semaine : action, XP d'entrainement
+// credites, total des 8 competences apres la semaine (inclut les XP de tournoi
+// places), forme, energie, mental, etat de sante, automatismes terre.
+app.get('/api/admin/comparer-journaux/:a/:b', (req, res) => {
+    try {
+        if (!estAdmin(req.userId)) return res.status(403).json({ error: 'Acces reserve a l administrateur.' });
+        const trouver = function (cle) {
+            if (/^\d+$/.test(cle)) return db.prepare('SELECT id, prenom, nom FROM players WHERE id = ?').get(Number(cle)) || null;
+            const c = cle.toLowerCase();
+            const l = db.prepare("SELECT id, prenom, nom FROM players WHERE statut = 'valide'").all()
+                .filter(function (p) { return (p.prenom + ' ' + p.nom).toLowerCase().indexOf(c) !== -1; });
+            return l.length === 1 ? l[0] : (l.length > 1 ? { plusieurs: l.map(function (p) { return p.id + ' ' + p.prenom + ' ' + p.nom; }) } : null);
+        };
+        const A = trouver(req.params.a), B = trouver(req.params.b);
+        for (const x of [A, B]) {
+            if (!x) return res.status(404).json({ error: 'Joueur introuvable.' });
+            if (x.plusieurs) return res.status(400).json({ error: 'Plusieurs joueurs correspondent', joueurs: x.plusieurs });
+        }
+        const COMP = ['service', 'retour', 'coup_droit_revers', 'effet', 'volee', 'deplacement', 'puissance', 'resistance'];
+        const resume = function (r) {
+            if (!r) return null;
+            const total = function (s) { return COMP.reduce(function (t, c) { return r[c + s] == null ? t : t + r[c + s]; }, 0); };
+            return {
+                action: r.action_prevue, tournoi: r.tournoi_nom, xpEntrainement: r.xp_credite,
+                competencesAvant: total('_avant') || null, competencesApres: total('_apres') || null,
+                forme: r.forme_apres, energie: r.energie_apres, mental: r.mental_apres, mentalMax: r.mental_max_apres,
+                usure: r.usure_apres, etat: r.condition_apres, automatismesTerre: r.automatismes_terre_apres
+            };
+        };
+        const jA = new Map(db.prepare('SELECT * FROM journal_semaine_joueur WHERE player_id = ?').all(A.id).map(function (r) { return [r.semaine, r]; }));
+        const jB = new Map(db.prepare('SELECT * FROM journal_semaine_joueur WHERE player_id = ?').all(B.id).map(function (r) { return [r.semaine, r]; }));
+        const semaines = Array.from(new Set([].concat(Array.from(jA.keys()), Array.from(jB.keys())))).sort(function (x, y) { return x - y; });
+        const lignes = semaines.map(function (s) {
+            const ph = phaseAffichee(s);
+            const a = resume(jA.get(s)), b = resume(jB.get(s));
+            return {
+                semaine: s, libelle: ph.type === 'tournoi' ? 'S' + ph.positionSemaine : ph.type,
+                a: a, b: b,
+                ecartCompetences: a && b && a.competencesApres != null && b.competencesApres != null ? a.competencesApres - b.competencesApres : null
+            };
+        });
+        res.json({ success: true, a: A.prenom + ' ' + A.nom, b: B.prenom + ' ' + B.nom, lignes: lignes });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'ERREUR : ' + err.message });
+    }
+});
+
 app.get('/api/admin/niveaux-confrontation/:playerId/:adversaire', (req, res) => {
     try {
         if (!estAdmin(req.userId)) {
