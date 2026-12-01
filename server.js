@@ -1494,32 +1494,63 @@ app.get('/api/admin/xp-places/:ids', (req, res) => {
         const ACTIONS = { generique: 'Entr. générique', surface_dur: 'Entr. dur', surface_terre: 'Entr. terre', surface_herbe: 'Entr. herbe', repos: 'Repos', coaching_mental: 'Coaching mental', tournoi: 'Tournoi', afk: 'Rien (AFK)' };
         const journaux = joueurs.map(function (p) { return new Map(db.prepare('SELECT * FROM journal_semaine_joueur WHERE player_id = ?').all(p.id).map(function (r) { return [r.semaine, r]; })); });
         const semaines = Array.from(new Set([].concat.apply([], journaux.map(function (j) { return Array.from(j.keys()); })))).sort(function (a, b) { return a - b; });
-        const totaux = joueurs.map(function () { return 0; });
+        // Fonctionnement du moteur (executerAvancementSemaine) :
+        //  - la ligne de journal de la semaine s porte les XP GAGNES pendant s (xp_credite :
+        //    8 pour un entrainement generique, 0 s'il etait blesse en le commencant, 0 pour
+        //    repos/surface/coaching mental, + XP du tournoi verses pendant s) ;
+        //  - ces XP sont places par le coach et appliques au passage s -> s+1, apres
+        //    l'erosion (floor(valeur * 0.04) par competence, seulement si s etait une semaine
+        //    de tournoi) : place = somme des (apres - avant erode) de la ligne s+1 ;
+        //  - ce qui n'a pas ete place a ce moment-la est perdu.
+        const totaux = joueurs.map(function () { return { gagnes: 0, places: 0, perdus: 0 }; });
         const lignes = semaines.map(function (s) {
             const ph = phaseAffichee(s);
-            // meme regle que le moteur (erosionExacte) : floor(valeur * 0.04) par competence,
-            // seulement si la semaine QUITTEE (s - 1) etait une semaine de tournoi
-            const erosion = phaseDeSemaine(s - 1).type === 'tournoi';
+            const erosion = phaseDeSemaine(s).type === 'tournoi';
             const cellules = journaux.map(function (j, i) {
                 const r = j.get(s);
-                if (!r || r.service_avant == null || r.service_apres == null) return '<td class="vide" colspan="2">—</td>';
-                let places = 0;
-                COMP.forEach(function (c) { places += r[c + '_apres'] - (erosion ? r[c + '_avant'] - Math.floor(r[c + '_avant'] * 0.04) : r[c + '_avant']); });
-                totaux[i] += places;
-                const action = (ACTIONS[r.action_prevue] || r.action_prevue || '—') + (r.tournoi_nom ? ' : ' + r.tournoi_nom : '');
-                const total = COMP.reduce(function (t, c) { return t + r[c + '_apres']; }, 0);
-                return '<td>' + esc(action) + (r.condition_apres === 'blesse' ? ' <b class="blesse">blessé</b>' : '') + '</td><td class="n' + (places <= 0 ? ' zero' : '') + '"><b>' + places + '</b><small>total ' + total + '</small></td>';
+                if (!r) return '<td class="vide" colspan="3">—</td>';
+                const blesseAuDepart = r.condition_avant === 'blesse';
+                let action = (ACTIONS[r.action_prevue] || r.action_prevue || '—') + (r.tournoi_nom ? ' : ' + r.tournoi_nom : '');
+                let note = '';
+                if (r.action_prevue === 'generique' && blesseAuDepart) note = ' <b class="blesse">blessé : entraînement sans XP</b>';
+                else if (r.condition_apres === 'blesse' || blesseAuDepart) note = ' <b class="blesse">blessé</b>';
+                const gagnes = r.xp_credite || 0;
+                const suiv = j.get(s + 1);
+                let cellPlaces;
+                if (!suiv) {
+                    cellPlaces = '<td class="n attente"><b>…</b><small>à placer</small></td>';
+                } else if (suiv.service_avant == null || suiv.service_apres == null) {
+                    cellPlaces = '<td class="n vide">?</td>';
+                } else {
+                    let places = 0, plafond = false;
+                    COMP.forEach(function (c) {
+                        const avant = suiv[c + '_avant'];
+                        places += suiv[c + '_apres'] - (erosion ? avant - Math.floor(avant * 0.04) : avant);
+                        if (suiv[c + '_apres'] >= MAX_COMPETENCE) plafond = true;
+                    });
+                    const perdus = Math.max(0, gagnes - places);
+                    totaux[i].gagnes += gagnes; totaux[i].places += places; totaux[i].perdus += perdus;
+                    const classe = gagnes === 0 ? '' : (perdus === 0 ? ' ok' : (places === 0 ? ' zero' : ' partiel'));
+                    cellPlaces = '<td class="n' + classe + '"><b>' + places + '</b>' +
+                        (perdus > 0 ? '<small class="perdu">' + perdus + ' non placé' + (perdus > 1 ? 's' : '') + (plafond ? ' (plafond ' + MAX_COMPETENCE + ' atteint ?)' : '') + '</small>' : '') + '</td>';
+                }
+                const total = r.service_apres == null ? '' : '<small>total ' + COMP.reduce(function (t, c) { return t + r[c + '_apres']; }, 0) + '</small>';
+                return '<td>' + esc(action) + note + total + '</td><td class="n g"><b>' + gagnes + '</b></td>' + cellPlaces;
             }).join('');
             return '<tr><th>' + (ph.type === 'tournoi' ? 'S' + ph.positionSemaine : (ph.type === 's0' ? 'S0' : 'Pré-saison')) + '</th>' + cellules + '</tr>';
         }).join('');
         res.set('Content-Type', 'text/html; charset=utf-8').send('<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>XP placés</title><style>' +
             'body{font-family:system-ui,sans-serif;background:#0A1628;color:#E6EBF0;margin:16px}h1{font-size:20px}p{color:#8B98A5;font-size:13px;max-width:820px}' +
             'table{border-collapse:collapse;font-size:13px}th,td{border:1px solid #23384f;padding:5px 8px;text-align:left;vertical-align:top}thead th{background:#13304D}' +
-            'td.n{text-align:right;min-width:70px}td.n b{font-size:15px;color:#D4F000;display:block}td.n small{color:#8B98A5}td.zero b{color:#FF8A80}td.vide{color:#5B6876;text-align:center}' +
+            'td.n{text-align:right;min-width:56px}td.n b{font-size:15px;display:block}td small{color:#8B98A5;display:block}td.g b{color:#E6EBF0}' +
+            'td.ok b{color:#7CE08A}td.partiel b{color:#FFC857}td.zero b{color:#FF8A80}small.perdu{color:#FF8A80!important}td.attente b{color:#8B98A5}td.vide{color:#5B6876;text-align:center}' +
             '.blesse{color:#FF8A80}tfoot td,tfoot th{background:#13304D;font-weight:700}</style></head><body>' +
-            '<h1>XP placés chaque semaine</h1><p>Chiffre jaune = XP placés par le coach et ajoutés aux compétences au passage dans cette semaine (ceux gagnés la semaine précédente, à l\'entraînement OU en tournoi, jamais les deux). L\'érosion (−4 % arrondi par défaut, donc 0 point sur une compétence sous 25) est déjà retirée du calcul. En rouge : rien de placé. « total » = somme des 8 compétences après la semaine.</p>' +
-            '<table><thead><tr><th>Semaine</th>' + joueurs.map(function (p) { return '<th colspan="2">' + esc(p.prenom + ' ' + p.nom) + '</th>'; }).join('') + '</tr></thead><tbody>' + lignes + '</tbody>' +
-            '<tfoot><tr><th>Total placé</th>' + totaux.map(function (t) { return '<td colspan="2" style="text-align:right;color:#D4F000">' + t + ' XP</td>'; }).join('') + '</tr></tfoot></table></body></html>');
+            '<h1>XP gagnés et placés chaque semaine</h1><p><b>Gagnés</b> = XP obtenus pendant la semaine : 8 pour un entraînement générique (0 si le joueur était blessé au départ), 0 pour repos / surface / coaching mental, ou les XP du tournoi joué. ' +
+            '<b>Placés</b> = ce que le coach a réellement ajouté aux compétences avec ces XP (appliqué au changement de semaine suivant, érosion déjà retirée du calcul). ' +
+            'En vert : tout placé. En orange : une partie oubliée. En rouge : rien placé. Les XP non placés sont perdus.</p>' +
+            '<table><thead><tr><th rowspan="2">Semaine</th>' + joueurs.map(function (p) { return '<th colspan="3">' + esc(p.prenom + ' ' + p.nom) + '</th>'; }).join('') + '</tr><tr>' +
+            joueurs.map(function () { return '<th>Action</th><th>Gagnés</th><th>Placés</th>'; }).join('') + '</tr></thead><tbody>' + lignes + '</tbody>' +
+            '<tfoot><tr><th>Total</th>' + totaux.map(function (t) { return '<td colspan="3" style="text-align:right">' + t.gagnes + ' gagnés · <span style="color:#7CE08A">' + t.places + ' placés</span> · <span style="color:#FF8A80">' + t.perdus + ' perdus</span></td>'; }).join('') + '</tr></tfoot></table></body></html>');
     } catch (err) {
         console.error(err);
         res.status(500).send('ERREUR : ' + err.message);
