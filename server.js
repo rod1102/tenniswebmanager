@@ -1497,12 +1497,14 @@ app.get('/api/admin/xp-places/:ids', (req, res) => {
         const totaux = joueurs.map(function () { return 0; });
         const lignes = semaines.map(function (s) {
             const ph = phaseAffichee(s);
-            const erosion = ph.type === 'tournoi';
+            // meme regle que le moteur (erosionExacte) : floor(valeur * 0.04) par competence,
+            // seulement si la semaine QUITTEE (s - 1) etait une semaine de tournoi
+            const erosion = phaseDeSemaine(s - 1).type === 'tournoi';
             const cellules = journaux.map(function (j, i) {
                 const r = j.get(s);
                 if (!r || r.service_avant == null || r.service_apres == null) return '<td class="vide" colspan="2">—</td>';
                 let places = 0;
-                COMP.forEach(function (c) { places += r[c + '_apres'] - (erosion ? Math.floor(r[c + '_avant'] * 0.96) : r[c + '_avant']); });
+                COMP.forEach(function (c) { places += r[c + '_apres'] - (erosion ? r[c + '_avant'] - Math.floor(r[c + '_avant'] * 0.04) : r[c + '_avant']); });
                 totaux[i] += places;
                 const action = (ACTIONS[r.action_prevue] || r.action_prevue || '—') + (r.tournoi_nom ? ' : ' + r.tournoi_nom : '');
                 const total = COMP.reduce(function (t, c) { return t + r[c + '_apres']; }, 0);
@@ -1515,7 +1517,7 @@ app.get('/api/admin/xp-places/:ids', (req, res) => {
             'table{border-collapse:collapse;font-size:13px}th,td{border:1px solid #23384f;padding:5px 8px;text-align:left;vertical-align:top}thead th{background:#13304D}' +
             'td.n{text-align:right;min-width:70px}td.n b{font-size:15px;color:#D4F000;display:block}td.n small{color:#8B98A5}td.zero b{color:#FF8A80}td.vide{color:#5B6876;text-align:center}' +
             '.blesse{color:#FF8A80}tfoot td,tfoot th{background:#13304D;font-weight:700}</style></head><body>' +
-            '<h1>XP placés chaque semaine</h1><p>Chiffre jaune = XP réellement ajoutés aux compétences au passage dans cette semaine (entraînement + tournoi, après l\'érosion de −4 %). En rouge : 0 ou moins, la semaine n\'a rien ajouté. « total » = somme des 8 compétences après la semaine.</p>' +
+            '<h1>XP placés chaque semaine</h1><p>Chiffre jaune = XP placés par le coach et ajoutés aux compétences au passage dans cette semaine (ceux gagnés la semaine précédente, à l\'entraînement OU en tournoi, jamais les deux). L\'érosion (−4 % arrondi par défaut, donc 0 point sur une compétence sous 25) est déjà retirée du calcul. En rouge : rien de placé. « total » = somme des 8 compétences après la semaine.</p>' +
             '<table><thead><tr><th>Semaine</th>' + joueurs.map(function (p) { return '<th colspan="2">' + esc(p.prenom + ' ' + p.nom) + '</th>'; }).join('') + '</tr></thead><tbody>' + lignes + '</tbody>' +
             '<tfoot><tr><th>Total placé</th>' + totaux.map(function (t) { return '<td colspan="2" style="text-align:right;color:#D4F000">' + t + ' XP</td>'; }).join('') + '</tr></tfoot></table></body></html>');
     } catch (err) {
