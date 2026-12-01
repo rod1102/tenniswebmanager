@@ -1514,6 +1514,8 @@ app.get('/api/admin/xp-places/:ids', (req, res) => {
                 let note = '';
                 if (r.action_prevue === 'generique' && blesseAuDepart) note = ' <b class="blesse">blessé : entraînement sans XP</b>';
                 else if (r.condition_apres === 'blesse' || blesseAuDepart) note = ' <b class="blesse">blessé</b>';
+                // Pre-saison / S0 : pas d'XP a gagner ni a placer (demande utilisateur 2026-12-01)
+                if (ph.type !== 'tournoi') return '<td>' + esc(action) + '</td><td class="n vide">—</td><td class="n vide">—</td>';
                 const gagnes = r.xp_credite || 0;
                 const suiv = j.get(s + 1);
                 let cellPlaces;
