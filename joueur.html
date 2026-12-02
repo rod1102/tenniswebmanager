@@ -55,11 +55,12 @@
 
             <div id="player-card-container"></div>
 
-            <div class="stats-header">Résultats en tournoi</div>
-            <div id="historique-container"></div>
+            <!-- Rubriques repliables comme dans l'appli (2026-12-02) : repliées par défaut, flèche ▼ / ▲ à droite du titre -->
+            <button type="button" class="stats-header section-repliable" data-cible="historique-container" aria-expanded="false">Résultats en tournoi<span class="fleche-repli" aria-hidden="true">▼</span></button>
+            <div id="historique-container" hidden></div>
 
-            <div class="stats-header">Journal hebdomadaire</div>
-            <div id="journal-container"></div>
+            <button type="button" class="stats-header section-repliable" data-cible="journal-container" aria-expanded="false">Journal hebdomadaire<span class="fleche-repli" aria-hidden="true">▼</span></button>
+            <div id="journal-container" hidden></div>
 
             <div style="text-align:center; margin-top:24px;">
                 <a id="historique-matchs-link" href="#" class="cta cta-secondary" style="padding:12px 24px; font-size:0.85rem; display:none;">Historique de mes matchs</a>
@@ -1507,6 +1508,9 @@ async function afficherJoueurCourant() {
     <style>
         .remonter-haut { position: fixed; right: 22px; bottom: 22px; z-index: 60; width: 48px; height: 48px; border-radius: 50%; border: none; background: #D4F000; color: #0A1628; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 8px 22px rgba(0,0,0,0.4); transition: transform .15s; }
         .remonter-haut[hidden] { display: none; }
+        .section-repliable { font-family: inherit; display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: none; padding: 0; cursor: pointer; text-align: left; }
+        .section-repliable:hover { opacity: 0.85; }
+        .fleche-repli { font-size: 0.85rem; line-height: 1; }
         .remonter-haut:hover { transform: translateY(-2px); }
     </style>
     <button type="button" class="remonter-haut" id="remonter-haut" aria-label="Remonter en haut" title="Remonter en haut" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -1517,6 +1521,17 @@ async function afficherJoueurCourant() {
             window.addEventListener('scroll', maj, { passive: true });
             bouton.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
             maj();
+        })();
+        (function () {
+            document.querySelectorAll('.section-repliable').forEach(function (titre) {
+                titre.addEventListener('click', function () {
+                    const cible = document.getElementById(titre.dataset.cible);
+                    const ouvrir = cible.hidden;
+                    cible.hidden = !ouvrir;
+                    titre.setAttribute('aria-expanded', String(ouvrir));
+                    titre.querySelector('.fleche-repli').textContent = ouvrir ? '▲' : '▼';
+                });
+            });
         })();
     </script>
     <script src="retour.js?v=20260829"></script>
