@@ -22,7 +22,8 @@
         .affichage-menu button.actif { border-color: #D4F000; background: rgba(212,240,0,0.08); }
         .affichage-en-cours { display: none; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #D4F000; }
         .affichage-menu button.actif .affichage-en-cours { display: block; }
-        .tournoi-semaine-header.semaine-en-cours { color: #D4F000; }
+        .bande-semaine-en-cours { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 22px 0 12px; padding: 12px 18px; border-radius: 14px; background: #D4F000; color: #0A1628; font-family: 'Big Shoulders Display', sans-serif; font-weight: 900; font-size: 1.35rem; letter-spacing: 0.04em; text-transform: uppercase; }
+        .bande-semaine-en-cours span:last-child { font-family: 'IBM Plex Sans', sans-serif; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; }
         @media (max-width: 560px) { .affichage-menu { right: -8px; min-width: 240px; } }
     </style>
 </head>
@@ -599,8 +600,14 @@
                 const liste = parSemaine.get(sem);
                 const pos = liste[0].dataset.pos;
                 const enTete = document.createElement('div');
-                enTete.className = 'tournoi-semaine-header' + (sem === semaineActuelleCourante ? ' semaine-en-cours' : '');
-                enTete.textContent = 'Semaine ' + (pos || '?') + (sem === semaineActuelleCourante ? ' · en cours' : '');
+                if (sem === semaineActuelleCourante) {
+                    // bande jaune "Semaine en cours" (2026-12-02)
+                    enTete.className = 'bande-semaine-en-cours';
+                    enTete.innerHTML = '<span>Semaine en cours</span><span>Semaine ' + (pos || '?') + '</span>';
+                } else {
+                    enTete.className = 'tournoi-semaine-header';
+                    enTete.textContent = 'Semaine ' + (pos || '?');
+                }
                 vue.appendChild(enTete);
                 const grille = document.createElement('div');
                 grille.className = 'tournoi-grid';
