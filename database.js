@@ -765,6 +765,8 @@ const migrations = [
     "ALTER TABLE users ADD COLUMN discord TEXT",
     "ALTER TABLE users ADD COLUMN reset_token TEXT",
     "ALTER TABLE users ADD COLUMN reset_token_expire TEXT",
+    // utilisations restantes d'un lien genere par l'admin (NULL = 1 seule, cas normal)
+    "ALTER TABLE users ADD COLUMN reset_token_utilisations INTEGER",
     "ALTER TABLE users ADD COLUMN est_redacteur INTEGER DEFAULT 0",
     "ALTER TABLE matchs ADD COLUMN balles_break_sauvees INTEGER DEFAULT 0",
     "ALTER TABLE coupe_equipes ADD COLUMN position INTEGER",

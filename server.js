@@ -993,12 +993,13 @@ app.get('/api/admin/lien-reset/:email', (req, res) => {
         const heures = Math.min(72, Math.max(1, Number(req.query.heures) || 24));
         const token = crypto.randomBytes(32).toString('hex');
         const expire = new Date(Date.now() + heures * 3600 * 1000);
-        db.prepare('UPDATE users SET reset_token = ?, reset_token_expire = ? WHERE id = ?').run(token, expire.toISOString(), user.id);
+        const utilisations = Math.min(5, Math.max(1, Number(req.query.utilisations) || 3));
+        db.prepare('UPDATE users SET reset_token = ?, reset_token_expire = ?, reset_token_utilisations = ? WHERE id = ?').run(token, expire.toISOString(), utilisations, user.id);
         const lien = SITE_URL + '/reinitialiser-mot-de-passe.html?token=' + token;
         const fin = expire.toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'full', timeStyle: 'short' });
         res.set('Content-Type', 'text/html; charset=utf-8').send('<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lien de réinitialisation</title></head>' +
             '<body style="font-family:system-ui,sans-serif;background:#0A1628;color:#E6EBF0;margin:16px;word-break:break-all">' +
-            '<p>Compte : <b>' + user.email.replace(/</g, '&lt;') + '</b></p><p>Lien valable ' + heures + ' h (jusqu\'au ' + fin + ', heure de Paris), utilisable une seule fois :</p>' +
+            '<p>Compte : <b>' + user.email.replace(/</g, '&lt;') + '</b></p><p>Lien valable ' + heures + ' h (jusqu\'au ' + fin + ', heure de Paris), utilisable ' + utilisations + ' fois :</p>' +
             '<p><a style="color:#D4F000" href="' + lien + '">' + lien + '</a></p>' +
             '<p style="color:#8B98A5">Recharger cette page génère un nouveau lien et rend l\'ancien inutilisable.</p></body></html>');
     } catch (err) {
@@ -1026,7 +1027,7 @@ app.post('/api/admin/generer-lien-reset', (req, res) => {
 
         const token = crypto.randomBytes(32).toString('hex');
         const expire = new Date(Date.now() + EXPIRATION_RESET_MOT_DE_PASSE_MS).toISOString();
-        db.prepare('UPDATE users SET reset_token = ?, reset_token_expire = ? WHERE id = ?').run(token, expire, user.id);
+        db.prepare('UPDATE users SET reset_token = ?, reset_token_expire = ?, reset_token_utilisations = NULL WHERE id = ?').run(token, expire, user.id);
 
         res.json({ success: true, emailStocke: user.email, lien: SITE_URL + '/reinitialiser-mot-de-passe.html?token=' + token, expire });
     } catch (err) {
@@ -1053,7 +1054,7 @@ app.post('/api/mot-de-passe-oublie', (req, res) => {
         if (user) {
             const token = crypto.randomBytes(32).toString('hex');
             const expire = new Date(Date.now() + EXPIRATION_RESET_MOT_DE_PASSE_MS).toISOString();
-            db.prepare('UPDATE users SET reset_token = ?, reset_token_expire = ? WHERE id = ?').run(token, expire, user.id);
+            db.prepare('UPDATE users SET reset_token = ?, reset_token_expire = ?, reset_token_utilisations = NULL WHERE id = ?').run(token, expire, user.id);
 
             const lienReset = SITE_URL + '/reinitialiser-mot-de-passe.html?token=' + token;
             if (resend) {
@@ -1093,13 +1094,18 @@ app.post('/api/reinitialiser-mot-de-passe', (req, res) => {
             return res.status(400).json({ error: 'Le mot de passe doit faire au moins 6 caractères.' });
         }
 
-        const user = db.prepare('SELECT id, reset_token_expire FROM users WHERE reset_token = ?').get(token);
+        const user = db.prepare('SELECT id, reset_token_expire, reset_token_utilisations FROM users WHERE reset_token = ?').get(token);
         if (!user || new Date(user.reset_token_expire) < new Date()) {
             return res.status(400).json({ error: 'Ce lien de réinitialisation est invalide ou a expiré.' });
         }
 
         const passwordHash = bcrypt.hashSync(password, 10);
-        db.prepare('UPDATE users SET password_hash = ?, reset_token = NULL, reset_token_expire = NULL WHERE id = ?').run(passwordHash, user.id);
+        // lien admin a plusieurs utilisations : on garde le jeton tant qu'il en reste
+        if ((user.reset_token_utilisations || 1) > 1) {
+            db.prepare('UPDATE users SET password_hash = ?, reset_token_utilisations = ? WHERE id = ?').run(passwordHash, user.reset_token_utilisations - 1, user.id);
+        } else {
+            db.prepare('UPDATE users SET password_hash = ?, reset_token = NULL, reset_token_expire = NULL, reset_token_utilisations = NULL WHERE id = ?').run(passwordHash, user.id);
+        }
 
         res.json({ success: true });
     } catch (err) {
