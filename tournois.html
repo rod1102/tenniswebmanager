@@ -24,6 +24,10 @@
         .affichage-menu button.actif .affichage-en-cours { display: block; }
         /* simple repere : meme style que les autres titres de semaine, sur fond jaune */
         .tournoi-semaine-header.bande-semaine-en-cours { background: #D4F000; color: #0A1628; padding: 5px 12px; border-radius: 6px; }
+        /* Fleche "remonter en haut" (2026-12-02), visible apres avoir defile */
+        .remonter-haut { position: fixed; right: 22px; bottom: 22px; z-index: 60; width: 48px; height: 48px; border-radius: 50%; border: none; background: #D4F000; color: #0A1628; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 8px 22px rgba(0,0,0,0.4); transition: transform .15s; }
+        .remonter-haut[hidden] { display: none; }
+        .remonter-haut:hover { transform: translateY(-2px); }
         @media (max-width: 560px) { .affichage-menu { right: -8px; min-width: 240px; } }
     </style>
 </head>
@@ -79,6 +83,7 @@
             </div>
             <!-- "Affichage par semaine" (2026-12-02) : toute la saison en cours, de la S1 aux Finals -->
             <div id="vue-par-semaine" hidden></div>
+            <button type="button" class="remonter-haut" id="remonter-haut" aria-label="Remonter en haut" title="Remonter en haut" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
     </div>
 
@@ -632,6 +637,14 @@
                 b.setAttribute('aria-checked', String(actif));
             });
         }
+
+        (function brancherRemonter() {
+            const bouton = document.getElementById('remonter-haut');
+            const maj = function () { bouton.hidden = window.scrollY < 600; };
+            window.addEventListener('scroll', maj, { passive: true });
+            bouton.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+            maj();
+        })();
 
         (function brancherEngrenage() {
             const bouton = document.getElementById('affichage-engrenage');
