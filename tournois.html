@@ -10,6 +10,21 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=20261127b">
+    <style>
+        /* Engrenage "Réglage de l'affichage" a cote du titre (2026-12-02) */
+        .affichage-reglage { position: relative; display: inline-block; vertical-align: middle; margin-left: 14px; }
+        .affichage-engrenage { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.06); color: #C4CDD6; cursor: pointer; transition: color .15s, border-color .15s, transform .3s; }
+        .affichage-engrenage:hover, .affichage-engrenage[aria-expanded="true"] { color: #D4F000; border-color: #D4F000; transform: rotate(45deg); }
+        .affichage-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 50; min-width: 270px; display: grid; gap: 6px; padding: 8px; background: #10243A; border: 1px solid rgba(255,255,255,0.14); border-radius: 14px; box-shadow: 0 16px 40px rgba(0,0,0,0.45); text-align: left; }
+        .affichage-menu[hidden] { display: none; }
+        .affichage-menu button { display: grid; gap: 2px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1.5px solid transparent; background: transparent; color: #F5F7FA; font: 600 0.9rem 'IBM Plex Sans', sans-serif; letter-spacing: 0; text-transform: none; cursor: pointer; }
+        .affichage-menu button:hover { background: rgba(255,255,255,0.06); }
+        .affichage-menu button.actif { border-color: #D4F000; background: rgba(212,240,0,0.08); }
+        .affichage-en-cours { display: none; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #D4F000; }
+        .affichage-menu button.actif .affichage-en-cours { display: block; }
+        .tournoi-semaine-header.semaine-en-cours { color: #D4F000; }
+        @media (max-width: 560px) { .affichage-menu { right: -8px; min-width: 240px; } }
+    </style>
 </head>
 <body>
     <div class="dashboard-page">
@@ -38,13 +53,20 @@
                 </div>
             </div>
 
-            <h1 class="dashboard-title" id="page-title">Tournois</h1>
+            <h1 class="dashboard-title"><span id="page-title">Tournois</span><span class="affichage-reglage">
+                <button type="button" class="affichage-engrenage" id="affichage-engrenage" aria-haspopup="true" aria-expanded="false" title="Réglage de l'affichage" aria-label="Réglage de l'affichage"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L14.9 3h-4l-.4 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.4 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.9h4l.4-2.9a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5L19.4 13zM12.9 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
+                <span class="affichage-menu" id="affichage-menu" role="menu" hidden>
+                    <button type="button" role="menuitemradio" data-affichage="futur">Affichage avec semaines futures<span class="affichage-en-cours">affichage en cours</span></button>
+                    <button type="button" role="menuitemradio" data-affichage="semaine">Affichage par semaine<span class="affichage-en-cours">affichage en cours</span></button>
+                </span>
+            </span></h1>
             <div style="text-align:center;">
                 <span class="week-badge" id="semaine-badge">Semaine actuelle : ...</span>
             </div>
 
             <div class="tabs-nav" id="tabs-nav"></div>
 
+            <div id="vue-classique">
             <div class="stats-header">Tournois de la semaine</div>
             <div class="tournoi-list" id="semaine-tournois-list"></div>
 
@@ -53,6 +75,9 @@
 
             <div class="stats-header">Tournois passés</div>
             <div class="tournoi-list" id="tournois-passes-list"></div>
+            </div>
+            <!-- "Affichage par semaine" (2026-12-02) : toute la saison en cours, de la S1 aux Finals -->
+            <div id="vue-par-semaine" hidden></div>
         </div>
     </div>
 
@@ -73,6 +98,20 @@
         }
 
         let semaineActuelleCourante = null;
+        let phaseCourante = null;
+
+        // Mode d'affichage (engrenage a cote du titre, 2026-12-02) : "futur" = vue
+        // classique (semaine en cours, a venir, passes), "semaine" = toute la saison
+        // en cours classee de la S1 aux Finals. Retenu dans le navigateur.
+        let modeAffichage = 'futur';
+        try { if (localStorage.getItem('twm.tournoisAffichage') === 'semaine') modeAffichage = 'semaine'; } catch (e) {}
+
+        function marquerCarte(carte, source, t, idCalendrier) {
+            carte.dataset.source = source;
+            carte.dataset.sem = t.semaine;
+            carte.dataset.pos = t.positionSemaine != null ? t.positionSemaine : '';
+            carte.dataset.cle = (idCalendrier || t.nom) + '~' + t.semaine;
+        }
 
         const LABELS_SURFACE = { dur: 'Dur', terre: 'Terre battue', herbe: 'Herbe' };
 
@@ -136,6 +175,7 @@
             const data = await response.json();
             if (response.ok) {
                 semaineActuelleCourante = data.semaine_actuelle;
+                phaseCourante = data.phase;
                 document.getElementById('semaine-badge').textContent = 'Semaine actuelle : ' + libellePhase(data.phase);
             }
         }
@@ -206,6 +246,7 @@
                     ${t.statut === 'termine' && t.participe ? `<div class="tournoi-resultat">${t.tour_elimine_joueur === 'Vainqueur' ? 'Vainqueur' : 'Éliminé(e) : ' + (t.tour_elimine_joueur || '-')} · ${t.points_gagnes_joueur || 0} points</div>` : ''}
                     ${!t.participe ? `<div class="tournoi-card-meta">Tu n'es pas inscrit(e) à ce tournoi.</div>` : ''}
                 `;
+                marquerCarte(carte, 'semaine', t, t.calendrier_id);
                 liste.appendChild(carte);
             });
         }
@@ -256,6 +297,7 @@
                     </div>
                     <div class="tournoi-resultat">${resultatHtml}</div>
                 `;
+                marquerCarte(carte, 'passe', t, t.id);
                 liste.appendChild(carte);
             });
         }
@@ -404,6 +446,7 @@
                             <div class="tournoi-card-meta">${t.manche}</div>
                             <div class="match-hint" style="padding:8px 0; font-size:0.7rem;">Pas d'inscription — compétition par équipe nationale. Clique pour voir le tableau complet.</div>
                         `;
+                        marquerCarte(carte, 'calendrier', t, 'coupe-' + t.circuit);
                         grille.appendChild(carte);
                         return;
                     }
@@ -470,6 +513,7 @@
                         });
                     }
 
+                    marquerCarte(carte, 'calendrier', t, t.id);
                     grille.appendChild(carte);
                 });
 
@@ -487,6 +531,9 @@
             const semaineListe = document.getElementById('semaine-tournois-list');
             const passesListe = document.getElementById('tournois-passes-list');
             const container = document.getElementById('calendrier-container');
+            // vue classique par defaut ; la vue par semaine est reconstruite apres chargement
+            document.getElementById('vue-classique').hidden = false;
+            document.getElementById('vue-par-semaine').hidden = true;
 
             if (!player) {
                 // Pas encore de personnage sur ce circuit : impossible de s'inscrire, mais
@@ -514,7 +561,89 @@
             await chargerTournoisSemaine(player, circuitAffiche);
             await chargerCalendrierJoueur(player, container);
             await chargerTournoisPasses(player, circuitAffiche);
+            appliquerAffichage();
         }
+
+        // "Affichage par semaine" : regroupe les cartes deja rendues (passees, de la
+        // semaine, a venir - boutons d'inscription compris) en une seule liste de la
+        // saison en cours, de la S1 aux Finals. Un tournoi termine de la semaine en
+        // cours apparait une seule fois, dans sa version "passee" (avec le vainqueur).
+        function construireVueParSemaine() {
+            const vue = document.getElementById('vue-par-semaine');
+            vue.innerHTML = '';
+            if (semaineActuelleCourante == null) return;
+            const debutSaison = phaseCourante && phaseCourante.type === 'tournoi'
+                ? semaineActuelleCourante - phaseCourante.positionSemaine + 1
+                : semaineActuelleCourante;
+            const cartes = [];
+            const vues = new Set();
+            ['#tournois-passes-list', '#semaine-tournois-list', '#calendrier-container'].forEach(function (sel) {
+                document.querySelectorAll(sel + ' .tournoi-card[data-sem]').forEach(function (c) {
+                    const sem = Number(c.dataset.sem);
+                    if (sem < debutSaison || vues.has(c.dataset.cle)) return;
+                    vues.add(c.dataset.cle);
+                    cartes.push(c);
+                });
+            });
+            if (cartes.length === 0) {
+                vue.innerHTML = '<div class="match-hint">Aucun tournoi cette saison.</div>';
+                return;
+            }
+            const parSemaine = new Map();
+            cartes.forEach(function (c) {
+                const sem = Number(c.dataset.sem);
+                if (!parSemaine.has(sem)) parSemaine.set(sem, []);
+                parSemaine.get(sem).push(c);
+            });
+            Array.from(parSemaine.keys()).sort(function (a, b) { return a - b; }).forEach(function (sem) {
+                const liste = parSemaine.get(sem);
+                const pos = liste[0].dataset.pos;
+                const enTete = document.createElement('div');
+                enTete.className = 'tournoi-semaine-header' + (sem === semaineActuelleCourante ? ' semaine-en-cours' : '');
+                enTete.textContent = 'Semaine ' + (pos || '?') + (sem === semaineActuelleCourante ? ' · en cours' : '');
+                vue.appendChild(enTete);
+                const grille = document.createElement('div');
+                grille.className = 'tournoi-grid';
+                liste.forEach(function (c) { grille.appendChild(c); });
+                vue.appendChild(grille);
+            });
+        }
+
+        function appliquerAffichage() {
+            const parSemaine = modeAffichage === 'semaine' && !!(typeCourant === 'joueur' ? joueurData : joueuseData);
+            if (parSemaine) construireVueParSemaine();
+            document.getElementById('vue-classique').hidden = parSemaine;
+            document.getElementById('vue-par-semaine').hidden = !parSemaine;
+            document.querySelectorAll('#affichage-menu [data-affichage]').forEach(function (b) {
+                const actif = b.dataset.affichage === modeAffichage;
+                b.classList.toggle('actif', actif);
+                b.setAttribute('aria-checked', String(actif));
+            });
+        }
+
+        (function brancherEngrenage() {
+            const bouton = document.getElementById('affichage-engrenage');
+            const menu = document.getElementById('affichage-menu');
+            const fermer = function () { menu.hidden = true; bouton.setAttribute('aria-expanded', 'false'); };
+            bouton.addEventListener('click', function (e) {
+                e.stopPropagation();
+                menu.hidden = !menu.hidden;
+                bouton.setAttribute('aria-expanded', String(!menu.hidden));
+            });
+            menu.addEventListener('click', function (e) {
+                e.stopPropagation();
+                const choix = e.target.closest('[data-affichage]');
+                if (!choix) return;
+                fermer();
+                if (choix.dataset.affichage === modeAffichage) return;
+                modeAffichage = choix.dataset.affichage;
+                try { localStorage.setItem('twm.tournoisAffichage', modeAffichage); } catch (err) {}
+                // les cartes ont pu etre deplacees dans la vue par semaine : on recharge
+                chargerJoueurCourant();
+            });
+            document.addEventListener('click', fermer);
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fermer(); });
+        })();
 
         async function chargerOnglets() {
             const response = await fetch('/api/joueurs/' + userId);
