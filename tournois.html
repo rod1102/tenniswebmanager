@@ -22,8 +22,8 @@
         .affichage-menu button.actif { border-color: #D4F000; background: rgba(212,240,0,0.08); }
         .affichage-en-cours { display: none; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #D4F000; }
         .affichage-menu button.actif .affichage-en-cours { display: block; }
-        .bande-semaine-en-cours { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 22px 0 12px; padding: 12px 18px; border-radius: 14px; background: #D4F000; color: #0A1628; font-family: 'Big Shoulders Display', sans-serif; font-weight: 900; font-size: 1.35rem; letter-spacing: 0.04em; text-transform: uppercase; }
-        .bande-semaine-en-cours span:last-child { font-family: 'IBM Plex Sans', sans-serif; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; }
+        /* simple repere : meme style que les autres titres de semaine, sur fond jaune */
+        .tournoi-semaine-header.bande-semaine-en-cours { background: #D4F000; color: #0A1628; padding: 5px 12px; border-radius: 6px; }
         @media (max-width: 560px) { .affichage-menu { right: -8px; min-width: 240px; } }
     </style>
 </head>
@@ -606,8 +606,9 @@
                 const enCours = sem === semaineActuelleCourante || liste.some(function (c) { return clesCetteSemaine.has(c.dataset.cle); });
                 if (enCours) {
                     // bande jaune "Semaine en cours" (2026-12-02)
-                    enTete.className = 'bande-semaine-en-cours';
-                    enTete.innerHTML = '<span>Semaine en cours</span><span>Semaine ' + (pos || '?') + '</span>';
+                    enTete.className = 'tournoi-semaine-header bande-semaine-en-cours';
+                    enTete.title = 'Semaine en cours';
+                    enTete.textContent = 'Semaine ' + (pos || '?');
                 } else {
                     enTete.className = 'tournoi-semaine-header';
                     enTete.textContent = 'Semaine ' + (pos || '?');
