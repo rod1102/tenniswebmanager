@@ -982,6 +982,31 @@ app.post('/api/admin/diagnostic-reset-email', async (req, res) => {
     }
 });
 
+// Meme chose, mais ouvrable directement dans le navigateur (GET) et avec une duree
+// choisie (?heures=24 par defaut, 72 max) - demande de l'utilisateur 2026-12-02.
+app.get('/api/admin/lien-reset/:email', (req, res) => {
+    try {
+        if (!estAdmin(req.userId)) return res.status(403).send('Acces reserve a l administrateur.');
+        const email = String(req.params.email || '').trim();
+        const user = db.prepare('SELECT id, email FROM users WHERE TRIM(email) = ? COLLATE NOCASE').get(email);
+        if (!user) return res.status(404).send('Aucun compte ne correspond a cette adresse.');
+        const heures = Math.min(72, Math.max(1, Number(req.query.heures) || 24));
+        const token = crypto.randomBytes(32).toString('hex');
+        const expire = new Date(Date.now() + heures * 3600 * 1000);
+        db.prepare('UPDATE users SET reset_token = ?, reset_token_expire = ? WHERE id = ?').run(token, expire.toISOString(), user.id);
+        const lien = SITE_URL + '/reinitialiser-mot-de-passe.html?token=' + token;
+        const fin = expire.toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'full', timeStyle: 'short' });
+        res.set('Content-Type', 'text/html; charset=utf-8').send('<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lien de réinitialisation</title></head>' +
+            '<body style="font-family:system-ui,sans-serif;background:#0A1628;color:#E6EBF0;margin:16px;word-break:break-all">' +
+            '<p>Compte : <b>' + user.email.replace(/</g, '&lt;') + '</b></p><p>Lien valable ' + heures + ' h (jusqu\'au ' + fin + ', heure de Paris), utilisable une seule fois :</p>' +
+            '<p><a style="color:#D4F000" href="' + lien + '">' + lien + '</a></p>' +
+            '<p style="color:#8B98A5">Recharger cette page génère un nouveau lien et rend l\'ancien inutilisable.</p></body></html>');
+    } catch (err) {
+        console.error(err);
+        res.status(500).send('ERREUR : ' + err.message);
+    }
+});
+
 // Genere un vrai lien de reinitialisation (meme token/expiration que la vraie route)
 // et le renvoie DIRECTEMENT a l'admin, sans passer par l'e-mail - depannage pour un
 // coach dont la livraison echoue (ex. fournisseur qui bounce temporairement un
