@@ -578,6 +578,9 @@
                 : semaineActuelleCourante;
             const cartes = [];
             const vues = new Set();
+            // tournois qui se jouent cette semaine (un tournoi sur 2 semaines, comme
+            // Roland-Garros, a commence la semaine d'avant) : leur groupe porte la bande
+            const clesCetteSemaine = new Set(Array.from(document.querySelectorAll('#semaine-tournois-list .tournoi-card[data-cle]')).map(function (c) { return c.dataset.cle; }));
             ['#tournois-passes-list', '#semaine-tournois-list', '#calendrier-container'].forEach(function (sel) {
                 document.querySelectorAll(sel + ' .tournoi-card[data-sem]').forEach(function (c) {
                     const sem = Number(c.dataset.sem);
@@ -600,7 +603,8 @@
                 const liste = parSemaine.get(sem);
                 const pos = liste[0].dataset.pos;
                 const enTete = document.createElement('div');
-                if (sem === semaineActuelleCourante) {
+                const enCours = sem === semaineActuelleCourante || liste.some(function (c) { return clesCetteSemaine.has(c.dataset.cle); });
+                if (enCours) {
                     // bande jaune "Semaine en cours" (2026-12-02)
                     enTete.className = 'bande-semaine-en-cours';
                     enTete.innerHTML = '<span>Semaine en cours</span><span>Semaine ' + (pos || '?') + '</span>';
