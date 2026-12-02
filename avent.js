@@ -88,10 +88,11 @@ function miniCal(jourVu) {
     let h = '';
     for (let d = 1; d <= 24; d++) {
         const c = etat.cases[d - 1];
-        const cls = d === etat.jourActuel ? 'auj' : c.etat === 'ouverte' ? 'ok' : c.etat === 'ratee' ? 'rate' : '';
+        // rouge = case du jour pas encore ouverte ; ouverte, elle passe au vert (2026-12-02)
+        const cls = d === etat.jourActuel && c.etat !== 'ouverte' ? 'auj' : c.etat === 'ouverte' ? 'ok' : c.etat === 'ratee' ? 'rate' : '';
         h += '<button type="button" class="mini-case ' + cls + (d === jourVu ? ' vue' : '') + '" data-jour="' + d + '" title="' + d + ' décembre"' + (c.etat === 'ouverte' || d === etat.jourActuel ? '' : ' disabled') + '>' + d + '</button>';
     }
-    return '<div class="mini-cal">' + h + '</div><div class="legende-cal"><span>■ vert : ouverte</span><span>■ rouge : aujourd\'hui</span><span>barrée : manquée</span></div>';
+    return '<div class="mini-cal">' + h + '</div><div class="legende-cal"><span>■ vert : ouverte</span><span>■ rouge : à ouvrir aujourd\'hui</span><span>barrée : manquée</span></div>';
 }
 
 function toastA(t) {
