@@ -36,10 +36,22 @@
         var ids = lireRetirees().filter(function (x) { return x !== id; });
         ids.push(id);
         try { localStorage.setItem(CLE_RETIREES, JSON.stringify(ids.slice(-300))); } catch (e) { /* stockage indisponible */ }
+        // pour tout le compte (autres navigateurs, appli) : id du site + alias de l'appli
+        var n = toutes.filter(function (x) { return x.id === id; })[0];
+        var envoi = [id];
+        if (n && n.alias) envoi.push(n.alias);
+        retireesServeur = retireesServeur.concat(envoi);
+        fetch('/api/notifications/retirer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: envoi }) }).catch(function () {});
+    }
+    // Cochees sur un autre appareil du compte (site ou appli) : liste renvoyee par le serveur
+    var retireesServeur = [];
+    function estRetiree(n, retirees) {
+        return retirees.indexOf(n.id) !== -1 || retireesServeur.indexOf(n.id) !== -1 ||
+            (n.alias && (retirees.indexOf(n.alias) !== -1 || retireesServeur.indexOf(n.alias) !== -1));
     }
     function filtrer() {
         var retirees = lireRetirees();
-        notifications = toutes.filter(function (n) { return n.persistante || retirees.indexOf(n.id) === -1; });
+        notifications = toutes.filter(function (n) { return n.persistante || !estRetiree(n, retirees); });
     }
     function echapper(t) {
         return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -104,6 +116,7 @@
             .then(function (d) {
                 if (!d || !d.success) return;
                 toutes = d.notifications || [];
+                retireesServeur = d.retirees || [];
                 filtrer();
                 majCompteur();
                 if (panneau.classList.contains('open')) rendrePanneau();

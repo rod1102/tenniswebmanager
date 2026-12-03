@@ -10171,6 +10171,28 @@ app.get('/api/avent/lien-fond', (req, res) => {
     }
 });
 
+// Coche « lu / fait » d'une ou plusieurs notifications, pour tout le compte (2026-12-03) :
+// ids du site et/ou de l'appli (les deux calculent leurs notifications avec leurs propres
+// ids ; le site envoie aussi l'alias appli). On garde les 500 plus recentes par compte.
+app.post('/api/notifications/retirer', (req, res) => {
+    try {
+        const ids = Array.isArray(req.body && req.body.ids) ? req.body.ids : [];
+        const propres = Array.from(new Set(ids.map(function (x) { return String(x || '').trim(); })
+            .filter(function (x) { return x && x.length <= 160; }))).slice(0, 100);
+        if (propres.length === 0) return res.status(400).json({ error: 'Aucune notification a retirer.' });
+        const ins = db.prepare("INSERT OR REPLACE INTO notifications_retirees (user_id, notif_id, date_retrait) VALUES (?, ?, datetime('now'))");
+        db.transaction(function () {
+            propres.forEach(function (id) { ins.run(req.userId, id); });
+            db.prepare(`DELETE FROM notifications_retirees WHERE user_id = ? AND notif_id NOT IN (
+                SELECT notif_id FROM notifications_retirees WHERE user_id = ? ORDER BY date_retrait DESC LIMIT 500)`).run(req.userId, req.userId);
+        })();
+        res.json({ success: true });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'ERREUR : ' + err.message });
+    }
+});
+
 app.get('/api/notifications', (req, res) => {
     try {
         const userId = req.userId;
@@ -10205,6 +10227,8 @@ app.get('/api/notifications', (req, res) => {
             `).all(p.id).forEach(function (t) {
                 notifications.push({
                     id: 'tirage-' + t.id + '-' + p.id, type: 'tirage', persistante: false,
+                    // meme notification dans l'appli (« Tableau publie ») : cochee ici = cochee la-bas
+                    alias: 'tableau-' + t.calendrier_id + '~' + t.semaine + '-' + p.id,
                     texte: 'Le tirage du tournoi de ' + t.nom + ' où ' + nom + ' est inscrit' + (p.type === 'joueuse' ? 'e' : '') + ' a été effectué',
                     lien: lienTableau(t, p), lienTexte: 'Voir le tirage'
                 });
@@ -10271,7 +10295,7 @@ app.get('/api/notifications', (req, res) => {
                     texte: nom + ' a ' + p.points_dispositions_a_gagner + ' point(s) de disposition à placer', detail: 'À placer avant ' + avant,
                     lien: lienFiche, lienTexte: 'Placer les points' });
             } else if ((p.points_dispositions_a_deplacer || 0) > 0 && !p.dispositions_deplacement_en_attente) {
-                notifications.push({ id: 'dispo-deplacer-' + p.id + '-s' + s, type: 'dispositions', persistante: false,
+                notifications.push({ id: 'dispo-deplacer-' + p.id + '-s' + s, alias: 'dispo-move-' + p.id + '-s' + s, type: 'dispositions', persistante: false,
                     texte: nom + ' peut déplacer 1 point de disposition (Coaching mental)', lien: lienFiche, lienTexte: 'Déplacer le point' });
             }
         });
@@ -10288,7 +10312,11 @@ app.get('/api/notifications', (req, res) => {
                 texte: 'Les pronos de la semaine prochaine sont ouverts', lien: 'pronostics.html', lienTexte: 'Faire mes pronos' });
         }
 
-        res.json({ success: true, notifications: notifications });
+        // Notifications cochees « lu / fait » sur n'importe quel appareil du compte (site ou
+        // appli, 2026-12-03) : chaque client masque celles dont l'id ou l'alias y figure.
+        const retirees = db.prepare('SELECT notif_id FROM notifications_retirees WHERE user_id = ? ORDER BY date_retrait DESC LIMIT 500')
+            .all(userId).map(function (r) { return r.notif_id; });
+        res.json({ success: true, notifications: notifications, retirees: retirees });
     } catch (err) {
         console.error(err);
         res.status(500).json({ error: 'ERREUR : ' + err.message });

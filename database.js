@@ -668,6 +668,12 @@ db.exec(`
     )
 `);
 db.exec(`
+    CREATE TABLE IF NOT EXISTS notifications_retirees (
+        user_id INTEGER NOT NULL,
+        notif_id TEXT NOT NULL,
+        date_retrait TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (user_id, notif_id)
+    );
     CREATE TABLE IF NOT EXISTS cosmetiques_equipes (
         user_id INTEGER NOT NULL,
         type TEXT NOT NULL,
