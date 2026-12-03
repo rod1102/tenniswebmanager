@@ -221,6 +221,12 @@ app.get('/avent/fonds/:fichier', function (req, res) {
     res.set('Cache-Control', 'private, max-age=86400');
     res.download(path.join(__dirname, 'avent', 'fonds', req.params.fichier), 'TWM-' + req.params.fichier);
 });
+// Photos des cartes Moment (2026-12-03) : une image absente ne doit pas etre gardee en
+// memoire par le navigateur (sinon, demandee pendant un redeploiement, elle reste
+// « introuvable » des heures et la carte affiche le trophee de secours).
+app.use('/moments', express.static(path.join(__dirname, 'moments')), function (req, res) {
+    res.set('Cache-Control', 'no-store').status(404).end();
+});
 app.use(express.static(__dirname));
 app.use(express.json());
 
