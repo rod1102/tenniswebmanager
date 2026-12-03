@@ -200,9 +200,28 @@ module.exports = function installerCollectionAvent(app, db, outils) {
     // Photos choisies par l'admin pour certaines cartes Moment (2026-12-02), par tournoi du
     // calendrier + saison affichée : "calendrierId:saison" -> image du depot (dossier moments/).
     // Sans entree, la carte garde la photo du joueur (ou le trophee dessine).
-    const PHOTOS_MOMENTS = {
-        'wta-rg:1': 'moments/wta-rg-saison1.jpg'
-    };
+    // Reconnues par l'identifiant du calendrier OU par le nom du tournoi (meme circuit, meme
+    // saison), au cas ou l'identifiant stocke en base differe. Adresse absolue (« /moments/ ») :
+    // valable depuis n'importe quelle page du site, et l'appli la complete avec l'adresse du site.
+    const PHOTOS_MOMENTS = [
+        { calendrierId: 'wta-rg', circuit: 'WTA', nom: 'Roland-Garros', saison: 1, image: '/moments/wta-rg-saison1.jpg' }
+    ];
+    const sansAccent = function (x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ''); };
+    function photoMomentPour(t, saison) {
+        const m = PHOTOS_MOMENTS.find(function (p) {
+            return p.saison === saison && p.circuit === t.circuit && (p.calendrierId === t.calendrier_id || sansAccent(p.nom) === sansAccent(t.nom));
+        });
+        return m ? m.image : null;
+    }
+    // Score de la finale vu du VAINQUEUR, manches separees par un espace (« 6-4 3-6 6-4 ») :
+    // le moteur l'enregistre du point de vue du joueur 1, avec des virgules.
+    function scoreVainqueur(score, inverser) {
+        return String(score || '').split(',').map(function (m) { return m.trim(); }).filter(Boolean).map(function (m) {
+            if (!inverser) return m;
+            const r = /^(\d+)-(\d+)(.*)$/.exec(m);
+            return r ? r[2] + '-' + r[1] + r[3] : m;
+        }).join(' ');
+    }
 
     function decrireCartes(ids) {
         if (!ids.length) return [];
@@ -253,9 +272,9 @@ module.exports = function installerCollectionAvent(app, db, outils) {
                         id: t.id, calendrierId: t.calendrier_id, nom: t.nom, categorie: t.categorie, circuit: t.circuit,
                         surface: t.surface === 'herbe' ? 'gazon' : t.surface,
                         saison: phaseAffichee(t.semaine).numeroSaison, semaine: positionSemaineAffichee(t.semaine), absSemaine: t.semaine,
-                        score: finale && finale.score ? finale.score : '', adversaire: adversaire
+                        score: finale && finale.score ? scoreVainqueur(finale.score, finale.vainqueur_id === finale.joueur2_id) : '', adversaire: adversaire
                     };
-                    const photoMoment = PHOTOS_MOMENTS[t.calendrier_id + ':' + carte.tournoi.saison];
+                    const photoMoment = photoMomentPour(t, carte.tournoi.saison);
                     if (photoMoment) {
                         carte.tournoi.photo = photoMoment;
                         // le site et l'appli affichent joueur.photo sur la carte Moment : copie

@@ -63,7 +63,7 @@
         const ini = ((j.prenom || ' ')[0] + (j.nom || ' ')[0]).toUpperCase();
         return '<div class="cadre"><div class="face">' +
             '<div class="entete"><span class="chip">' + esc(j.circuit) + '</span><span class="serial">N° ' + serial(c.numero, c.total) + '</span>' + gemme(c.rarete) + '</div>' +
-            '<div class="art">' + (j.photo ? '<img src="' + esc(j.photo) + '" alt=""><span class="voile"></span>' : art(j.surface) + '<span class="mono">' + esc(ini) + '</span>') + '</div>' +
+            '<div class="art">' + art(j.surface) + '<span class="mono">' + esc(ini) + '</span>' + (j.photo ? '<img src="' + esc(j.photo) + '" alt="" onerror="this.remove()"><span class="voile"></span>' : '') + '</div>' +
             '<div class="ident"><div class="prenom">' + esc(j.prenom) + '</div><div class="nom">' + esc(j.nom) + '</div><div class="pays">' + drapeauImg(j.drapeau) + esc(j.nationalite) + '</div></div>' +
             '<div><div class="stats"><div class="stat"><b>' + (j.meilleurRang || '—') + '</b><span>Meilleur rang</span></div><div class="stat"><b>' + (j.titres || 0) + '</b><span>Titres</span></div>' +
             '<div class="detail-titres">' + [['250', 0], ['500', 1], ['1000', 2], ['GC', 3]].map(function (x) { return '<span><i>' + x[0] + '</i><em>' + det[x[1]] + '</em></span>'; }).join('') + '</div></div>' +
@@ -79,10 +79,10 @@
             '<div class="t-ligne"><span>' + esc((CAT[t.categorie] || t.categorie || '').toUpperCase()) + ' · ' + esc(t.circuit) + '</span><span>★ FINALE ★</span><span>ENTRÉE</span></div>' +
             '<div class="t-nom">' + esc(t.nom) + '</div>' +
             '<div class="t-ligne t-bas"><span>' + esc(SURF_NOM[surf].toUpperCase()) + '</span></div></div>' +
-            '<div class="t-photo">' + (j.photo ? '<img src="' + esc(j.photo) + '" alt="">' : artMoment(surf)) + '<span class="t-tampon">VAINQUEUR</span></div>' +
+            '<div class="t-photo">' + artMoment(surf) + (j.photo ? '<img src="' + esc(j.photo) + '" alt="" onerror="this.remove()">' : '') + '<span class="t-tampon">VAINQUEUR</span></div>' +
             '<div class="t-match"><div class="t-joueur"><small>' + esc(j.prenom) + '</small> ' + esc(j.nom) + '</div>' +
             '<div class="t-contre">' + (t.adversaire ? 'bat ' + esc(t.adversaire) : 'Vainqueur du tournoi') + '</div>' +
-            (score ? '<div class="t-score">' + score.split(/\s+/).map(function (s) { return '<span>' + esc(s) + '</span>'; }).join('') + '</div>' : '') + '</div>' +
+            (score ? '<div class="t-score">' + score.split(/[,\s]+/).filter(Boolean).map(function (s) { return '<span>' + esc(s) + '</span>'; }).join('') + '</div>' : '') + '</div>' +
             '<div class="t-perfo"></div>' +
             '<div class="t-souche"><div class="t-infos"><span>' + esc(SURF_NOM[surf].toUpperCase()) + '</span><span>SAISON ' + esc(t.saison) + ' · SEM. ' + esc(t.semaine || '—') + '</span><span>N° ' + serial(c.numero, c.total) + '</span></div>' +
             '<div class="t-code">' + codeBarres((t.absSemaine || 1) * 31 + c.numero) + '<span class="t-rar">' + RLABEL[c.rarete] + '</span></div></div>' +
