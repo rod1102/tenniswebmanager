@@ -197,6 +197,13 @@ module.exports = function installerCollectionAvent(app, db, outils) {
     }
 
     /* ---------------- Description des cartes ---------------- */
+    // Photos choisies par l'admin pour certaines cartes Moment (2026-12-02), par tournoi du
+    // calendrier + saison affichée : "calendrierId:saison" -> image du depot (dossier moments/).
+    // Sans entree, la carte garde la photo du joueur (ou le trophee dessine).
+    const PHOTOS_MOMENTS = {
+        'wta-rg:1': 'moments/wta-rg-saison1.jpg'
+    };
+
     function decrireCartes(ids) {
         if (!ids.length) return [];
         const cacheJoueur = new Map();
@@ -248,6 +255,13 @@ module.exports = function installerCollectionAvent(app, db, outils) {
                         saison: phaseAffichee(t.semaine).numeroSaison, semaine: positionSemaineAffichee(t.semaine), absSemaine: t.semaine,
                         score: finale && finale.score ? finale.score : '', adversaire: adversaire
                     };
+                    const photoMoment = PHOTOS_MOMENTS[t.calendrier_id + ':' + carte.tournoi.saison];
+                    if (photoMoment) {
+                        carte.tournoi.photo = photoMoment;
+                        // le site et l'appli affichent joueur.photo sur la carte Moment : copie
+                        // (l'objet joueur est partage avec ses cartes Joueur, a ne pas modifier)
+                        carte.joueur = Object.assign({}, j, { photo: photoMoment });
+                    }
                 }
             }
             return carte;
