@@ -1,0 +1,31 @@
+{
+  "name": "Tennis Web Manager",
+  "short_name": "TWM",
+  "description": "Application mobile du jeu de gestion de tennis Tennis Web Manager : ordres, calendrier, matchs en direct, classements, pronostics.",
+  "lang": "fr",
+  "id": "/appli/",
+  "start_url": "/appli/",
+  "scope": "/appli/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0A1628",
+  "theme_color": "#0A1628",
+  "icons": [
+    {
+      "src": "/appli/icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/appli/icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/appli/icone-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -224,6 +224,10 @@ app.get('/avent/fonds/:fichier', function (req, res) {
 // Photos des cartes Moment (2026-12-03) : une image absente ne doit pas etre gardee en
 // memoire par le navigateur (sinon, demandee pendant un redeploiement, elle reste
 // « introuvable » des heures et la carte affiche le trophee de secours).
+// Web app (2026-12-04, patch de Yann) : la meme appli que sur Android, installable sur
+// l'ecran d'accueil de l'iPhone sans App Store, utilisable hors connexion. Dossier construit
+// dans le depot de l'appli (npm run construire-web) puis copie dans appli-web-dist/.
+app.use('/appli', require('./appli-web/routeur')({ dossier: path.join(__dirname, 'appli-web-dist') }));
 app.use('/moments', express.static(path.join(__dirname, 'moments')), function (req, res) {
     res.set('Cache-Control', 'no-store').status(404).end();
 });
