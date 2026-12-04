@@ -10232,9 +10232,10 @@ app.post('/api/notifications/retirer', (req, res) => {
     }
 });
 
-app.get('/api/notifications', (req, res) => {
-    try {
-        const userId = req.userId;
+// Calcul des notifications d'un coach : cloche du site et de l'appli (GET /api/notifications)
+// ET notifications push sur le telephone (envoyerNotificationsPush), meme source (2026-12-04).
+function calculerNotifications(userId) {
+    {
         const etat = db.prepare('SELECT semaine_actuelle FROM jeu_etat WHERE id = 1').get();
         const s = etat.semaine_actuelle;
         const echeance = prochaineEcheanceApres(new Date());
@@ -10269,7 +10270,7 @@ app.get('/api/notifications', (req, res) => {
                     // meme notification dans l'appli (« Tableau publie ») : cochee ici = cochee la-bas
                     alias: 'tableau-' + t.calendrier_id + '~' + t.semaine + '-' + p.id,
                     texte: 'Le tirage du tournoi de ' + t.nom + ' où ' + nom + ' est inscrit' + (p.type === 'joueuse' ? 'e' : '') + ' a été effectué',
-                    lien: lienTableau(t, p), lienTexte: 'Voir le tirage'
+                    lien: lienTableau(t, p), lienTexte: 'Voir le tirage', lienAppli: '/tournoi/' + t.calendrier_id + '~' + t.semaine + '?onglet=tableau'
                 });
             });
 
@@ -10320,7 +10321,7 @@ app.get('/api/notifications', (req, res) => {
                     notifications.push({
                         id: 'xp-' + p.id, type: 'xp', persistante: true,
                         texte: texte, detail: (apresTournoi ? 'XP' : aPlacer + ' XP') + ' à placer avant ' + avant,
-                        lien: lienFiche, lienTexte: 'Répartir les XP'
+                        lien: lienFiche, lienTexte: 'Répartir les XP', lienAppli: '/action/' + p.id
                     });
                 }
             }
@@ -10434,14 +10435,14 @@ app.get('/api/notifications', (req, res) => {
             // Points de disposition en attente
             if ((p.points_dispositions_a_retirer || 0) > 0) {
                 notifications.push({ id: 'dispo-retirer-' + p.id, type: 'dispositions', persistante: true,
-                    texte: nom + ' doit retirer ' + p.points_dispositions_a_retirer + ' point(s) de disposition', lien: lienFiche, lienTexte: 'Retirer les points' });
+                    texte: nom + ' doit retirer ' + p.points_dispositions_a_retirer + ' point(s) de disposition', lien: lienFiche, lienTexte: 'Retirer les points', lienAppli: '/action/' + p.id });
             } else if ((p.points_dispositions_a_gagner || 0) > 0 && !p.dispositions_gain_en_attente) {
                 notifications.push({ id: 'dispo-gagner-' + p.id, type: 'dispositions', persistante: true,
                     texte: nom + ' a ' + p.points_dispositions_a_gagner + ' point(s) de disposition à placer', detail: 'À placer avant ' + avant,
-                    lien: lienFiche, lienTexte: 'Placer les points' });
+                    lien: lienFiche, lienTexte: 'Placer les points', lienAppli: '/action/' + p.id });
             } else if ((p.points_dispositions_a_deplacer || 0) > 0 && !p.dispositions_deplacement_en_attente) {
                 notifications.push({ id: 'dispo-deplacer-' + p.id + '-s' + s, alias: 'dispo-move-' + p.id + '-s' + s, type: 'dispositions', persistante: false,
-                    texte: nom + ' peut déplacer 1 point de disposition (Coaching mental)', lien: lienFiche, lienTexte: 'Déplacer le point' });
+                    texte: nom + ' peut déplacer 1 point de disposition (Coaching mental)', lien: lienFiche, lienTexte: 'Déplacer le point', lienAppli: '/action/' + p.id });
             }
         });
 
@@ -10454,7 +10455,7 @@ app.get('/api/notifications', (req, res) => {
         `).all(userId, s + 1);
         if (pronos.length > 0 && pronos.some(function (t) { return !t.pronostic_id; })) {
             notifications.push({ id: 'pronos-s' + (s + 1), type: 'pronos', persistante: false,
-                texte: 'Les pronos de la semaine prochaine sont ouverts', lien: 'pronostics.html', lienTexte: 'Faire mes pronos' });
+                texte: 'Les pronos de la semaine prochaine sont ouverts', lien: 'pronostics.html', lienTexte: 'Faire mes pronos', lienAppli: '/pronostics' });
         }
 
         // Notifications cochees « lu / fait » sur n'importe quel appareil du compte (site ou
@@ -10465,12 +10466,138 @@ app.get('/api/notifications', (req, res) => {
         const preferences = prefsNotif(userId);
         const typeReglage = { tirage: 'tableau', pronos: 'pronos', xp: 'xp', styles: 'styles', ordre: 'ordre', desinscription: 'desinscription', coupe: 'coupe', masters: 'masters' };
         const gardees = notifications.filter(function (n) { return !typeReglage[n.type] || preferences[typeReglage[n.type]]; });
-        res.json({ success: true, notifications: gardees, retirees: retirees, preferences: preferences });
+        return { notifications: gardees, retirees: retirees, preferences: preferences, semaine: s };
+    }
+}
+
+app.get('/api/notifications', (req, res) => {
+    try {
+        const r = calculerNotifications(req.userId);
+        res.json({ success: true, notifications: r.notifications, retirees: r.retirees, preferences: r.preferences });
     } catch (err) {
         console.error(err);
         res.status(500).json({ error: 'ERREUR : ' + err.message });
     }
 });
+
+// ---------------------------------------------------------------------------
+// Notifications PUSH (web app installee : iPhone depuis iOS 16.4, Android, ordinateur),
+// 2026-12-04. Le site envoie lui-meme les notifications (protocole Web Push) : les cles
+// d'envoi (VAPID) sont generees une fois et gardees en base, rien a regler sur Railway.
+// Chaque notification de la cloche (deja filtree par les reglages du coach, sans celles
+// cochees « lu ») est envoyee UNE fois ; a l'abonnement, celles deja presentes sont
+// marquees envoyees (pas de rafale).
+// ---------------------------------------------------------------------------
+const webpush = require('web-push');
+let clesPush = db.prepare('SELECT cle_publique, cle_privee FROM push_config WHERE id = 1').get();
+if (!clesPush) {
+    const k = webpush.generateVAPIDKeys();
+    db.prepare('INSERT INTO push_config (id, cle_publique, cle_privee) VALUES (1, ?, ?)').run(k.publicKey, k.privateKey);
+    clesPush = { cle_publique: k.publicKey, cle_privee: k.privateKey };
+}
+webpush.setVapidDetails('mailto:contact@tenniswebmanager.com', clesPush.cle_publique, clesPush.cle_privee);
+
+// cle d'envoi : une notification « persistante » (XP a placer...) revient chaque semaine
+function clePush(n, semaine) { return n.persistante ? n.id + '-s' + semaine : n.id; }
+function notificationsAPousser(userId) {
+    const r = calculerNotifications(userId);
+    const retirees = new Set(r.retirees);
+    return {
+        semaine: r.semaine,
+        liste: r.notifications.filter(function (n) { return !retirees.has(n.id) && !(n.alias && retirees.has(n.alias)); })
+    };
+}
+function marquerPushEnvoyes(userId, cles) {
+    const ins = db.prepare("INSERT OR IGNORE INTO push_envoyes (user_id, cle, date_envoi) VALUES (?, ?, datetime('now'))");
+    cles.forEach(function (c) { ins.run(userId, c); });
+}
+
+app.get('/api/push/cle-publique', (req, res) => {
+    res.json({ success: true, cle: clesPush.cle_publique });
+});
+app.post('/api/push/abonner', (req, res) => {
+    try {
+        const a = req.body && req.body.abonnement;
+        const endpoint = a && String(a.endpoint || '');
+        const p256dh = a && a.keys && String(a.keys.p256dh || '');
+        const auth = a && a.keys && String(a.keys.auth || '');
+        if (!/^https:\/\//.test(endpoint) || endpoint.length > 1000 || !p256dh || !auth || p256dh.length > 200 || auth.length > 100) {
+            return res.status(400).json({ error: 'Abonnement invalide.' });
+        }
+        db.prepare(`INSERT INTO push_abonnements (user_id, endpoint, p256dh, auth) VALUES (?, ?, ?, ?)
+            ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth`).run(req.userId, endpoint, p256dh, auth);
+        // pas de rafale : ce qui est deja dans la cloche n'est pas envoye
+        const r = notificationsAPousser(req.userId);
+        marquerPushEnvoyes(req.userId, r.liste.map(function (n) { return clePush(n, r.semaine); }));
+        res.json({ success: true });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'ERREUR : ' + err.message });
+    }
+});
+app.post('/api/push/desabonner', (req, res) => {
+    try {
+        const endpoint = String((req.body && req.body.endpoint) || '');
+        db.prepare('DELETE FROM push_abonnements WHERE endpoint = ? AND user_id = ?').run(endpoint, req.userId);
+        res.json({ success: true });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'ERREUR : ' + err.message });
+    }
+});
+
+async function envoyerPush(abonnement, contenu) {
+    try {
+        await webpush.sendNotification({ endpoint: abonnement.endpoint, keys: { p256dh: abonnement.p256dh, auth: abonnement.auth } }, JSON.stringify(contenu), { TTL: 12 * 3600 });
+    } catch (e) {
+        // telephone desabonne (appli supprimee, autorisation retiree) : on l'oublie
+        if (e && (e.statusCode === 404 || e.statusCode === 410)) db.prepare('DELETE FROM push_abonnements WHERE id = ?').run(abonnement.id);
+        else console.error('[push] echec d\'envoi :', e && (e.statusCode || e.message));
+    }
+}
+
+// Test : « Envoyer une notification d'essai » depuis Plus > Notifications
+app.post('/api/push/essai', async (req, res) => {
+    try {
+        const abos = db.prepare('SELECT * FROM push_abonnements WHERE user_id = ?').all(req.userId);
+        if (!abos.length) return res.status(400).json({ error: 'Aucun téléphone abonné.' });
+        await Promise.all(abos.map(function (a) { return envoyerPush(a, { titre: 'Tennis Web Manager', texte: 'Les notifications fonctionnent sur ce téléphone.', url: '/appli/' }); }));
+        res.json({ success: true, nb: abos.length });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'ERREUR : ' + err.message });
+    }
+});
+
+let pushEnCours = false;
+async function envoyerNotificationsPush() {
+    if (pushEnCours) return;
+    pushEnCours = true;
+    try {
+        const users = db.prepare('SELECT DISTINCT user_id FROM push_abonnements').all().map(function (r) { return r.user_id; });
+        for (const userId of users) {
+            let r;
+            try { r = notificationsAPousser(userId); } catch (e) { console.error('[push] calcul', userId, e.message); continue; }
+            const deja = new Set(db.prepare('SELECT cle FROM push_envoyes WHERE user_id = ?').all(userId).map(function (x) { return x.cle; }));
+            const nouvelles = r.liste.filter(function (n) { return !deja.has(clePush(n, r.semaine)); });
+            if (!nouvelles.length) continue;
+            marquerPushEnvoyes(userId, nouvelles.map(function (n) { return clePush(n, r.semaine); }));
+            const abos = db.prepare('SELECT * FROM push_abonnements WHERE user_id = ?').all(userId);
+            for (const n of nouvelles) {
+                const contenu = { titre: 'Tennis Web Manager', texte: n.texte + (n.detail ? ' · ' + n.detail : ''), url: '/appli' + (n.lienAppli || '/accueil'), tag: n.id };
+                for (const a of abos) await envoyerPush(a, contenu);
+            }
+        }
+        // menage : envois de plus de 60 jours
+        db.prepare("DELETE FROM push_envoyes WHERE date_envoi < datetime('now', '-60 days')").run();
+    } catch (e) {
+        console.error('[push] erreur :', e.message);
+    } finally {
+        pushEnCours = false;
+    }
+}
+setInterval(envoyerNotificationsPush, 5 * 60 * 1000);
+setTimeout(envoyerNotificationsPush, 30 * 1000);
 
 app.get('/api/pronostics/disponibles/:userId', (req, res) => {
     try {

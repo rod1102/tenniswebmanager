@@ -463,7 +463,7 @@ module.exports = function installerCollectionAvent(app, db, outils) {
                 id: 'avent-' + ANNEE_AVENT + '-' + jour, type: 'avent', persistante: false,
                 texte: "La case n°" + jour + " de ton calendrier de l'Avent t'attend",
                 detail: "À ouvrir avant demain 10h, sinon elle est perdue",
-                lien: 'accueil.html?avent=1', lienTexte: 'Ouvrir la case'
+                lien: 'accueil.html?avent=1', lienTexte: 'Ouvrir la case', lienAppli: '/avent'
             };
         },
         cosmetiquesEquipes: cosmetiquesEquipes

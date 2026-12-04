@@ -668,6 +668,25 @@ db.exec(`
     )
 `);
 db.exec(`
+    CREATE TABLE IF NOT EXISTS push_config (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        cle_publique TEXT NOT NULL,
+        cle_privee TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS push_abonnements (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        endpoint TEXT NOT NULL UNIQUE,
+        p256dh TEXT NOT NULL,
+        auth TEXT NOT NULL,
+        date_creation TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS push_envoyes (
+        user_id INTEGER NOT NULL,
+        cle TEXT NOT NULL,
+        date_envoi TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (user_id, cle)
+    );
     CREATE TABLE IF NOT EXISTS notifications_retirees (
         user_id INTEGER NOT NULL,
         notif_id TEXT NOT NULL,
