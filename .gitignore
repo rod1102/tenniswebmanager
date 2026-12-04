@@ -7,3 +7,6 @@ server-*.log
 tennis-manager.db
 tennis-manager.db.backup-*
 uploads/
+
+# Web app (/appli) : ses polices/icones sont dans assets/node_modules/ (nom genere par Expo), a publier
+!appli-web-dist/assets/node_modules/
