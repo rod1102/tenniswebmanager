@@ -56,7 +56,7 @@
         return lien + '<div style="display:grid;gap:8px;padding:10px 2px 2px;">' + CHOIX.map(function (c) {
             return '<label style="display:flex;align-items:center;gap:10px;font-size:0.85rem;color:#F5F7FA;cursor:pointer;">' +
                 '<input type="checkbox" class="cloche-pref" data-pref="' + c[0] + '"' + (preferences[c[0]] !== false ? ' checked' : '') + ' style="width:18px;height:18px;accent-color:#D4F000;"> ' + c[1] + '</label>';
-        }).join('') + '<span style="font-size:0.72rem;color:#8B98A5;">Valable sur le site, l\u2019appli et la web app.</span></div>';
+        }).join('') + '</div>';
     }
     function estRetiree(n, retirees) {
         return retirees.indexOf(n.id) !== -1 || retireesServeur.indexOf(n.id) !== -1 ||
