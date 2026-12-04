@@ -46,9 +46,10 @@
     // Cochees sur un autre appareil du compte (site ou appli) : liste renvoyee par le serveur
     var retireesServeur = [];
     // Notifications choisies (2026-12-04, pour tout le compte : site, appli, web app)
-    var preferences = { tableau: true, pronos: true, xp: true };
+    var preferences = { tableau: true, pronos: true, xp: true, styles: true, ordre: true, desinscription: true, coupe: true, masters: true };
     var reglagesOuverts = false;
-    var CHOIX = [['tableau', 'Tableau tiré'], ['pronos', 'Pronostics ouverts'], ['xp', 'Rappel d\u2019XP']];
+    var CHOIX = [['tableau', 'Tableau tiré'], ['pronos', 'Pronostics ouverts'], ['xp', 'Rappel d\u2019XP'], ['styles', 'Styles de jeu pas choisis'],
+        ['ordre', 'Ordre de la semaine pas donné'], ['desinscription', 'Désinscription forcée'], ['coupe', 'Coupe Davis / BJK Cup'], ['masters', 'Qualification aux Masters']];
     function htmlReglages() {
         var lien = '<button type="button" class="cloche-reglages-lien" style="display:block;width:100%;margin-top:10px;padding:8px 0 0;border:0;border-top:1px solid rgba(255,255,255,0.12);background:none;color:#D4F000;font-family:inherit;font-size:0.78rem;font-weight:600;text-align:left;cursor:pointer;">' +
             (reglagesOuverts ? '\u25B2 ' : '\u2699 ') + 'Choisir mes notifications</button>';

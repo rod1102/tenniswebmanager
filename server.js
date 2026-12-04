@@ -10183,9 +10183,9 @@ app.get('/api/avent/lien-fond', (req, res) => {
 
 // Notifications que le coach veut recevoir (2026-12-04), pour tout le compte (site, appli,
 // web app) : « Tableau tire », « Pronostics ouverts », « Rappel d'XP ». Toutes par defaut.
-const TYPES_NOTIF_REGLABLES = ['tableau', 'pronos', 'xp'];
+const TYPES_NOTIF_REGLABLES = ['tableau', 'pronos', 'xp', 'styles', 'ordre', 'desinscription', 'coupe', 'masters'];
 function prefsNotif(userId) {
-    const prefs = { tableau: true, pronos: true, xp: true };
+    const prefs = { tableau: true, pronos: true, xp: true, styles: true, ordre: true, desinscription: true, coupe: true, masters: true };
     try {
         const ligne = db.prepare('SELECT notif_prefs FROM users WHERE id = ?').get(userId);
         const lu = ligne && ligne.notif_prefs ? JSON.parse(ligne.notif_prefs) : {};
@@ -10325,6 +10325,112 @@ app.get('/api/notifications', (req, res) => {
                 }
             }
 
+            // ---- Notifications ajoutees le 2026-12-04 (demande explicite de l'utilisateur) ----
+            const circuitP = p.type === 'joueur' ? 'ATP' : 'WTA';
+            const lienAppliJoueur = '/joueurs?tour=' + circuitP;
+            // « La veille a 20h » : la semaine suivante commence a la prochaine echeance
+            // (lundi/jeudi 8h, heure de Paris) ; 20h la veille = 12 h avant.
+            // (NOTIFS_MAINTENANT_TEST : heure simulee, tests en local uniquement)
+            const veilleSoir = (process.env.NOTIFS_MAINTENANT_TEST ? Date.parse(process.env.NOTIFS_MAINTENANT_TEST) : Date.now()) >= echeance.getTime() - 12 * 3600 * 1000;
+            const suivante = s + 1;
+            const phaseSuivante = phaseDeSemaine(suivante);
+            const semaineSuivanteJouable = phaseSuivante.type === 'tournoi' && phaseSuivante.positionSemaine !== LONGUEUR_SAISON - 2;
+
+            // Styles de jeu pas choisis : tournoi de la semaine suivante, tableau tire,
+            // aucun style valide, a partir de 20h la veille du premier match.
+            if (veilleSoir) {
+                db.prepare(`
+                    SELECT t.id, t.nom, t.calendrier_id, t.semaine, tj.style_choisi FROM tournoi_joueurs tj JOIN tournois t ON t.id = tj.tournoi_id
+                    WHERE tj.player_id = ? AND tj.est_reel = 1 AND t.semaine = ? AND t.statut = 'a_venir' AND COALESCE(t.tour_actuel, 0) = 0
+                `).all(p.id, suivante).forEach(function (t) {
+                    let styles = [];
+                    try { styles = JSON.parse(t.style_choisi || '[]'); } catch (e) { styles = []; }
+                    if (Array.isArray(styles) && styles.length > 0) return;
+                    notifications.push({ id: 'styles-' + t.id + '-' + p.id, type: 'styles', persistante: false,
+                        texte: 'Choisis les styles de jeu de ' + nom + ' pour ' + t.nom, detail: 'Le tournoi commence demain matin',
+                        lien: lienFiche, lienTexte: 'Choisir les styles', lienAppli: lienAppliJoueur });
+                });
+            }
+
+            // Ordre de la semaine pas donne : rien de planifie pour la semaine suivante
+            // (sinon elle est perdue), a partir de 20h la veille du changement de semaine.
+            if (veilleSoir && semaineSuivanteJouable) {
+                const planifie = db.prepare('SELECT 1 FROM plannings WHERE player_id = ? AND semaine = ?').get(p.id, suivante);
+                const enTournoi = db.prepare(`
+                    SELECT 1 FROM tournoi_joueurs tj JOIN tournois t ON t.id = tj.tournoi_id
+                    WHERE tj.player_id = ? AND tj.est_reel = 1 AND (t.semaine = ? OR (t.semaine = ? AND t.taille_tableau > 64 AND tj.tour_elimine IS NULL))
+                `).get(p.id, suivante, s);
+                const enCoupe = joueursEngagesCoupeDavis(p, suivante, suivante).length > 0;
+                if (!planifie && !enTournoi && !enCoupe) {
+                    notifications.push({ id: 'ordre-' + p.id + '-s' + suivante, type: 'ordre', persistante: false,
+                        texte: 'Donne l\'ordre de la semaine prochaine pour ' + nom, detail: 'Sinon la semaine est perdue (avant ' + avant + ')',
+                        lien: lienFiche, lienTexte: 'Donner l\'ordre', lienAppli: '/action/' + p.id });
+                }
+            }
+
+            // Desinscription forcee (blesse sans repos planifie) : affichee 7 jours.
+            db.prepare(`
+                SELECT id, calendrier_id, semaine, horodatage FROM inscription_historique
+                WHERE player_id = ? AND source = 'blesse_sans_repos' AND action = 'desinscription' AND resultat = 'ok' AND horodatage >= ?
+                ORDER BY id DESC
+            `).all(p.id, new Date(Date.now() - 7 * 86400000).toISOString()).forEach(function (h) {
+                const entree = CALENDRIER_TOURNOIS.find(function (c) { return c.id === h.calendrier_id; });
+                notifications.push({ id: 'desinscription-' + h.id, type: 'desinscription', persistante: false,
+                    texte: nom + ' a été désinscrit' + (p.type === 'joueuse' ? 'e' : '') + ' ' + (entree ? (/^[aeiouyhàâéèêîôû]/i.test(entree.nom) ? "d'" : 'de ') + entree.nom : "d'un tournoi"),
+                    detail: 'Blessé' + (p.type === 'joueuse' ? 'e' : '') + ' sans repos planifié avant le tournoi',
+                    lien: lienFiche, lienTexte: 'Voir la fiche', lienAppli: lienAppliJoueur });
+            });
+
+            // Coupe Davis / BJK Cup : vote du capitaine, action du capitaine, selection et style.
+            try {
+                const saisonC = nombreSaisonAffichee();
+                const phaseC = phaseDeSemaine(s);
+                const nomCoupe = circuitP === 'ATP' ? 'Coupe Davis' : 'BJK Cup';
+                const dansLeTableau = saisonC >= 2 && !!db.prepare('SELECT 1 FROM coupe_equipes WHERE saison = ? AND circuit = ? AND (nation_domicile = ? OR nation_exterieur = ?)')
+                    .get(saisonC, circuitP, p.nationalite, p.nationalite);
+                if (dansLeTableau) {
+                    if (phaseC.type === 'tournoi' && phaseC.positionSemaine === 1) {
+                        const nbCandidats = db.prepare('SELECT COUNT(*) AS n FROM coupe_candidatures WHERE saison = ? AND circuit = ? AND nation = ?').get(saisonC, circuitP, p.nationalite).n;
+                        const aVote = db.prepare('SELECT 1 FROM coupe_votes WHERE saison = ? AND circuit = ? AND nation = ? AND votant_player_id = ?').get(saisonC, circuitP, p.nationalite, p.id);
+                        if (nbCandidats > 0 && !aVote) {
+                            notifications.push({ id: 'coupe-vote-' + saisonC + '-' + p.id, type: 'coupe', persistante: false,
+                                texte: 'Vote pour le capitaine de ' + p.nationalite + ' (' + nomCoupe + ')', detail: 'Vote de ' + nom + ', ouvert cette semaine',
+                                lien: 'capitanat.html', lienTexte: 'Voter', lienAppli: '/capitanat' });
+                        }
+                    }
+                    const capitaine = capitaineDe(saisonC, circuitP, p.nationalite);
+                    if (capitaine && Number(capitaine) === Number(p.id)) {
+                        const etape = etapeActionCapitaineEnAttente(saisonC, circuitP, p.nationalite);
+                        if (etape) notifications.push({ id: 'coupe-capitaine-' + etape + '-' + p.id + '-s' + s, type: 'coupe', persistante: false,
+                            texte: (etape === 'surface' ? 'Capitaine : choisis la surface' : 'Capitaine : choisis les joueurs') + ' de la prochaine rencontre de ' + nomCoupe,
+                            detail: p.nationalite + ' · à faire cette semaine', lien: 'capitanat.html', lienTexte: 'Capitanat', lienAppli: '/capitanat' });
+                    }
+                    db.prepare(`SELECT * FROM coupe_equipes WHERE saison = ? AND circuit = ? AND (nation_domicile = ? OR nation_exterieur = ?) AND statut != 'termine' AND semaine > ?`)
+                        .all(saisonC, circuitP, p.nationalite, p.nationalite, s).forEach(function (tie) {
+                            const compo = db.prepare('SELECT * FROM coupe_composition WHERE coupe_equipe_id = ? AND nation = ?').get(tie.id, p.nationalite);
+                            if (!compo) return;
+                            const postes = [['joueur_a_est_reel', 'joueur_a_id'], ['joueur_b_est_reel', 'joueur_b_id'], ['double_j1_est_reel', 'double_j1_id'], ['double_j2_est_reel', 'double_j2_id']];
+                            if (!postes.some(function (x) { return compo[x[0]] && Number(compo[x[1]]) === Number(p.id); })) return;
+                            const adversaire = tie.nation_domicile === p.nationalite ? tie.nation_exterieur : tie.nation_domicile;
+                            const styleManque = styleEnAttentePourJoueur(p.id, p.nationalite, circuitP);
+                            notifications.push({ id: 'coupe-selection-' + tie.id + '-' + p.id + (styleManque ? '-style' : ''), type: 'coupe', persistante: false,
+                                texte: nom + ' est sélectionné' + (p.type === 'joueuse' ? 'e' : '') + ' en ' + nomCoupe + ' contre ' + adversaire,
+                                detail: styleManque ? 'Choisis son style cette semaine' : null,
+                                lien: 'capitanat.html', lienTexte: 'Voir la rencontre', lienAppli: '/capitanat' });
+                        });
+                }
+            } catch (e) { /* jamais bloquant pour les autres notifications */ }
+
+            // Qualification aux Masters (tableau des Finals cree, joueur parmi les 8).
+            db.prepare(`
+                SELECT t.id, t.nom, t.calendrier_id, t.semaine FROM tournoi_joueurs tj JOIN tournois t ON t.id = tj.tournoi_id
+                WHERE tj.player_id = ? AND tj.est_reel = 1 AND t.categorie = 'finals' AND t.statut = 'a_venir' AND COALESCE(t.tour_actuel, 0) = 0
+            `).all(p.id).forEach(function (t) {
+                notifications.push({ id: 'masters-' + t.id + '-' + p.id, type: 'masters', persistante: false,
+                    texte: nom + ' est qualifié' + (p.type === 'joueuse' ? 'e' : '') + ' pour les ' + t.nom, detail: 'Top 8 de la Race',
+                    lien: lienTableau(t, p), lienTexte: 'Voir le tournoi', lienAppli: '/tournoi/' + t.calendrier_id + '~' + t.semaine + '?onglet=inscrits' });
+            });
+
             // Points de disposition en attente
             if ((p.points_dispositions_a_retirer || 0) > 0) {
                 notifications.push({ id: 'dispo-retirer-' + p.id, type: 'dispositions', persistante: true,
@@ -10357,7 +10463,7 @@ app.get('/api/notifications', (req, res) => {
             .all(userId).map(function (r) { return r.notif_id; });
         // Notifications desactivees par le coach (Plus > Notifications / reglages de la cloche)
         const preferences = prefsNotif(userId);
-        const typeReglage = { tirage: 'tableau', pronos: 'pronos', xp: 'xp' };
+        const typeReglage = { tirage: 'tableau', pronos: 'pronos', xp: 'xp', styles: 'styles', ordre: 'ordre', desinscription: 'desinscription', coupe: 'coupe', masters: 'masters' };
         const gardees = notifications.filter(function (n) { return !typeReglage[n.type] || preferences[typeReglage[n.type]]; });
         res.json({ success: true, notifications: gardees, retirees: retirees, preferences: preferences });
     } catch (err) {
