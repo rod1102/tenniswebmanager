@@ -904,6 +904,9 @@ const migrations = [
     // pas supprime, pour que l'historique de ses personnages reste coherent.
     "ALTER TABLE users ADD COLUMN supprime INTEGER DEFAULT 0",
     "ALTER TABLE users ADD COLUMN date_suppression TEXT",
+    // Notifications choisies par le coach (2026-12-04, Plus > Notifications dans l'appli,
+    // reglages de la cloche sur le site) : JSON {tableau, pronos, xp}, NULL = toutes.
+    "ALTER TABLE users ADD COLUMN notif_prefs TEXT",
     // Marqueur du recalcul retroactif des pronostics lie au nouveau bareme cascade
     // (2026-09-07 : 8es/quarts/demies/finale avec bonus d'affiche + tour parfait,
     // total 250 pts/M1000, double en GC). Voir recalculerTousLesPronostics dans

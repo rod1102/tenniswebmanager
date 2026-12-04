@@ -45,6 +45,19 @@
     }
     // Cochees sur un autre appareil du compte (site ou appli) : liste renvoyee par le serveur
     var retireesServeur = [];
+    // Notifications choisies (2026-12-04, pour tout le compte : site, appli, web app)
+    var preferences = { tableau: true, pronos: true, xp: true };
+    var reglagesOuverts = false;
+    var CHOIX = [['tableau', 'Tableau tiré'], ['pronos', 'Pronostics ouverts'], ['xp', 'Rappel d\u2019XP']];
+    function htmlReglages() {
+        var lien = '<button type="button" class="cloche-reglages-lien" style="display:block;width:100%;margin-top:10px;padding:8px 0 0;border:0;border-top:1px solid rgba(255,255,255,0.12);background:none;color:#D4F000;font-family:inherit;font-size:0.78rem;font-weight:600;text-align:left;cursor:pointer;">' +
+            (reglagesOuverts ? '\u25B2 ' : '\u2699 ') + 'Choisir mes notifications</button>';
+        if (!reglagesOuverts) return lien;
+        return lien + '<div style="display:grid;gap:8px;padding:10px 2px 2px;">' + CHOIX.map(function (c) {
+            return '<label style="display:flex;align-items:center;gap:10px;font-size:0.85rem;color:#F5F7FA;cursor:pointer;">' +
+                '<input type="checkbox" class="cloche-pref" data-pref="' + c[0] + '"' + (preferences[c[0]] !== false ? ' checked' : '') + ' style="width:18px;height:18px;accent-color:#D4F000;"> ' + c[1] + '</label>';
+        }).join('') + '<span style="font-size:0.72rem;color:#8B98A5;">Valable sur le site, l\u2019appli et la web app.</span></div>';
+    }
     function estRetiree(n, retirees) {
         return retirees.indexOf(n.id) !== -1 || retireesServeur.indexOf(n.id) !== -1 ||
             (n.alias && (retirees.indexOf(n.alias) !== -1 || retireesServeur.indexOf(n.alias) !== -1));
@@ -71,7 +84,7 @@
     function rendrePanneau() {
         var vues = lireVues();
         if (notifications.length === 0) {
-            panneau.innerHTML = '<div class="cloche-titre">Notifications</div><div class="cloche-vide">Aucune notification pour l\'instant.</div>';
+            panneau.innerHTML = '<div class="cloche-titre">Notifications</div><div class="cloche-vide">Aucune notification pour l\'instant.</div>' + htmlReglages();
             return;
         }
         panneau.innerHTML = '<div class="cloche-titre">Notifications</div>' + notifications.map(function (n) {
@@ -86,7 +99,7 @@
                 '<span class="cloche-texte">' + echapper(n.texte) +
                 (n.detail ? '<span class="cloche-detail">' + echapper(n.detail) + '</span>' : '') +
                 '</span><span class="cloche-fleche" title="' + echapper(n.lienTexte || '') + '" aria-hidden="true">→</span></a></div>';
-        }).join('');
+        }).join('') + htmlReglages();
     }
 
     function marquerVues() {
@@ -117,6 +130,7 @@
                 if (!d || !d.success) return;
                 toutes = d.notifications || [];
                 retireesServeur = d.retirees || [];
+                if (d.preferences) preferences = d.preferences;
                 filtrer();
                 majCompteur();
                 if (panneau.classList.contains('open')) rendrePanneau();
@@ -161,7 +175,23 @@
                 rendrePanneau();
                 return;
             }
+            if (e.target.closest('.cloche-reglages-lien')) {
+                reglagesOuverts = !reglagesOuverts;
+                rendrePanneau();
+                return;
+            }
             if (e.target.closest('.cloche-lien')) marquerVues();
+        });
+        panneau.addEventListener('change', function (e) {
+            var c = e.target.closest('.cloche-pref');
+            if (!c) return;
+            var cle = c.getAttribute('data-pref');
+            preferences[cle] = c.checked;
+            var corps = {};
+            corps[cle] = c.checked;
+            fetch('/api/notifications/preferences', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) })
+                .then(function () { charger(); })
+                .catch(function () { /* reseau : reessaye au prochain changement */ });
         });
         document.addEventListener('click', fermer);
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fermer(); });

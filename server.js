@@ -10181,6 +10181,35 @@ app.get('/api/avent/lien-fond', (req, res) => {
     }
 });
 
+// Notifications que le coach veut recevoir (2026-12-04), pour tout le compte (site, appli,
+// web app) : « Tableau tire », « Pronostics ouverts », « Rappel d'XP ». Toutes par defaut.
+const TYPES_NOTIF_REGLABLES = ['tableau', 'pronos', 'xp'];
+function prefsNotif(userId) {
+    const prefs = { tableau: true, pronos: true, xp: true };
+    try {
+        const ligne = db.prepare('SELECT notif_prefs FROM users WHERE id = ?').get(userId);
+        const lu = ligne && ligne.notif_prefs ? JSON.parse(ligne.notif_prefs) : {};
+        TYPES_NOTIF_REGLABLES.forEach(function (t) { if (lu[t] === false) prefs[t] = false; });
+    } catch (e) { /* reglage illisible : tout reste active */ }
+    return prefs;
+}
+app.get('/api/notifications/preferences', (req, res) => {
+    res.json({ success: true, preferences: prefsNotif(req.userId) });
+});
+app.post('/api/notifications/preferences', (req, res) => {
+    try {
+        const prefs = prefsNotif(req.userId);
+        TYPES_NOTIF_REGLABLES.forEach(function (t) {
+            if (req.body && typeof req.body[t] === 'boolean') prefs[t] = req.body[t];
+        });
+        db.prepare('UPDATE users SET notif_prefs = ? WHERE id = ?').run(JSON.stringify(prefs), req.userId);
+        res.json({ success: true, preferences: prefs });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'ERREUR : ' + err.message });
+    }
+});
+
 // Coche « lu / fait » d'une ou plusieurs notifications, pour tout le compte (2026-12-03) :
 // ids du site et/ou de l'appli (les deux calculent leurs notifications avec leurs propres
 // ids ; le site envoie aussi l'alias appli). On garde les 500 plus recentes par compte.
@@ -10326,7 +10355,11 @@ app.get('/api/notifications', (req, res) => {
         // appli, 2026-12-03) : chaque client masque celles dont l'id ou l'alias y figure.
         const retirees = db.prepare('SELECT notif_id FROM notifications_retirees WHERE user_id = ? ORDER BY date_retrait DESC LIMIT 500')
             .all(userId).map(function (r) { return r.notif_id; });
-        res.json({ success: true, notifications: notifications, retirees: retirees });
+        // Notifications desactivees par le coach (Plus > Notifications / reglages de la cloche)
+        const preferences = prefsNotif(userId);
+        const typeReglage = { tirage: 'tableau', pronos: 'pronos', xp: 'xp' };
+        const gardees = notifications.filter(function (n) { return !typeReglage[n.type] || preferences[typeReglage[n.type]]; });
+        res.json({ success: true, notifications: gardees, retirees: retirees, preferences: preferences });
     } catch (err) {
         console.error(err);
         res.status(500).json({ error: 'ERREUR : ' + err.message });
