@@ -210,7 +210,8 @@ module.exports = function installerCollectionAvent(app, db, outils) {
         { calendrierId: 'atp-rome', circuit: 'ATP', nom: 'Rome Masters', saison: 1, image: '/moments/rome-atp-s1-finale.jpg' },
         { calendrierId: 'atp-madrid', circuit: 'ATP', nom: 'Madrid Masters', saison: 1, image: '/moments/madrid-atp-s1-finale.jpg' },
         { calendrierId: 'wta-ao', circuit: 'WTA', nom: "Open d'Australie", saison: 1, image: '/moments/ao-wta-s1-finale.jpg' },
-        { calendrierId: 'wta-indian-wells', circuit: 'WTA', nom: 'Indian Wells Open', saison: 1, image: '/moments/iw-wta-s1-finale.jpg' }
+        { calendrierId: 'wta-indian-wells', circuit: 'WTA', nom: 'Indian Wells Open', saison: 1, image: '/moments/iw-wta-s1-finale.jpg' },
+        { calendrierId: 'atp-miami', circuit: 'ATP', nom: 'Miami Open', saison: 1, image: '/moments/miami-atp-s1-finale.jpg' }
     ];
     const sansAccent = function (x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ''); };
     function photoMomentPour(t, saison) {
