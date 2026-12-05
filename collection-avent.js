@@ -205,7 +205,8 @@ module.exports = function installerCollectionAvent(app, db, outils) {
     // valable depuis n'importe quelle page du site, et l'appli la complete avec l'adresse du site.
     const PHOTOS_MOMENTS = [
         { calendrierId: 'wta-rg', circuit: 'WTA', nom: 'Roland-Garros', saison: 1, image: '/moments/rg-wta-s1-finale.jpg' },
-        { calendrierId: 'atp-rg', circuit: 'ATP', nom: 'Roland-Garros', saison: 1, image: '/moments/rg-atp-s1-finale.jpg' }
+        { calendrierId: 'atp-rg', circuit: 'ATP', nom: 'Roland-Garros', saison: 1, image: '/moments/rg-atp-s1-finale.jpg' },
+        { calendrierId: 'wta-rome', circuit: 'WTA', nom: 'Italian Open (Rome)', saison: 1, image: '/moments/rome-wta-s1-finale.jpg' }
     ];
     const sansAccent = function (x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ''); };
     function photoMomentPour(t, saison) {
