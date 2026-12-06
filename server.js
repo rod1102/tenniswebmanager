@@ -4214,8 +4214,7 @@ app.get('/api/journal/:playerId', (req, res) => {
             FROM journal_semaine_joueur
             WHERE player_id = ?
             ORDER BY semaine DESC
-            LIMIT 20
-        `).all(playerId);
+        `).all(playerId); // toutes les semaines (avant 2026-12-06 : 20 dernieres seulement)
 
         const journal = lignes.map(function (l) {
             let libelle;
