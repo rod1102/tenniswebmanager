@@ -177,7 +177,7 @@ function fenetre(jour) {
 }
 
 function infoCase(c) {
-    if (!c.titre) return '';
+    if (!c.titre || c.type === 'teaser') return '';
     return '<span class="fam" style="color:' + (COUL_FAM[c.type] || '#D4F000') + '">' + (FAM_NOM[c.type] || '') + '</span><h3>' + escA(c.titre) + '</h3><p>' + escA(c.texte) + '</p>';
 }
 
