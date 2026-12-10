@@ -10523,11 +10523,16 @@ app.post('/api/push/abonner', (req, res) => {
         if (!/^https:\/\//.test(endpoint) || endpoint.length > 1000 || !p256dh || !auth || p256dh.length > 200 || auth.length > 100) {
             return res.status(400).json({ error: 'Abonnement invalide.' });
         }
+        const existant = db.prepare('SELECT user_id FROM push_abonnements WHERE endpoint = ?').get(endpoint);
         db.prepare(`INSERT INTO push_abonnements (user_id, endpoint, p256dh, auth) VALUES (?, ?, ?, ?)
             ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth`).run(req.userId, endpoint, p256dh, auth);
-        // pas de rafale : ce qui est deja dans la cloche n'est pas envoye
-        const r = notificationsAPousser(req.userId);
-        marquerPushEnvoyes(req.userId, r.liste.map(function (n) { return clePush(n, r.semaine); }));
+        // pas de rafale : ce qui est deja dans la cloche n'est pas envoye. Seulement pour un
+        // NOUVEL abonnement : l'appli renvoie le sien a chaque ouverture (2026-12-10), ca ne
+        // doit pas avaler les notifications en attente d'envoi
+        if (!existant || existant.user_id !== req.userId) {
+            const r = notificationsAPousser(req.userId);
+            marquerPushEnvoyes(req.userId, r.liste.map(function (n) { return clePush(n, r.semaine); }));
+        }
         res.json({ success: true });
     } catch (err) {
         console.error(err);
@@ -10550,7 +10555,10 @@ async function envoyerPush(abonnement, contenu) {
         await webpush.sendNotification({ endpoint: abonnement.endpoint, keys: { p256dh: abonnement.p256dh, auth: abonnement.auth } }, JSON.stringify(contenu), { TTL: 12 * 3600 });
     } catch (e) {
         // telephone desabonne (appli supprimee, autorisation retiree) : on l'oublie
-        if (e && (e.statusCode === 404 || e.statusCode === 410)) db.prepare('DELETE FROM push_abonnements WHERE id = ?').run(abonnement.id);
+        if (e && (e.statusCode === 404 || e.statusCode === 410)) {
+            console.log('[push] abonnement expire oublie (user ' + abonnement.user_id + ', ' + String(abonnement.endpoint).slice(8, 30) + ')');
+            db.prepare('DELETE FROM push_abonnements WHERE id = ?').run(abonnement.id);
+        }
         else console.error('[push] echec d\'envoi :', e && (e.statusCode || e.message));
     }
 }
