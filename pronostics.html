@@ -394,6 +394,33 @@
             }
         }
 
+        // Favoris (2026-12-15) : visibles des que le 1er match du tournoi est joue.
+        function htmlFavoris(data) {
+            const f = data.favoris;
+            if (!f) return '';
+            const echapper = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+            const nom = function (e) {
+                const n = echapper(formaterNomComplet(e.nom));
+                const lien = e.playerId ? 'adversaire.html?type=reel&id=' + e.playerId : (e.rivalId ? 'adversaire.html?type=rival&id=' + e.rivalId : null);
+                return flagImg(e.drapeau) + ' ' + (lien ? '<a class="lien-adversaire" href="' + lien + '">' + n + '</a>' : n);
+            };
+            let html = '<div class="stats-header" style="margin-top:24px;">Favoris</div>';
+            if (!f.classement.length) {
+                html += '<div class="match-hint">Aucun pronostic n\'a été fait sur ce tournoi.</div>';
+            } else {
+                html += '<div class="prono-favoris" style="display:grid; gap:6px;">' + f.classement.map(function (e, i) {
+                    return '<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 12px; border-radius:10px; background:rgba(255,255,255,0.05);">'
+                        + '<span>' + (i + 1) + '. ' + nom(e) + (e.coachPseudo ? ' <span class="match-hint" style="display:inline;">(' + echapper(e.coachPseudo) + ')</span>' : '') + '</span>'
+                        + '<strong style="white-space:nowrap;">' + e.nb + ' fois</strong></div>';
+                }).join('') + '</div>';
+            }
+            html += '<div style="margin:18px 0 6px; font-weight:700;">Son coach l\'a placé vainqueur du tournoi :</div>';
+            html += f.parSonCoach.length
+                ? '<div style="display:grid; gap:4px;">' + f.parSonCoach.map(function (e) { return '<div>' + nom(e) + ' <span class="match-hint" style="display:inline;">(' + echapper(e.coachPseudo || '') + ')</span></div>'; }).join('') + '</div>'
+                : '<div class="match-hint">Aucun coach n\'a placé son propre joueur vainqueur.</div>';
+            return html;
+        }
+
         function construireSimpleUI(panneau, data, tournoiId) {
             const verrouille = data.verrouille;
             const existant = data.pronosticActuel && data.pronosticActuel.predictions ? data.pronosticActuel.predictions.vainqueur : null;
@@ -413,6 +440,7 @@
                     </div>
                 </div>
                 <button class="cta cta-primary prono-valider-btn" style="margin-top:16px;" ${verrouille ? 'disabled' : ''}>Valider mon pronostic</button>
+                ${htmlFavoris(data)}
                 <div class="prono-tableau-zone"></div>
             `;
 
@@ -437,7 +465,7 @@
             const verrouille = data.verrouille;
             const existant = data.pronosticActuel && data.pronosticActuel.predictions ? data.pronosticActuel.predictions : null;
 
-            panneau.innerHTML = '<div class="prono-cascade-contenu"></div><div class="prono-tableau-zone"></div>';
+            panneau.innerHTML = '<div class="prono-cascade-contenu"></div>' + htmlFavoris(data) + '<div class="prono-tableau-zone"></div>';
             const contenuDiv = panneau.querySelector('.prono-cascade-contenu');
             afficherTableau(panneau.querySelector('.prono-tableau-zone'), tournoiId);
 

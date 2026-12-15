@@ -10670,7 +10670,42 @@ app.get('/api/pronostics/tournoi/:tournoiId', (req, res) => {
         const semaineActuelle = db.prepare('SELECT semaine_actuelle FROM jeu_etat WHERE id = 1').get().semaine_actuelle;
         const verrouille = tournoi.statut !== 'a_venir' || semaineActuelle >= tournoi.semaine;
 
+        // Favoris (2026-12-15, demande utilisateur) : des que le 1er match du tournoi est
+        // joue (pronostics figes), nombre de coachs ayant place chaque joueur vainqueur,
+        // du plus au moins choisi ; puis les joueurs que leur PROPRE coach a places
+        // vainqueurs. Rien avant (sinon on verrait les choix des autres en cours de saisie).
+        let favoris = null;
+        const unMatchJoue = tournoi.tour_actuel > 0 || tournoi.statut === 'termine'
+            || !!db.prepare('SELECT 1 FROM tournoi_matchs WHERE tournoi_id = ? LIMIT 1').get(tournoiId);
+        if (unMatchJoue) {
+            const parId = {};
+            entrants.forEach(function (e) { parId[e.id] = e; });
+            const decompte = {};
+            const coachLaChoisi = [];
+            db.prepare('SELECT user_id, predictions FROM pronostics WHERE tournoi_id = ?').all(tournoiId).forEach(function (p) {
+                let pred = null;
+                try { pred = JSON.parse(p.predictions); } catch (e) { pred = null; }
+                const v = pred && pred.vainqueur;
+                const e = v != null ? parId[v] : null;
+                if (!e || e.nom === 'BYE') return;
+                decompte[e.id] = (decompte[e.id] || 0) + 1;
+                if (e.est_reel && e.player_id) {
+                    const pl = db.prepare('SELECT user_id FROM players WHERE id = ?').get(e.player_id);
+                    if (pl && pl.user_id === p.user_id) coachLaChoisi.push(e);
+                }
+            });
+            const fiche = function (e) {
+                return { id: e.id, nom: e.nom, drapeau: e.drapeau, coachPseudo: e.coachPseudo || null, playerId: e.est_reel ? e.player_id : null, rivalId: e.est_reel ? null : (e.rival_id || null) };
+            };
+            favoris = {
+                classement: Object.keys(decompte).map(function (id) { return Object.assign(fiche(parId[id]), { nb: decompte[id] }); })
+                    .sort(function (a, b) { return b.nb - a.nb || String(a.nom).localeCompare(String(b.nom)); }),
+                parSonCoach: coachLaChoisi.map(fiche).sort(function (a, b) { return String(a.nom).localeCompare(String(b.nom)); })
+            };
+        }
+
         res.json({
+            favoris,
             success: true,
             tournoi: { id: tournoi.id, nom: tournoi.nom, circuit: tournoi.circuit, categorie: tournoi.categorie, statut: tournoi.statut, semaine: tournoi.semaine },
             verrouille,
