@@ -49,6 +49,7 @@
                 <button class="tab-btn" data-tab="tableau">Tableau</button>
                 <button class="tab-btn" data-tab="resultats">Résultats</button>
                 <button class="tab-btn" data-tab="palmares">Palmarès</button>
+                <button class="tab-btn" data-tab="favoris">Favoris</button>
             </div>
 
             <div class="tab-panel" id="tab-info"></div>
@@ -56,6 +57,7 @@
             <div class="tab-panel tab-panel-wide" id="tab-tableau" style="display:none;"></div>
             <div class="tab-panel" id="tab-resultats" style="display:none;"></div>
             <div class="tab-panel" id="tab-palmares" style="display:none;"></div>
+            <div class="tab-panel" id="tab-favoris" style="display:none;"></div>
 
             <div style="text-align:center; margin-top:24px;">
                 <button class="cta cta-secondary" id="vitesse-teletexte-btn" style="padding:9px 18px; font-size:0.82rem;">Choisir la vitesse du direct (Live)</button>
@@ -1417,6 +1419,37 @@
             });
         }
 
+        // Favoris (2026-12-15) : visibles des que le 1er match du tournoi est joue.
+        function htmlFavoris(data) {
+            const f = data.favoris;
+            if (!f) return '<div class="match-hint">Les favoris des pronostiqueurs s\'afficheront dès que le premier match du tournoi aura été joué.</div>';
+            const echapper = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+            const nom = function (e) {
+                const n = echapper(formaterNomComplet(e.nom));
+                const lien = e.playerId ? 'adversaire.html?type=reel&id=' + e.playerId : (e.rivalId ? 'adversaire.html?type=rival&id=' + e.rivalId : null);
+                return flagImg(e.drapeau) + ' ' + (lien ? '<a class="lien-adversaire" href="' + lien + '">' + n + '</a>' : n);
+            };
+            let html = '<div class="stats-header" style="margin-top:0;">Vainqueur pronostiqué</div>';
+            if (!f.classement.length) {
+                html += '<div class="match-hint">Aucun pronostic n\'a été fait sur ce tournoi.</div>';
+            } else {
+                html += '<div class="prono-favoris" style="display:grid; gap:6px;">' + f.classement.map(function (e, i) {
+                    return '<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 12px; border-radius:10px; background:rgba(255,255,255,0.05);">'
+                        + '<span>' + (i + 1) + '. ' + nom(e) + (e.coachPseudo ? ' <span class="match-hint" style="display:inline;">(' + echapper(e.coachPseudo) + ')</span>' : '') + '</span>'
+                        + '<strong style="white-space:nowrap;">' + e.nb + ' fois</strong></div>';
+                }).join('') + '</div>';
+            }
+            html += '<div style="margin:18px 0 6px; font-weight:700;">Son coach l\'a placé vainqueur du tournoi :</div>';
+            html += f.parSonCoach.length
+                ? '<div style="display:grid; gap:4px;">' + f.parSonCoach.map(function (e) { return '<div>' + nom(e) + ' <span class="match-hint" style="display:inline;">(' + echapper(e.coachPseudo || '') + ')</span></div>'; }).join('') + '</div>'
+                : '<div class="match-hint">Aucun coach n\'a placé son propre joueur vainqueur.</div>';
+            return html;
+        }
+
+        function afficherFavoris(fiche) {
+            document.getElementById('tab-favoris').innerHTML = htmlFavoris(fiche);
+        }
+
         function afficherPalmares(fiche) {
             const panneau = document.getElementById('tab-palmares');
 
@@ -1473,6 +1506,7 @@
             afficherTableau(data);
             afficherResultats(data);
             afficherPalmares(data);
+            afficherFavoris(data);
         }
 
         document.getElementById('logout-btn').addEventListener('click', function (e) {
