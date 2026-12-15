@@ -1427,19 +1427,19 @@
             const nom = function (e) {
                 const n = echapper(formaterNomComplet(e.nom));
                 const lien = e.playerId ? 'adversaire.html?type=reel&id=' + e.playerId : (e.rivalId ? 'adversaire.html?type=rival&id=' + e.rivalId : null);
-                return flagImg(e.drapeau) + ' ' + (lien ? '<a class="lien-adversaire" href="' + lien + '">' + n + '</a>' : n);
+                return flagImg(e.drapeau) + ' ' + (lien ? '<a class="lien-adversaire" href="' + lien + '" style="color:#fff;">' + n + '</a>' : '<span style="color:#fff;">' + n + '</span>');
             };
             let html = '<div class="stats-header" style="margin-top:0;">Vainqueur pronostiqué</div>';
             if (!f.classement.length) {
                 html += '<div class="match-hint">Aucun pronostic n\'a été fait sur ce tournoi.</div>';
             } else {
                 html += '<div class="prono-favoris" style="display:grid; gap:6px;">' + f.classement.map(function (e, i) {
-                    return '<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 12px; border-radius:10px; background:rgba(255,255,255,0.05);">'
+                    return '<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 12px; border-radius:10px; background:rgba(255,255,255,0.05); color:#fff;">'
                         + '<span>' + (i + 1) + '. ' + nom(e) + (e.coachPseudo ? ' <span class="match-hint" style="display:inline;">(' + echapper(e.coachPseudo) + ')</span>' : '') + '</span>'
                         + '<strong style="white-space:nowrap;">' + e.nb + ' fois</strong></div>';
                 }).join('') + '</div>';
             }
-            html += '<div style="margin:18px 0 6px; font-weight:700;">Son coach l\'a placé vainqueur du tournoi :</div>';
+            html += '<div style="margin:18px 0 6px; font-weight:700; color:#fff;">Son coach l\'a placé vainqueur du tournoi :</div>';
             html += f.parSonCoach.length
                 ? '<div style="display:grid; gap:4px;">' + f.parSonCoach.map(function (e) { return '<div>' + nom(e) + ' <span class="match-hint" style="display:inline;">(' + echapper(e.coachPseudo || '') + ')</span></div>'; }).join('') + '</div>'
                 : '<div class="match-hint">Aucun coach n\'a placé son propre joueur vainqueur.</div>';
