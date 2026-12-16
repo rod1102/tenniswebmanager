@@ -10,6 +10,29 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=20261127b">
+    <style>
+        .comp-entete { display:flex; align-items:center; justify-content:center; gap:14px; margin:10px 0 14px; }
+        .comp-joueur { flex:1; text-align:center; min-width:0; }
+        .comp-joueur img.comp-avatar { width:64px; height:96px; object-fit:cover; border-radius:10px; background:rgba(255,255,255,0.08); }
+        .comp-joueur .comp-nom { font-weight:700; margin-top:6px; word-break:break-word; }
+        .comp-joueur .comp-nom a { color:#fff; }
+        .comp-joueur .comp-coach { font-size:0.85rem; color:rgba(255,255,255,0.75); }
+        .comp-vs { font-weight:800; font-size:1.3rem; opacity:0.8; }
+        .comp-boutons { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-bottom:12px; }
+        .comp-table { width:100%; border-collapse:collapse; }
+        .comp-table td { padding:8px 6px; border-bottom:1px solid rgba(255,255,255,0.08); }
+        .comp-table td.comp-val { width:30%; text-align:center; font-weight:600; color:#fff; }
+        .comp-table td.comp-lib { text-align:center; font-size:0.9rem; color:rgba(255,255,255,0.8); }
+        .comp-table td.comp-val.comp-mieux { color:#4ade80; }
+        .comp-table .comp-detail { font-size:0.75rem; opacity:0.7; font-weight:400; }
+        .comp-note { font-size:0.8rem; color:rgba(255,255,255,0.7); text-align:center; margin-top:10px; }
+        .comp-choix { margin-bottom:14px; }
+        .comp-choix input { width:100%; box-sizing:border-box; padding:8px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.2); background:rgba(0,0,0,0.3); color:#fff; margin-bottom:8px; }
+        .comp-liste { max-height:320px; overflow-y:auto; }
+        .comp-item { display:flex; justify-content:space-between; gap:8px; padding:8px 10px; cursor:pointer; border-radius:6px; }
+        .comp-item:hover { background:rgba(255,255,255,0.08); }
+        .comp-item { color:#fff; } .comp-item .comp-item-coach { color:rgba(255,255,255,0.7); font-size:0.85rem; }
+    </style>
 </head>
 <body>
     <div class="dashboard-page">
@@ -51,6 +74,7 @@
                 <button class="tab-btn" data-tab="stats">Statistiques</button>
                 <button class="tab-btn" data-tab="faceaface">Face-à-face</button>
                 <button class="tab-btn" data-tab="badges">Badges</button>
+                <button class="tab-btn" data-tab="comparaison" id="tab-btn-comparaison" style="display:none;">Comparaison</button>
             </div>
 
             <div class="tab-panel" id="tab-infos" style="display:none;"></div>
@@ -59,6 +83,7 @@
             <div class="tab-panel" id="tab-stats" style="display:none;"></div>
             <div class="tab-panel" id="tab-faceaface" style="display:none;"></div>
             <div class="tab-panel" id="tab-badges" style="display:none;"></div>
+            <div class="tab-panel" id="tab-comparaison" style="display:none;"></div>
         </div>
     </div>
 
@@ -869,6 +894,187 @@
             panneau.innerHTML = '<div class="badge-grid">' + data.badges.map(carteBadge).join('') + '</div>';
         }
 
+
+        // Onglet "Comparaison" (portage de l'appli, 2026-12-16) : compare le joueur
+        // affiche (A) a un autre VRAI joueur du meme circuit (B, jamais un bot).
+        // Par defaut B = mon joueur du circuit ; si A est deja mon joueur, le
+        // meilleur autre joueur reel au classement Live.
+        let compAnnuaire = null;
+        let compAutreId = null;
+        let compSurface = 'global';
+        let compPortee = 'saison';
+        let compChoixOuvert = false;
+        let compRecherche = '';
+        const compCacheFiches = {};
+
+        function compPct(ok, total) {
+            if (!total) return { txt: '—', v: undefined };
+            return { txt: Math.round(ok / total * 100) + ' %<div class="comp-detail">' + ok + '/' + total + '</div>', v: ok / total };
+        }
+
+        function compMieux(a, b, plusPetitMieux) {
+            if (a === undefined || b === undefined || a === b) return null;
+            return (plusPetitMieux ? a < b : a > b) ? 0 : 1;
+        }
+
+        async function compFiche(id, saison) {
+            const cle = id + '-' + saison;
+            if (!compCacheFiches[cle]) {
+                const rep = await fetch('/api/adversaire/reel/' + id + '?monUserId=' + userId + '&saison=' + saison);
+                compCacheFiches[cle] = rep.ok ? await rep.json() : null;
+            }
+            return compCacheFiches[cle];
+        }
+
+        function compMonJoueur() {
+            return (compAnnuaire || []).find(function (j) { return String(j.coachUserId) === String(userId); });
+        }
+
+        async function afficherComparaison(dataA) {
+            const panneau = document.getElementById('tab-comparaison');
+            if (typeAdversaire !== 'reel') return;
+            document.getElementById('tab-btn-comparaison').style.display = '';
+            const circuit = dataA.infos.circuit === 'WTA' ? 'WTA' : 'ATP';
+            if (!compAnnuaire) {
+                try {
+                    const rep = await fetch('/api/annuaire/joueurs/' + circuit);
+                    const d = await rep.json();
+                    compAnnuaire = (d.joueurs || []).slice().sort(function (x, y) { return y.points - x.points; });
+                } catch (e) { compAnnuaire = []; }
+            }
+            const monJoueur = compMonJoueur();
+            if (compAutreId === null) {
+                if (monJoueur && String(monJoueur.playerId) !== String(adversaireId)) compAutreId = monJoueur.playerId;
+                else {
+                    const meilleur = compAnnuaire.find(function (j) { return String(j.playerId) !== String(adversaireId); });
+                    compAutreId = meilleur ? meilleur.playerId : null;
+                }
+            }
+            if (compAutreId === null) {
+                panneau.innerHTML = '<div class="match-hint">Aucun autre joueur à comparer.</div>';
+                return;
+            }
+            const dataB = await compFiche(compAutreId, dataA.saisonAffichee);
+            if (!dataB) {
+                panneau.innerHTML = '<div class="match-hint">Impossible de charger le joueur à comparer.</div>';
+                return;
+            }
+
+            const entreeA = compAnnuaire.find(function (j) { return String(j.playerId) === String(adversaireId); });
+            const entreeB = compAnnuaire.find(function (j) { return String(j.playerId) === String(compAutreId); });
+            const lignes = [];
+            const ra = dataA.infos.classement || undefined;
+            const rb = dataB.infos.classement || undefined;
+            lignes.push(['Classement Live', ra ? ra + 'e' : '—', rb ? rb + 'e' : '—', ra && rb ? compMieux(ra, rb, true) : (ra ? 0 : (rb ? 1 : null))]);
+            const pa = entreeA ? entreeA.points : undefined;
+            const pb = entreeB ? entreeB.points : undefined;
+            lignes.push(['Points au classement', pa !== undefined ? String(pa) : '—', pb !== undefined ? String(pb) : '—', compMieux(pa, pb)]);
+            lignes.push(['Tournois remportés', String(dataA.palmares.length), String(dataB.palmares.length), compMieux(dataA.palmares.length, dataB.palmares.length)]);
+
+            const vdDe = function (d) {
+                if (compPortee === 'saison') return compSurface === 'global' ? (d.stats.parSaison[d.saisonAffichee] || { victoires: 0, defaites: 0 }) : null;
+                return compSurface === 'global' ? d.stats.global : (d.stats.parSurface[compSurface] || { victoires: 0, defaites: 0 });
+            };
+            const vdA = vdDe(dataA);
+            const vdB = vdDe(dataB);
+            const blocA = dataA.statsJeu ? (compPortee === 'saison' ? dataA.statsJeu.saison : dataA.statsJeu.carriere) : null;
+            const blocB = dataB.statsJeu ? (compPortee === 'saison' ? dataB.statsJeu.saison : dataB.statsJeu.carriere) : null;
+            const ca = blocA ? blocA[compSurface] : null;
+            const cb = blocB ? blocB[compSurface] : null;
+            const vide = { bbOk: 0, bb: 0, bbSauvees: 0, bbAdv: 0, svcOk: 0, svc: 0, retOk: 0, ret: 0, piOk: 0, pi: 0, tbOk: 0, tb: 0, sets60: 0, matchs: 0 };
+            const A = ca || vide, B = cb || vide;
+            // Victoires-defaites : carriere (global ou par surface) ; en portee
+            // Saison, seulement le global de la saison (pas de detail par surface).
+            if (vdA && vdB) {
+                const ta = vdA.victoires + vdA.defaites, tb = vdB.victoires + vdB.defaites;
+                lignes.push(['Victoires-défaites', vdA.victoires + '-' + vdA.defaites, vdB.victoires + '-' + vdB.defaites, compMieux(ta ? vdA.victoires / ta : undefined, tb ? vdB.victoires / tb : undefined)]);
+            }
+            lignes.push(['Matchs comptés', String(A.matchs), String(B.matchs), null]);
+            [
+                ['Jeux de service gagnés', 'svcOk', 'svc'],
+                ['Jeux de retour gagnés', 'retOk', 'ret'],
+                ['Balles de break converties', 'bbOk', 'bb'],
+                ['Balles de break sauvées', 'bbSauvees', 'bbAdv'],
+                ['Points importants gagnés', 'piOk', 'pi'],
+                ['Tie-breaks gagnés', 'tbOk', 'tb']
+            ].forEach(function (l) {
+                const xa = compPct(A[l[1]], A[l[2]]), xb = compPct(B[l[1]], B[l[2]]);
+                lignes.push([l[0], xa.txt, xb.txt, compMieux(xa.v, xb.v)]);
+            });
+            lignes.push(['Sets gagnés 6-0', A.matchs ? String(A.sets60) : '—', B.matchs ? String(B.sets60) : '—', A.matchs && B.matchs ? compMieux(A.sets60, B.sets60) : null]);
+
+            function carte(data, id) {
+                const icone = data.infos.type === 'joueuse' ? 'icone-joueuse.png' : 'icone-joueur.png';
+                return `<div class="comp-joueur">
+                    <img class="comp-avatar" src="${data.infos.photoAvatar || icone}" alt="">
+                    <div class="comp-nom">${flagImg(data.infos.drapeau)} <a href="adversaire.html?type=reel&id=${id}&onglet=comparaison">${formaterNom(data.infos.prenom, data.infos.nom)}</a></div>
+                    <div class="comp-coach">${data.infos.coachNom ? echapperHtml(data.infos.coachNom) : ''}</div>
+                </div>`;
+            }
+
+            const q = compRecherche.trim().toLowerCase();
+            const candidats = compAnnuaire.filter(function (j) {
+                if (String(j.playerId) === String(adversaireId)) return false;
+                if (!q) return true;
+                return (formaterNom(j.prenom, j.nom) + ' ' + (j.coachNom || '') + ' ' + (j.nationalite || '')).toLowerCase().indexOf(q) !== -1;
+            });
+            const blocChoix = !compChoixOuvert ? '' : `
+                <div class="comp-choix">
+                    <input type="text" id="comp-recherche" placeholder="Rechercher un joueur, un coach, une nation…" value="${echapperHtml(compRecherche)}">
+                    <div class="comp-liste">
+                        ${candidats.length === 0 ? '<div class="match-hint">Aucun joueur trouvé.</div>' : candidats.map(function (j) {
+                            return `<div class="comp-item" data-comp-id="${j.playerId}"><span>${flagImg(j.drapeau)} ${formaterNom(j.prenom, j.nom)} <span class="comp-item-coach">(${echapperHtml(j.coachNom || '')})</span></span><span class="comp-item-coach">${j.points} pts</span></div>`;
+                        }).join('')}
+                    </div>
+                </div>`;
+            const boutonRetour = monJoueur && String(monJoueur.playerId) !== String(adversaireId) && String(monJoueur.playerId) !== String(compAutreId)
+                ? `<button type="button" class="match-mode-btn-mini" id="comp-retour">↺ Revenir à ${formaterNom(monJoueur.prenom, monJoueur.nom)}</button>` : '';
+            const surfaces = { global: 'Global', dur: 'Dur', terre: 'Terre', herbe: 'Herbe' };
+
+            panneau.innerHTML = `
+                <div class="comp-entete">${carte(dataA, adversaireId)}<div class="comp-vs">VS</div>${carte(dataB, compAutreId)}</div>
+                <div class="comp-boutons">
+                    <button type="button" class="match-mode-btn-mini ${compChoixOuvert ? 'active' : ''}" id="comp-choisir">Choisir le joueur à comparer</button>
+                    ${boutonRetour}
+                </div>
+                ${blocChoix}
+                <div class="comp-boutons">
+                    <button type="button" class="match-mode-btn-mini ${compPortee === 'saison' ? 'active' : ''}" data-comp-portee="saison">Saison ${dataA.saisonAffichee}</button>
+                    <button type="button" class="match-mode-btn-mini ${compPortee === 'carriere' ? 'active' : ''}" data-comp-portee="carriere">Carrière</button>
+                </div>
+                <div class="comp-boutons">
+                    ${Object.keys(surfaces).map(function (k) { return `<button type="button" class="match-mode-btn-mini ${compSurface === k ? 'active' : ''}" data-comp-surface="${k}">${surfaces[k]}</button>`; }).join('')}
+                </div>
+                <table class="comp-table"><tbody>
+                    ${lignes.map(function (l) {
+                        return `<tr><td class="comp-val ${l[3] === 0 ? 'comp-mieux' : ''}">${l[1]}</td><td class="comp-lib">${l[0]}</td><td class="comp-val ${l[3] === 1 ? 'comp-mieux' : ''}">${l[2]}</td></tr>`;
+                    }).join('')}
+                </tbody></table>
+                <div class="comp-note">En vert : le meilleur des deux. Statistiques de jeu ${compPortee === 'saison' ? 'de la saison ' + dataA.saisonAffichee : 'de carrière'}${compPortee === 'saison' && compSurface !== 'global' ? ' (bilan victoires-défaites par surface : voir Carrière)' : ''}.</div>
+            `;
+
+            const rerendre = function () { afficherComparaison(dataA); };
+            document.getElementById('comp-choisir').addEventListener('click', function () { compChoixOuvert = !compChoixOuvert; rerendre(); });
+            const retour = document.getElementById('comp-retour');
+            if (retour) retour.addEventListener('click', function () { compAutreId = monJoueur.playerId; compChoixOuvert = false; rerendre(); });
+            panneau.querySelectorAll('[data-comp-portee]').forEach(function (b) { b.addEventListener('click', function () { compPortee = b.dataset.compPortee; rerendre(); }); });
+            panneau.querySelectorAll('[data-comp-surface]').forEach(function (b) { b.addEventListener('click', function () { compSurface = b.dataset.compSurface; rerendre(); }); });
+            panneau.querySelectorAll('[data-comp-id]').forEach(function (b) {
+                b.addEventListener('click', function () { compAutreId = b.dataset.compId; compChoixOuvert = false; compRecherche = ''; rerendre(); });
+            });
+            const champ = document.getElementById('comp-recherche');
+            if (champ) {
+                champ.addEventListener('input', function () {
+                    compRecherche = champ.value;
+                    const pos = champ.selectionStart;
+                    afficherComparaison(dataA).then(function () {
+                        const c = document.getElementById('comp-recherche');
+                        if (c) { c.focus(); c.setSelectionRange(pos, pos); }
+                    });
+                });
+            }
+        }
+
         async function chargerFiche() {
             const suffixeSaison = saisonSelectionnee ? '&saison=' + saisonSelectionnee : '';
             const response = await fetch('/api/adversaire/' + typeAdversaire + '/' + adversaireId + '?monUserId=' + userId + suffixeSaison);
@@ -944,6 +1150,7 @@
             afficherStats(data);
             afficherFaceAFace(data);
             afficherBadges(data);
+            afficherComparaison(data);
         }
 
         document.getElementById('logout-btn').addEventListener('click', function (e) {
