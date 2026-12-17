@@ -7,6 +7,7 @@
 <!-- Apercu de la future page d'accueil, adresse cachee /abcef (2026-12-17). Page autonome :
      son style est ici, pas dans style.css. Donnees : API publiques du site. -->
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--rf:css-->
 <style>
 :root{color-scheme:dark;--nuit:#081220;--bloc:#122238;--lime:#d4f000;--txt:#f5f7fa;--doux:#b4c1d0;--trait:#ffffff24;--t:'Big Shoulders Display',Impact,sans-serif}
 *{box-sizing:border-box;min-width:0}
@@ -20,10 +21,6 @@ button,.btn{font:600 16px 'IBM Plex Sans',sans-serif;min-height:44px;padding:9px
 :is(a,button,summary):focus-visible{outline:3px solid #fff;outline-offset:3px}
 .seg{display:inline-flex;border-radius:24px;background:#00000040;padding:3px}.seg button{background:none;color:inherit;font-size:14px;padding:4px 14px;min-height:44px}.seg button[aria-pressed=true]{background:var(--lime);color:#0a1628}.essai .seg{background:#1422331a}.essai .seg button[aria-pressed=true]{background:#142233;color:#fff}
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(rgba(8,18,32,.55),rgba(8,18,32,.9)),url(court.jpg) center/cover}header{padding-bottom:30px}
-nav{display:flex;align-items:center;gap:4px 20px;padding-block:14px;flex-wrap:wrap}
-.logo{display:flex;align-items:center;gap:10px;font:900 25px/1 var(--t);margin-right:auto}.logo img{width:56px}
-.menu{display:flex;flex-wrap:wrap}.menu details{position:relative}.menu summary{list-style:none;cursor:pointer;padding:10px 12px;font-weight:600;min-height:44px;border-radius:8px}.menu summary::-webkit-details-marker{display:none}.menu summary:hover,.menu [open] summary{background:#ffffff1f}
-.menu ul{position:absolute;z-index:9;top:48px;left:0;width:230px;background:#f5f7fa;color:#142233;border-radius:12px;padding:8px;box-shadow:0 18px 40px #0008}.menu li a{display:block;padding:10px 12px;border-radius:8px}.menu li a:hover{background:#dfe6ee;color:inherit}
 .intro{font-size:17px;max-width:68ch;margin:10px 0 22px}
 .deux{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}.une{align-items:stretch}
 .lead{position:relative;min-height:470px;border-radius:20px;overflow:hidden;display:flex;align-items:end;background:#0b1420}.lead>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;transition:transform .5s}.lead:hover>img{transform:scale(1.025)}.lead:hover{color:inherit}
@@ -51,13 +48,13 @@ video{display:block;width:100%;aspect-ratio:16/9;border-radius:20px;background:#
 footer{background:#060d18;padding-block:26px;font-size:15px;color:var(--doux)}footer .in{display:flex;flex-wrap:wrap;gap:8px 24px}footer p{margin-right:auto}
 [hidden]{display:none!important}
 @media(max-width:1080px){.deux{grid-template-columns:minmax(0,1fr) 300px}.actus,.aff{grid-template-columns:1fr 1fr}.tours{grid-template-columns:1fr}}
-@media(max-width:820px){.deux{grid-template-columns:minmax(0,1fr)}.menu{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto}.menu details{position:static;flex:none}.menu ul{left:16px;right:16px;width:auto;top:auto;margin-top:4px}nav{position:relative}.lead{min-height:430px}}
-@media(max-width:560px){.actus{grid-template-columns:1fr}.actus a{display:grid;grid-template-columns:120px 1fr;gap:0 14px;align-items:start}.actus img{grid-row:span 3;aspect-ratio:1}.rien{aspect-ratio:4/3;border-radius:14px;background:#1c5fb8;display:grid;place-items:center}.rien img{width:90px!important;aspect-ratio:auto!important}.actus h3{margin-top:4px;font-size:20px}.actus p{display:none}.aff{grid-template-columns:1fr}.anc a{flex-direction:column;gap:0}.anc b{flex:none}.lead div{padding-inline:18px}.logo span{font-size:21px}}
+@media(max-width:820px){.deux{grid-template-columns:minmax(0,1fr)}.lead{min-height:430px}}
+@media(max-width:560px){.actus{grid-template-columns:1fr}.actus a{display:grid;grid-template-columns:120px 1fr;gap:0 14px;align-items:start}.actus img{grid-row:span 3;aspect-ratio:1}.rien{aspect-ratio:4/3;border-radius:14px;background:#1c5fb8;display:grid;place-items:center}.rien img{width:90px!important;aspect-ratio:auto!important}.actus h3{margin-top:4px;font-size:20px}.actus p{display:none}.aff{grid-template-columns:1fr}.anc a{flex-direction:column;gap:0}.anc b{flex:none}.lead div{padding-inline:18px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<div class="essai" id="essai" hidden><div class="in"><p>Aperçu d’une proposition de page d’accueil.</p><div class="seg" role="group" aria-label="Version affichée"><button id="v0" aria-pressed="false">Visiteur</button><button id="v1" aria-pressed="true">Coach connecté</button></div></div></div>
+<div class="essai" id="essai" hidden><div class="in"><p>Aperçu d’une proposition de refonte du site.</p><div class="seg" role="group" aria-label="Version affichée"><button id="v0" aria-pressed="false">Visiteur</button><button id="v1" aria-pressed="true">Coach connecté</button></div></div></div>
 <header><div class="in">
-<nav aria-label="Menu principal"><a class="logo" href="#"><img src="logo-w.png" alt=""><span>Tennis Web Manager</span></a><div class="menu" id="menu"></div><a class="btn p v" href="inscription.html">Créer mon compte</a></nav>
+<!--rf:cadre-->
 <p class="intro v">Gère la carrière d’un joueur ATP et d’une joueuse WTA face aux autres coachs. Gratuit, directement dans ton navigateur.</p>
 <p class="intro c" id="salut" hidden></p>
 <div class="deux une">
@@ -86,12 +83,6 @@ const fl=c=>c?`<img class="fl" src="https://flagcdn.com/w40/${esc(c)}.png" alt="
 const C={dur:'#3f8ae0',terre:'#d4602f',herbe:'#62b85f'},FOND={dur:'#1c5fb8',terre:'#b3491f',herbe:'#2f7a3a'},SN={dur:'Dur',terre:'Terre battue',herbe:'Herbe'};
 const cat=t=>t.categorie==='slam'?'Grand Chelem':t.categorie==='finals'?'Masters':t.circuit+' '+t.categorie;
 const rate=(id,m)=>{$(id).innerHTML=`<p>${m}</p>`};
-
-// Menu : memes pages que le menu du site, rangees par theme
-const M=[['Jouer',[['Mes joueurs','joueur'],['Planifier la saison','planification-saison'],['Calendrier','tournois'],['Pronostics','pronostics'],['Capitanat','capitanat'],['Collection','collection']]],['Résultats',[['Matchs','matchs'],['Statistiques','statistiques'],['Presse','presse']]],['Classements',[['ATP, WTA, coachs, nations','classements'],['Coupes par équipes','coupe']]],['Joueurs',[['Annuaire','annuaire']]],['Aide',[['Règles du jeu','regles']]]];
-$('menu').innerHTML=M.map(([t,l])=>`<details name="m"><summary>${t}</summary><ul>${l.map(([a,u])=>`<li><a href="${u}.html">${a}</a></li>`).join('')}</ul></details>`).join('');
-document.addEventListener('click',e=>document.querySelectorAll('.menu [open]').forEach(d=>d.contains(e.target)||(d.open=false)));
-document.addEventListener('keydown',e=>e.key==='Escape'&&document.querySelectorAll('.menu [open]').forEach(d=>d.open=false));
 
 // Presse : le dernier article a la une, les 4 suivants en colonnes, puis les titres
 const extrait=(t,n)=>{t=String(t||'').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n).replace(/\s+\S*$/,'')+'…':t};
@@ -145,7 +136,7 @@ const affiches=async l=>{const P=['slam','1000','500','250'],TOUR={8:['8e de fin
 
 // Version visiteur ou coach connecte
 let pseudo='';const saluer=()=>{$('salut').textContent=(pseudo?`Content de te revoir, ${pseudo}.`:'Content de te revoir.')+($('salut').dataset.d||'')};
-const montrer=k=>{con=!!k;document.querySelectorAll('.v').forEach(e=>e.hidden=con);document.querySelectorAll('.c').forEach(e=>e.hidden=!con);classer()};
+const montrer=k=>{con=!!k;document.documentElement.classList.toggle('co',con);document.querySelectorAll('.v').forEach(e=>e.hidden=con);document.querySelectorAll('.c').forEach(e=>e.hidden=!con);classer()};
 seg(['v0','v1'],montrer);
 if(uid)Promise.all([api('joueurs/'+uid),api('utilisateur/'+uid).catch(()=>null)]).then(async([d,u])=>{
  mes=d.players.filter(p=>p.statut==='valide');pseudo=u?.user?.pseudo||'';saluer();$('essai').hidden=false;montrer(1);
@@ -158,4 +149,4 @@ $('login').addEventListener('submit',async e=>{e.preventDefault();$('err').textC
  localStorage.setItem('currentUserId',d.userId);location.reload();
 }catch{$('err').textContent='Le site ne répond pas, réessaie dans un instant.'}});
 }
-</script></body></html>
+</script><script src="cloche.js?v=20261204c"></script></body></html>

@@ -1,0 +1,140 @@
+// Mise en page de la proposition (/abcef/). Ne calcule rien : deplace et regroupe ce que
+// les pages affichent deja, et gere le nouveau menu. Les scripts des pages restent inchanges.
+(function () {
+    const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+    const uid = localStorage.getItem('currentUserId'), page = document.body.dataset.page || 'accueil';
+    const el = (cls, html) => { const d = document.createElement('div'); d.className = cls; if (html) d.innerHTML = html; return d; };
+
+    // ----- menu -----
+    const menu = $('.rf-menu'), plus = $('#rf-plus');
+    const ouvert = () => menu.classList.contains('ouvert');
+    function basculer(o) { // panneau plein ecran du telephone : toutes les rubriques depliees
+        menu.classList.toggle('ouvert', o);
+        plus.setAttribute('aria-expanded', o);
+        $$('details', menu).forEach(d => { if (o) d.removeAttribute('name'); d.open = o; if (!o) d.setAttribute('name', 'm'); });
+        document.body.style.overflow = o ? 'hidden' : '';
+    }
+    const fermer = cible => $$('.rf-nav details[open]').forEach(d => { if (!d.contains(cible)) d.open = false; });
+    document.addEventListener('click', e => { if (!ouvert()) fermer(e.target); });
+    document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (ouvert()) basculer(false); else fermer(null); });
+    plus.addEventListener('click', e => { e.stopPropagation(); basculer(!ouvert()); });
+    if (uid) {
+        $('#rf-fiche').href = 'coach.html?id=' + encodeURIComponent(uid);
+        fetch('/api/utilisateur/' + uid).then(r => r.ok ? r.json() : null)
+            .then(d => { if (d && d.user && d.user.role === 'admin') $('#rf-admin').hidden = false; }).catch(() => {});
+    }
+    $('#rf-sortir').addEventListener('click', async e => {
+        e.preventDefault();
+        await fetch('/api/deconnexion', { method: 'POST' }).catch(() => {});
+        localStorage.removeItem('currentUserId');
+        location.href = './';
+    });
+
+    const jauge = (v, max, c) => {
+        const p = Math.max(0, Math.min(1, v / (max || 100))) * 188.5;
+        return '<svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30" fill="none" stroke="#ffffff24" stroke-width="7"/>' +
+            (p ? `<circle cx="36" cy="36" r="30" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${p} 200" transform="rotate(-90 36 36)"/>` : '') +
+            `<text x="36" y="44">${Math.round(v)}</text></svg>`;
+    };
+    const nombre = v => Number(v).toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+
+    // ----- fiche de mes joueurs : la longue carte devient un hero, 4 jauges et des blocs -----
+    function ranger(carte) {
+        if (carte.dataset.rf) return;
+        carte.dataset.rf = '1';
+        const tete = [], blocs = [];
+        let courant = tete;
+        [...carte.children].forEach(n => { if (n.matches('.stats-header')) blocs.push(courant = []); courant.push(n); });
+        const etat = blocs[0] || [];
+        const val = t => { const n = tete.find(n => n.matches('.stat-row') && $('.stat-label', n).textContent === t); return n ? $('.stat-value', n).innerHTML : ''; };
+        const bar = t => { const n = etat.find(n => n.matches('.bar-row') && $('.bar-label', n).textContent === t); return n ? Number($('.bar-value', n).textContent) || 0 : 0; };
+        const hero = el('rf-hero'), id = el('');
+        const photo = tete.find(n => n.matches('.player-avatar-photo'));
+        if (photo) hero.append(photo);
+        id.append(...tete.filter(n => n.matches('.player-summary-name,.status-badge')));
+        id.append(el('rf-faits', ['Nationalité', 'Âge', 'Taille', 'Main forte'].map(t => `<span>${val(t)}</span>`).join('')));
+        id.append(...etat.filter(n => n.matches('.kine-status')), ...tete.filter(n => n.matches('.avatar-actions')));
+        const rang = t => { const v = val(t); return `<div><b${/^\d+$/.test(v) ? '' : ' class="long"'}>${v}</b><span>${t.replace('Classement ', '')}</span></div>`; };
+        hero.append(id, el('rf-rangs', rang('Classement Live') + rang('Classement Race')));
+        const jauges = el('rf-jauges', [
+            ['Forme', bar('Forme'), 100, '#d4f000', 'sur 100'],
+            ['Mental', bar('Mental courant'), bar('Mental max'), '#b79bff', 'maximum ' + nombre(bar('Mental max'))],
+            ['Énergie', bar('Énergie'), 100, '#62b0ff', 'sur 100'],
+            ['Usure', bar('Usure'), 100, '#ff9a62', 'sur 100']
+        ].map(([n, v, m, c, s]) => `<div>${jauge(v, m, c)}<span><b>${n}</b><small>${s}</small></span></div>`).join(''));
+        $('#rf-hero').replaceChildren(hero, jauges);
+
+        const niveaux = $('#rf-niveaux'), capitaine = tete.find(n => n.id === 'capitaine-zone');
+        niveaux.replaceChildren();
+        blocs.slice(1).forEach(l => { const s = el('rf-bloc'); s.append(...l); (l.some(n => n.matches('.surface-grid')) ? niveaux : carte).append(s); });
+        // ce qui est deja montre ailleurs (lignes d'etat civil, barres d'etat) reste dans la page, cache
+        const reste = el('');
+        reste.hidden = true;
+        reste.append(...[...tete, ...etat].filter(n => n.parentNode === carte && n !== capitaine));
+        carte.append(reste);
+        if (capitaine) carte.append(capitaine);
+    }
+    function semaine(zone) {
+        const p = zone.firstElementChild;
+        if (!p || $('.rf-semaine', zone)) return;
+        const m = p.innerHTML.match(/^\s*Semaine en cours\s*:\s*([\s\S]*?)\s*·\s*Semaine prochaine\s*:\s*([\s\S]*)$/);
+        if (m) zone.replaceChildren(el('rf-semaine', `<div><small>Cette semaine</small><b>${m[1]}</b></div><div><small>Semaine prochaine</small><b>${m[2]}</b></div>`));
+    }
+    const suivre = (n, f) => { f(); new MutationObserver(f).observe(n, { childList: true, subtree: true }); };
+
+    function init() {
+        // cloche et bouton retour : crees par cloche.js / retour.js, ranges a leur nouvelle place
+        const cloche = $('.cloche-zone'), place = $('.rf-cloche'), inner = $('.dashboard-inner');
+        if (cloche && place) place.append(cloche);
+        if (!inner) return;
+
+        // ligne de titre : retour, titre, semaine en cours
+        let h = $('.dashboard-title', inner);
+        const b = $('.week-badge', inner), retour = $('.btn-retour-entete'), tete = el('rf-tete');
+        if (page === 'joueur') { h = document.createElement('h1'); h.className = 'dashboard-title'; h.textContent = 'Mes joueurs'; }
+        inner.prepend(tete);
+        if (retour) tete.append(retour, el('rf-saut'));
+        if (h) tete.append(h);
+        if (b) { const p = b.parentNode; tete.append(b); if (p !== inner && !p.childElementCount) p.remove(); }
+
+        if (page === 'joueur') {
+            const hero = el(''), deux = el('rf-deux'), g = el(''), d = el(''), niv = el('');
+            hero.id = 'rf-hero'; niv.id = 'rf-niveaux';
+            const info = $('#semaine-info-container'), carte = $('#player-card-container'), style = $('#style-container');
+            const titreStyle = style.previousElementSibling;
+            info.before(hero, deux);
+            deux.append(g, d);
+            g.append(info, $('#planning-container'), titreStyle, style, niv);
+            d.append(carte);
+            suivre(carte, () => { const c = $('.player-summary', carte); if (c) ranger(c); else { hero.replaceChildren(); niv.replaceChildren(); } });
+            suivre(info, () => semaine(info));
+        }
+        if (page === 'adversaire') {
+            const hero = el('rf-hero'), id = el(''), faits = el('rf-faits'), rangs = el('rf-rangs'), infos = $('#tab-infos');
+            $('#tabs-nav').before(hero);
+            hero.append($('#adversaire-photo-zone'), id, rangs);
+            id.append(h, faits);
+            suivre(infos, () => {
+                const L = {};
+                $$('.stat-row', infos).forEach(r => { const a = $('.stat-label', r), v = $('.stat-value', r); if (a && v && !(a.textContent.trim() in L)) L[a.textContent.trim()] = v.innerHTML; });
+                const f = ['Nationalité', 'Âge', 'Taille', 'Main forte', 'Coach'].filter(k => L[k]).map(k => `<span>${k === 'Coach' ? 'Coach : ' : ''}${L[k]}</span>`).join('');
+                const r = Object.keys(L).filter(k => /^Classement/.test(k) && /\d/.test(L[k])).slice(0, 2)
+                    .map(k => `<div><b>${L[k].replace(/<[^>]*>/g, '').match(/\d+/)[0]}</b><span>${k.replace('Classement ', '')}</span></div>`).join('');
+                if (faits.dataset.v !== f) { faits.dataset.v = f; faits.innerHTML = f; }
+                if (rangs.dataset.v !== r) { rangs.dataset.v = r; rangs.innerHTML = r; }
+            });
+        }
+        if (page === 'tournoi-detail') {
+            const info = $('#tab-info');
+            const poser = () => {
+                const n = $('[class*="tournoi-card-dur"],[class*="tournoi-card-terre"],[class*="tournoi-card-herbe"]', info);
+                if (!n) return false;
+                tete.style.setProperty('--s', { 'dur-indoor': 'var(--indoor)', dur: 'var(--dur)', terre: 'var(--terre)', herbe: 'var(--herbe)' }[/tournoi-card-(dur-indoor|dur|terre|herbe)/.exec(n.className)[1]]);
+                tete.classList.add('surface');
+                return true;
+            };
+            if (!poser()) { const o = new MutationObserver(() => { if (poser()) o.disconnect(); }); o.observe(info, { childList: true, subtree: true }); }
+        }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
