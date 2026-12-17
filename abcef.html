@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tennis Web Manager</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" href="logo-icone.png">
+<!-- Apercu de la future page d'accueil, adresse cachee /abcef (2026-12-17). Page autonome :
+     son style est ici, pas dans style.css. Donnees : API publiques du site. -->
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--nuit:#081220;--bloc:#122238;--lime:#d4f000;--txt:#f5f7fa;--doux:#b4c1d0;--trait:#ffffff24;--t:'Big Shoulders Display',Impact,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--nuit);color:var(--txt);font:16px/1.5 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip}
+a{color:inherit;text-decoration:none}a:hover{color:var(--lime)}h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}img{max-width:100%;display:block}
+h2{font:900 34px/1.05 var(--t)}h3{font:700 23px/1.1 var(--t)}
+.in{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+.essai{background:#fff;color:#142233;font-size:14px}.essai .in{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding-block:6px}.essai p{flex:1 1 260px}
+button,.btn{font:600 16px 'IBM Plex Sans',sans-serif;min-height:44px;padding:9px 18px;border-radius:24px;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.btn.p{background:var(--lime);color:#0a1628}.btn.p:hover{background:#e6ff3d}.btn.s{border:2px solid #ffffff59}
+:is(a,button,summary):focus-visible{outline:3px solid #fff;outline-offset:3px}
+.seg{display:inline-flex;border-radius:24px;background:#00000040;padding:3px}.seg button{background:none;color:inherit;font-size:14px;padding:4px 14px;min-height:44px}.seg button[aria-pressed=true]{background:var(--lime);color:#0a1628}.essai .seg{background:#1422331a}.essai .seg button[aria-pressed=true]{background:#142233;color:#fff}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(rgba(8,18,32,.55),rgba(8,18,32,.9)),url(court.jpg) center/cover}header{padding-bottom:30px}
+nav{display:flex;align-items:center;gap:4px 20px;padding-block:14px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font:900 25px/1 var(--t);margin-right:auto}.logo img{width:56px}
+.menu{display:flex;flex-wrap:wrap}.menu details{position:relative}.menu summary{list-style:none;cursor:pointer;padding:10px 12px;font-weight:600;min-height:44px;border-radius:8px}.menu summary::-webkit-details-marker{display:none}.menu summary:hover,.menu [open] summary{background:#ffffff1f}
+.menu ul{position:absolute;z-index:9;top:48px;left:0;width:230px;background:#f5f7fa;color:#142233;border-radius:12px;padding:8px;box-shadow:0 18px 40px #0008}.menu li a{display:block;padding:10px 12px;border-radius:8px}.menu li a:hover{background:#dfe6ee;color:inherit}
+.intro{font-size:17px;max-width:68ch;margin:10px 0 22px}
+.deux{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}.une{align-items:stretch}
+.lead{position:relative;min-height:470px;border-radius:20px;overflow:hidden;display:flex;align-items:end;background:#0b1420}.lead>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;transition:transform .5s}.lead:hover>img{transform:scale(1.025)}.lead:hover{color:inherit}
+.lead div{position:relative;padding:130px 28px 26px;background:linear-gradient(#060d1800,#060d18f5 58%);width:100%}.lead h1{font:900 clamp(32px,4.3vw,50px)/1.02 var(--t);margin:6px 0 8px;text-wrap:balance}.lead p{max-width:64ch}
+.puce{display:inline-block;font-weight:600;font-size:14px;padding:3px 11px;border-radius:14px;background:var(--c,#2f7a3a);color:#fff}
+.carte{background:var(--bloc);border-radius:20px;padding:22px}
+.log{background:#f5f7fa;color:#142233;display:flex;flex-direction:column;gap:14px}.log a:hover{color:#1c5fb8}.log .btn.p:hover{color:#0a1628}
+.log form{display:grid;gap:10px}.log label{font-weight:600;font-size:14px;display:grid;gap:4px}.log input{font:16px "IBM Plex Sans",sans-serif;border:2px solid #b6c2d0;border-radius:10px;background:#fff;color:#142233;padding:9px 13px;width:100%}.log input:focus{outline:3px solid #1c5fb8;border-color:#fff}.err{color:#b3221f;font-size:14.5px;font-weight:600}.err:empty{display:none}.liens{display:flex;justify-content:space-between;gap:10px;font-size:14px;text-decoration:underline}
+.sep{border-top:1px solid #c8d2de;padding-top:16px;margin-top:auto;display:grid;gap:10px}.sep .btn:not(.p){background:#142233;color:#fff}.sep .btn:not(.p):hover{color:var(--lime)}
+.eq{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #c8d2de}.eq img.av{width:58px}.eq b{display:block}.eq strong{margin-left:auto;font:900 32px/1 var(--t)}.eq small{font-size:14px;color:#4a5a6e}
+main{padding-block:34px 56px}section+section{margin-top:44px}
+.tete{display:flex;justify-content:space-between;align-items:end;gap:14px;margin-bottom:16px;flex-wrap:wrap}.tete>a{font-weight:600;font-size:15px;color:var(--lime)}
+.actus{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}.actus img{aspect-ratio:4/3;object-fit:cover;border-radius:14px;width:100%}.rien{aspect-ratio:4/3;border-radius:14px;background:#1c5fb8;display:grid;place-items:center}.rien img{width:90px!important;aspect-ratio:auto!important}.actus h3{margin:12px 0 6px;font-size:22px;text-wrap:balance}.actus p{font-size:15px;color:var(--doux)}
+.anc{margin-top:22px;border-top:1px solid var(--trait)}.anc a{display:flex;gap:16px;padding:11px 0;border-bottom:1px solid var(--trait)}.anc b{flex:0 0 130px;color:var(--doux);font-weight:600}
+.wim{background:var(--w,#1c5fb8);border-radius:20px;padding:24px}.wim .tete p{font-size:15px}
+.aff{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.aff li{background:#081220d9;border-radius:12px;padding:12px 14px;display:grid;gap:8px;font-weight:600;font-size:15px;line-height:1.3}.aff div{display:flex;gap:9px;align-items:start}.aff small{display:block;font-weight:400;font-size:13.5px;color:#c3cfdd}.aff div+div{border-top:1px solid #ffffff2b;padding-top:8px}
+.fl{width:22px;height:16px;object-fit:cover;border-radius:2px;flex:none;margin-top:3px}
+.tours{display:grid;grid-template-columns:1fr 1fr;gap:20px}.tours .carte img{height:34px;background:#fff;border-radius:8px;padding:5px 12px}.tours h3{margin:18px 0 4px;font-size:20px;color:var(--doux)}
+.tours li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--trait)}.tours li span:nth-child(2){flex:1;line-height:1.3}.tours li small{display:block;color:var(--doux);font-size:14px}.sur{width:12px;height:30px;border-radius:4px;flex:none;background:var(--c)}.tours li b{font:700 20px/1 var(--t);white-space:nowrap}
+aside{display:grid;gap:22px}
+.cl li{display:grid;grid-template-columns:26px 22px 1fr auto;gap:10px;align-items:start;padding:7px 0;border-top:1px solid var(--trait);line-height:1.35}.cl li:first-child{border:0}.cl li>b{font:900 20px/1.15 var(--t);color:var(--lime)}.cl small{display:block;color:var(--doux);font-size:13.5px}.cl li>span:last-child{font-weight:600}.cl .moi{background:var(--lime);color:#0a1628;margin:8px -12px 0;padding:9px 12px;border-radius:10px;border:0}.cl .moi b,.cl .moi small{color:#0a1628}
+.cl h3{margin-bottom:10px;font-size:25px}.tout{display:block;margin-top:12px;font-weight:600;color:var(--lime);font-size:15px}
+.cap{background:#1c5fb8}.cap p{margin:8px 0 14px}
+video{display:block;width:100%;aspect-ratio:16/9;border-radius:20px;background:#000}
+footer{background:#060d18;padding-block:26px;font-size:15px;color:var(--doux)}footer .in{display:flex;flex-wrap:wrap;gap:8px 24px}footer p{margin-right:auto}
+[hidden]{display:none!important}
+@media(max-width:1080px){.deux{grid-template-columns:minmax(0,1fr) 300px}.actus,.aff{grid-template-columns:1fr 1fr}.tours{grid-template-columns:1fr}}
+@media(max-width:820px){.deux{grid-template-columns:minmax(0,1fr)}.menu{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto}.menu details{position:static;flex:none}.menu ul{left:16px;right:16px;width:auto;top:auto;margin-top:4px}nav{position:relative}.lead{min-height:430px}}
+@media(max-width:560px){.actus{grid-template-columns:1fr}.actus a{display:grid;grid-template-columns:120px 1fr;gap:0 14px;align-items:start}.actus img{grid-row:span 3;aspect-ratio:1}.rien{aspect-ratio:4/3;border-radius:14px;background:#1c5fb8;display:grid;place-items:center}.rien img{width:90px!important;aspect-ratio:auto!important}.actus h3{margin-top:4px;font-size:20px}.actus p{display:none}.aff{grid-template-columns:1fr}.anc a{flex-direction:column;gap:0}.anc b{flex:none}.lead div{padding-inline:18px}.logo span{font-size:21px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div class="essai" id="essai" hidden><div class="in"><p>Aperçu de la future page d’accueil.</p><div class="seg" role="group" aria-label="Version affichée"><button id="v0" aria-pressed="false">Visiteur</button><button id="v1" aria-pressed="true">Coach connecté</button></div></div></div>
+<header><div class="in">
+<nav aria-label="Menu principal"><a class="logo" href="#"><img src="logo-w.png" alt=""><span>Tennis Web Manager</span></a><div class="menu" id="menu"></div><a class="btn p v" href="inscription.html">Créer mon compte</a></nav>
+<p class="intro v">Gère la carrière d’un joueur ATP et d’une joueuse WTA face aux autres coachs. Gratuit, directement dans ton navigateur.</p>
+<p class="intro c" id="salut" hidden></p>
+<div class="deux une">
+<a class="lead" id="lead" href="presse.html"></a>
+<div class="carte log v"><h2>Connexion</h2><form id="login"><label>Adresse e-mail<input type="email" id="email" autocomplete="email" required></label><label>Mot de passe<input type="password" id="password" autocomplete="current-password" required></label><p class="err" id="err" role="alert"></p><button class="btn p">Se connecter</button></form><p class="liens"><a href="mot-de-passe-oublie.html">Mot de passe oublié ?</a></p><div class="sep"><h3>Nouveau ici ?</h3><p>Crée ton joueur et ta joueuse, puis entraîne-les semaine après semaine.</p><a class="btn" href="inscription.html">Rejoindre le jeu</a><a href="regles.html" style="text-decoration:underline;font-size:15px">Lire les règles</a></div></div>
+<div class="carte log c" hidden><h2>Mon équipe</h2><div id="equipe"></div><div class="sep"><a class="btn p" href="planification-saison.html">Planifier la semaine</a><a class="btn" href="matchs.html">Voir mes matchs</a><a class="btn" href="pronostics.html">Faire mes pronos</a></div></div>
+</div></div></header>
+<main class="in"><div class="deux"><div>
+<section><div class="tete"><h2>Les actus du circuit</h2><a href="presse.html">Toute la presse</a></div><div class="actus" id="actus"></div><ul class="anc" id="anc"></ul></section>
+<section class="wim" id="wim" hidden><div class="tete"><div><h2 id="wt"></h2><p>Les prochaines affiches à suivre en direct.</p></div><div class="seg" id="qf" role="group" aria-label="Tableau"><button id="qa" aria-pressed="true">ATP</button><button id="qw" aria-pressed="false">WTA</button></div></div><ul class="aff" id="aff"></ul></section>
+<section><div class="tete"><h2>Les tournois</h2><a href="tournois.html">Tout le calendrier</a></div><div class="tours" id="tours"></div></section>
+<section><div class="tete"><h2>La saison 1 en vidéo</h2></div><video controls playsinline preload="none" poster="videos/twm-recap-saison1.jpg"><source src="videos/twm-recap-saison1.mp4" type="video/mp4"></video></section>
+</div><aside>
+<div class="carte cl"><div class="tete" style="margin-bottom:8px"><h2 style="font-size:28px">Top 10</h2><div class="seg" id="typ" role="group" aria-label="Type de classement"><button id="tl" aria-pressed="true">Live</button><button id="tr" aria-pressed="false">Race</button></div></div><h3>ATP</h3><ol id="cATP"></ol><h3 style="margin-top:24px">WTA</h3><ol id="cWTA"></ol><a class="tout" href="classements.html">Classements complets</a></div>
+<div class="carte cap"><h2>Coupe Davis et BJK Cup</h2><p id="coupes">Retrouve les tableaux des deux compétitions par équipes.</p><a class="btn s" href="coupe.html">Voir les tableaux</a></div>
+<div class="carte" style="background:#4f46c8"><h2>La communauté</h2><p style="margin:8px 0 14px">Résultats, débats et annonces : les coachs se retrouvent sur Discord.</p><a class="btn s" href="https://discord.gg/G4NrCJQaxC">Rejoindre le Discord</a></div>
+</aside></div></main>
+<footer><div class="in"><p>Tennis Web Manager</p><a href="regles.html">Règles</a><a href="confidentialite.html">Confidentialité</a><a href="https://discord.gg/G4NrCJQaxC">Discord</a></div></footer>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const uid=localStorage.getItem('currentUserId');
+const api=async u=>{const r=await fetch('/api/'+u);const d=await r.json();if(!r.ok)throw Object.assign(new Error(d.error),{code:r.status});return d};
+const nom=s=>{s=String(s||'').replace(/\s+/g,' ').trim();const i=s.lastIndexOf(' ');return i<0?s:s.slice(0,i).toLowerCase().replace(/(^|[\s'-])\p{L}/gu,c=>c.toUpperCase())+' '+s.slice(i+1).toUpperCase()};
+const fl=c=>c?`<img class="fl" src="https://flagcdn.com/w40/${esc(c)}.png" alt="">`:'<span></span>';
+const C={dur:'#3f8ae0',terre:'#d4602f',herbe:'#62b85f'},FOND={dur:'#1c5fb8',terre:'#b3491f',herbe:'#2f7a3a'},SN={dur:'Dur',terre:'Terre battue',herbe:'Herbe'};
+const cat=t=>t.categorie==='slam'?'Grand Chelem':t.categorie==='finals'?'Masters':t.circuit+' '+t.categorie;
+const rate=(id,m)=>{$(id).innerHTML=`<p>${m}</p>`};
+
+// Menu : memes pages que le menu du site, rangees par theme
+const M=[['Jouer',[['Mes joueurs','joueur'],['Planifier la saison','planification-saison'],['Calendrier','tournois'],['Pronostics','pronostics'],['Capitanat','capitanat'],['Collection','collection']]],['Résultats',[['Matchs','matchs'],['Statistiques','statistiques'],['Presse','presse']]],['Classements',[['ATP, WTA, coachs, nations','classements'],['Coupes par équipes','coupe']]],['Joueurs',[['Annuaire','annuaire']]],['Aide',[['Règles du jeu','regles']]]];
+$('menu').innerHTML=M.map(([t,l])=>`<details name="m"><summary>${t}</summary><ul>${l.map(([a,u])=>`<li><a href="${u}.html">${a}</a></li>`).join('')}</ul></details>`).join('');
+document.addEventListener('click',e=>document.querySelectorAll('.menu [open]').forEach(d=>d.contains(e.target)||(d.open=false)));
+document.addEventListener('keydown',e=>e.key==='Escape'&&document.querySelectorAll('.menu [open]').forEach(d=>d.open=false));
+
+// Presse : le dernier article a la une, les 4 suivants en colonnes, puis les titres
+const extrait=(t,n)=>{t=String(t||'').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n).replace(/\s+\S*$/,'')+'…':t};
+const lieu=a=>a.lienTournoi?`<span class="puce" style="--c:#1c5fb8">${esc(a.lienTournoi.nom)}</span>`:'';
+api('presse').then(({articles:l})=>{
+ const url=a=>'presse-detail.html?id='+Number(a.id),img=a=>a.imagePath?`<img src="${esc(a.imagePath)}" alt="">`:'<div class="rien"><img src="logo-w.png" alt=""></div>';
+ const u=l[0];
+ if(!u){$('lead').innerHTML='<div><h1>Tennis Web Manager</h1><p>Aucun article pour le moment.</p></div>';return}
+ $('lead').href=url(u);$('lead').innerHTML=`<img src="${esc(u.imagePath||'court.jpg')}" alt=""><div>${lieu(u)}<h1>${esc(u.titre)}</h1><p>${esc(extrait(u.contenu,150))} Par ${esc(u.auteur)}</p></div>`;
+ $('actus').innerHTML=l.slice(1,5).map(a=>`<a href="${url(a)}">${img(a)}<h3>${esc(a.titre)}</h3><p>${esc(extrait(a.contenu,90))}</p><p style="margin-top:6px">${lieu(a)} Par ${esc(a.auteur)}</p></a>`).join('');
+ $('anc').innerHTML=l.slice(5,9).map(a=>`<li><a href="${url(a)}"><b>${esc(a.lienTournoi?a.lienTournoi.nom:a.auteur)}</b><span>${esc(a.titre)}</span></a></li>`).join('');
+}).catch(()=>rate('actus','Impossible de charger les articles.'));
+
+const seg=(ids,f)=>ids.forEach((i,k)=>$(i).addEventListener('click',()=>{ids.forEach((x,n)=>$(x).setAttribute('aria-pressed',n===k));f(k)}));
+
+// Classements Live et Race, plus la place de mes joueurs quand je suis connecte
+let con=false,typ='live',mes=[];const cl={};
+const ligne=(j,k='')=>`<li class="${k}"><b>${j.rang}</b>${fl(j.drapeau)}<span>${esc(nom(j.nom))}${k?'<small>Ton équipe</small>':j.coach?`<small>${esc(j.coach)}</small>`:''}</span><span>${j.points.toLocaleString('fr-FR')}</span></li>`;
+const classer=async()=>{const t=typ;for(const c of ['ATP','WTA'])try{
+ const l=await(cl[c+t]??=api(`bot/classement/${c}?type=${t}`).then(d=>d.classement));if(t!==typ)return;
+ const ids=new Set(con?mes.map(p=>'joueur:'+p.id):[]);
+ $('c'+c).innerHTML=l.slice(0,10).map(j=>ligne(j,ids.has(j.id)?'moi':'')).join('')+l.slice(10).filter(j=>ids.has(j.id)).map(j=>ligne(j,'moi')).join('');
+}catch{delete cl[c+t];rate('c'+c,'Classement indisponible.')}};
+seg(['tl','tr'],k=>{typ=k?'race':'live';classer()});
+
+// Tournois en cours et a venir, dates calculees sur le rythme lundi / jeudi 8 h
+Promise.all([api('semaine'),api('bot/tournois?statut=en_cours'),api('bot/tournois?statut=a_venir'),api('public/tournois-en-cours')]).then(([sem,ec,av,etats])=>{
+ const ph=sem.phase,pos=ph.positionSemaine||0,apres=t=>t.saison>ph.numeroSaison||(t.saison===ph.numeroSaison&&t.semaine>pos);
+ const date=s=>{const d=new Date(sem.prochainAvancementAuto);for(let i=pos+1;i<s;i++)d.setDate(d.getDate()+(d.getDay()===1?3:4));return d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Paris'})};
+ if(sem.saisonLancee)$('salut').dataset.d=` Prochaine semaine ${date(pos+1)} à 8 h.`;
+ saluer();
+ const cours=ec.tournois.concat(av.tournois.filter(t=>!apres(t))),suite=av.tournois.filter(apres).sort((a,b)=>a.saison-b.saison||a.semaine-b.semaine||a.nom.localeCompare(b.nom));
+ const li=(t,m)=>`<li><span class="sur" style="--c:${C[t.surface]}"></span><span>${esc(t.nom)}<small>${SN[t.surface]}, ${esc(m)}</small></span><b>${cat(t)}</b></li>`;
+ const etat=t=>{const e=etats.tournois.find(x=>x.nom===t.nom&&x.circuit===t.circuit);return e?e.etat.replace('En cours — ','').replace('Tableau tiré — ','').toLowerCase():'en cours'};
+ $('tours').innerHTML=['ATP','WTA'].map(c=>{const f=l=>l.filter(t=>t.circuit===c),a=f(cours),b=f(suite).slice(0,4);return `<div class="carte"><img src="logo-${c.toLowerCase()}.svg" alt="${c}"><h3>En cours</h3><ul>${a.map(t=>li(t,etat(t))).join('')||'<li>Aucun tournoi cette semaine</li>'}</ul><h3>À venir</h3><ul>${b.map(t=>li(t,t.saison===ph.numeroSaison&&sem.saisonLancee?date(t.semaine):'semaine '+t.semaine)).join('')||'<li>Pas encore de tournoi ouvert</li>'}</ul></div>`}).join('');
+ const manche=[[5,'Le 1er tour se joue'],[14,'Les quarts de finale se jouent'],[38,'Les demi-finales se jouent'],[49,'La finale se joue']].find(m=>m[0]>=pos);
+ if(manche)$('coupes').textContent=`${manche[1]} en semaine ${manche[0]}. Retrouve les tableaux des deux compétitions par équipes.`;
+ affiches(ec.tournois);
+}).catch(()=>rate('tours','Impossible de charger les tournois.'));
+
+// Affiches du prochain tour du plus gros tournoi de chaque circuit, des les quarts :
+// les vainqueurs du dernier tour joue, dans l'ordre du tableau, se rencontrent deux a deux.
+const affiches=async l=>{const P=['slam','1000','500','250'],TOUR={8:['8e de finale','place aux quarts'],4:['1/4 finale','place aux demies'],2:['1/2 finale','place à la finale']},o={};
+ await Promise.all(['ATP','WTA'].map(async c=>{
+  for(const t of l.filter(t=>t.circuit===c&&P.includes(t.categorie)).sort((a,b)=>P.indexOf(a.categorie)-P.indexOf(b.categorie))){
+   const {matchs}=await api('bot/matchs?parPage=8&tournoi='+t.id);const tour=matchs[0]?.tour,g=matchs.filter(m=>m.tour===tour).sort((a,b)=>a.id-b.id).map(m=>m['joueur'+m.vainqueur]);
+   if(TOUR[g.length]?.[0]===tour){o[c]={t,titre:TOUR[g.length][1],g};break}}}));
+ const dispo=['ATP','WTA'].filter(c=>o[c]);if(!dispo.length)return;
+ const voir=c=>{const x=o[c];$('wt').textContent=x.t.nom+' : '+x.titre;$('wim').style.setProperty('--w',FOND[x.t.surface]);$('aff').innerHTML=x.g.filter((_,i)=>i%2===0).map((j,i)=>`<li>${[j,x.g[2*i+1]].map(j=>`<div>${fl(j.drapeau)}<span>${esc(nom(j.nom))}<small>${esc(j.coach||'')}</small></span></div>`).join('')}</li>`).join('')};
+ $('qf').hidden=dispo.length<2;seg(['qa','qw'],k=>voir(k?'WTA':'ATP'));voir(dispo[0]);$('wim').hidden=false};
+
+// Version visiteur ou coach connecte
+let pseudo='';const saluer=()=>{$('salut').textContent=(pseudo?`Content de te revoir, ${pseudo}.`:'Content de te revoir.')+($('salut').dataset.d||'')};
+const montrer=k=>{con=!!k;document.querySelectorAll('.v').forEach(e=>e.hidden=con);document.querySelectorAll('.c').forEach(e=>e.hidden=!con);classer()};
+seg(['v0','v1'],montrer);
+if(uid)Promise.all([api('joueurs/'+uid),api('utilisateur/'+uid).catch(()=>null)]).then(async([d,u])=>{
+ mes=d.players.filter(p=>p.statut==='valide');pseudo=u?.user?.pseudo||'';saluer();$('essai').hidden=false;montrer(1);
+ const rangs=(await Promise.all(['ATP','WTA'].map(c=>(cl[c+'live']??=api(`bot/classement/${c}?type=live`).then(d=>d.classement)).catch(()=>[])))).flat();
+ $('equipe').innerHTML=mes.map(p=>{const r=rangs.find(j=>j.id==='joueur:'+p.id);return `<a class="eq" href="joueur.html?type=${p.type}"><img class="av" src="icone-${p.type}.png" alt=""><span><b>${esc(nom(p.prenom+' '+p.nom))}</b><small>${r?r.points.toLocaleString('fr-FR')+' points':''}</small></span><strong>${r?r.rang+(r.rang===1?'er':'e'):''}</strong></a>`}).join('')||'<p>Crée ton joueur et ta joueuse pour démarrer.</p>';
+}).catch(()=>montrer(0));else montrer(0);
+$('login').addEventListener('submit',async e=>{e.preventDefault();$('err').textContent='';try{
+ const r=await fetch('/api/connexion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value,password:$('password').value})}),d=await r.json();
+ if(!r.ok){$('err').textContent=d.error||'Connexion impossible.';return}
+ localStorage.setItem('currentUserId',d.userId);location.reload();
+}catch{$('err').textContent='Le site ne répond pas, réessaie dans un instant.'}});
+}
+</script></body></html>

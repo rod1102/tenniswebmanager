@@ -231,6 +231,11 @@ app.use('/appli', require('./appli-web/routeur')({ dossier: path.join(__dirname,
 app.use('/moments', express.static(path.join(__dirname, 'moments')), function (req, res) {
     res.set('Cache-Control', 'no-store').status(404).end();
 });
+// Apercu de la future page d'accueil, adresse cachee (2026-12-17, demande utilisateur).
+app.get('/abcef', (req, res) => {
+    res.set('Cache-Control', 'no-cache');
+    res.sendFile(path.join(__dirname, 'abcef.html'));
+});
 app.use(express.static(__dirname));
 app.use(express.json());
 
