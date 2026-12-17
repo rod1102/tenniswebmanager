@@ -340,7 +340,7 @@ module.exports = function (app, db, outils) {
         return {
             id: m.id, date: heureDe(m.id), auteur: m.auteur, avatar: m.avatar, texte: m.contenu || '', coach: m.user_id || null,
             modifie: !!m.modifie, supprimable: admin || (!!m.user_id && m.user_id === moi),
-            pieces: m.pieces ? JSON.parse(m.pieces).map((p, i) => ({ url: `/api/forum/piece/${m.id}/${i}`, nom: p.nom, image: p.image, video: !!p.video, gif: !!p.gif })) : [],
+            pieces: m.pieces ? JSON.parse(m.pieces).map((p, i) => ({ url: `/api/forum/piece/${m.id}/${i}`, nom: p.nom, image: p.image, video: !!p.video || /\.(mp4|webm|mov)$/i.test(p.nom || ""), gif: !!p.gif })) : [],
             reponse: m.reponse_a ? (r ? { id: r.id, auteur: r.auteur, texte: (r.contenu || 'Image').slice(0, 140) } : { auteur: '', texte: 'Message supprimé' }) : null
         };
     }
