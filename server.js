@@ -269,6 +269,8 @@ function estRoutePublique(req) {
             return true;
         }
         if (req.path.startsWith('/api/annuaire/joueurs/')) return true;
+        // Acces en lecture seule du bot Discord de la communaute (2026-12-17).
+        if (req.path.startsWith('/api/bot/')) return true;
         if (/^\/api\/presse\/\d+$/.test(req.path)) return true;
         return false;
     }
@@ -9745,6 +9747,185 @@ app.get('/api/public/classement', (req, res) => {
         res.status(500).json({ error: 'ERREUR : ' + err.message });
     }
 });
+
+// ---------- API publique du bot Discord (2026-12-17, demande utilisateur) ----------
+// Lecture seule, sans connexion. N'expose QUE des informations deja visibles par tous
+// les coachs (resultats, palmares, classements) : jamais de niveau de jeu, de style,
+// de mise d'energie, de deroule de match ni d'identifiant de compte.
+// Identifiant d'un joueur : "joueur:12" (joueur d'un coach) ou "rival:5" (bot), le
+// meme dans toutes ces routes ; null pour un joueur de complement sans suivi.
+function routeBot(fn) {
+    return function (req, res) {
+        try {
+            const r = fn(req);
+            if (r.erreur) return res.status(400).json({ error: r.erreur });
+            res.json(Object.assign({ success: true }, r));
+        } catch (err) {
+            console.error(err);
+            res.status(500).json({ error: 'Erreur interne.' });
+        }
+    };
+}
+function circuitBot(valeur) {
+    const c = String(valeur || '').toUpperCase();
+    return c === 'ATP' || c === 'WTA' ? c : null;
+}
+function entierBot(valeur, defaut, min, max) {
+    const n = parseInt(valeur, 10);
+    return isNaN(n) ? defaut : Math.min(max, Math.max(min, n));
+}
+function semaineActuelleBot() {
+    return db.prepare('SELECT semaine_actuelle FROM jeu_etat WHERE id = 1').get().semaine_actuelle;
+}
+function bornesSaisonBot(saison) {
+    const debut = (saison + decalageSaison() - 1) * LONGUEUR_SAISON + 1;
+    return [debut, debut + LONGUEUR_SAISON - 1];
+}
+// Filtres communs aux tournois : ?circuit= &saison= &semaine= (semaine de la saison) &tournoi= (id)
+function filtresTournoiBot(q) {
+    const cond = [], params = [];
+    if (q.circuit !== undefined) {
+        const c = circuitBot(q.circuit);
+        if (!c) return { erreur: 'circuit doit valoir ATP ou WTA.' };
+        cond.push('t.circuit = ?'); params.push(c);
+    }
+    for (const cle of ['saison', 'semaine', 'tournoi']) {
+        if (q[cle] !== undefined && !/^\d{1,9}$/.test(String(q[cle]))) return { erreur: cle + ' doit être un nombre.' };
+    }
+    if (q.semaine !== undefined && q.saison === undefined) return { erreur: 'semaine demande aussi saison.' };
+    if (q.saison !== undefined) {
+        const b = bornesSaisonBot(Number(q.saison));
+        if (q.semaine !== undefined) { cond.push('t.semaine = ?'); params.push(b[0] + 1 + Number(q.semaine)); }
+        else { cond.push('t.semaine BETWEEN ? AND ?'); params.push(b[0], b[1]); }
+    }
+    if (q.tournoi !== undefined) { cond.push('t.id = ?'); params.push(Number(q.tournoi)); }
+    return { cond, params };
+}
+function joueurBot(l, prefixe, coachs) {
+    if (!l[prefixe + 'nom']) return null;
+    const playerId = l[prefixe + 'reel'] ? l[prefixe + 'player'] : null;
+    let coach = null;
+    if (playerId) {
+        if (!coachs.has(playerId)) {
+            const p = db.prepare('SELECT user_id FROM players WHERE id = ?').get(playerId);
+            coachs.set(playerId, p ? nomCoach(p.user_id) : null);
+        }
+        coach = coachs.get(playerId);
+    }
+    return {
+        id: playerId ? 'joueur:' + playerId : (l[prefixe + 'rival'] ? 'rival:' + l[prefixe + 'rival'] : null),
+        nom: l[prefixe + 'nom'], nationalite: l[prefixe + 'nat'], drapeau: drapeau(l[prefixe + 'nat']), coach
+    };
+}
+
+// Resultats de tous les matchs de tournoi joues, du plus recent au plus ancien.
+// Filtres : circuit, saison, semaine, tournoi, joueur ; pagination : page, parPage (500 max).
+app.get('/api/bot/matchs', routeBot(function (req) {
+    const f = filtresTournoiBot(req.query);
+    if (f.erreur) return f;
+    const cond = f.cond.concat(["m.vainqueur_id IS NOT NULL", "j1.nom != 'BYE'", "j2.nom != 'BYE'"]), params = f.params.slice();
+    if (req.query.joueur !== undefined) {
+        const m = /^(joueur|rival):(\d{1,9})$/.exec(String(req.query.joueur));
+        if (!m) return { erreur: 'joueur doit avoir la forme joueur:12 ou rival:5.' };
+        const id = Number(m[2]);
+        cond.push(m[1] === 'joueur'
+            ? '((j1.est_reel = 1 AND j1.player_id = ?) OR (j2.est_reel = 1 AND j2.player_id = ?))'
+            : '((j1.est_reel = 0 AND j1.rival_id = ?) OR (j2.est_reel = 0 AND j2.rival_id = ?))');
+        params.push(id, id);
+    }
+    const page = entierBot(req.query.page, 1, 1, 1000000), parPage = entierBot(req.query.parPage, 100, 1, 500);
+    const source = `FROM tournoi_matchs m JOIN tournois t ON t.id = m.tournoi_id
+        JOIN tournoi_joueurs j1 ON j1.id = m.joueur1_id JOIN tournoi_joueurs j2 ON j2.id = m.joueur2_id
+        WHERE ${cond.join(' AND ')}`;
+    const total = db.prepare('SELECT COUNT(*) AS n ' + source).get(...params).n;
+    const coachs = new Map();
+    const matchs = db.prepare(`
+        SELECT m.id, m.numero_tour, m.score, m.vainqueur_id, m.joueur1_id,
+            t.id AS tid, t.nom AS tnom, t.circuit, t.categorie, t.surface, t.semaine,
+            j1.nom AS a_nom, j1.nationalite AS a_nat, j1.est_reel AS a_reel, j1.player_id AS a_player, j1.rival_id AS a_rival,
+            j2.nom AS b_nom, j2.nationalite AS b_nat, j2.est_reel AS b_reel, j2.player_id AS b_player, j2.rival_id AS b_rival
+        ${source} ORDER BY t.semaine DESC, m.id DESC LIMIT ? OFFSET ?
+    `).all(...params, parPage, (page - 1) * parPage).map(function (l) {
+        return {
+            id: l.id, saison: phaseAffichee(l.semaine).numeroSaison, semaine: positionSemaineAffichee(l.semaine),
+            tournoi: { id: l.tid, nom: l.tnom, circuit: l.circuit, categorie: l.categorie, surface: l.surface },
+            tour: l.numero_tour, joueur1: joueurBot(l, 'a_', coachs), joueur2: joueurBot(l, 'b_', coachs),
+            vainqueur: l.vainqueur_id === l.joueur1_id ? 1 : 2, score: l.score
+        };
+    });
+    return { total, page, parPage, pages: Math.ceil(total / parPage), matchs };
+}));
+
+// Tournois tires au sort, en cours ou termines, avec vainqueur et finaliste.
+// Filtres : circuit, saison, semaine, tournoi, statut=termine|en_cours|a_venir.
+app.get('/api/bot/tournois', routeBot(function (req) {
+    const f = filtresTournoiBot(req.query);
+    if (f.erreur) return f;
+    const etats = { termine: "t.statut = 'termine'", en_cours: "t.statut = 'a_venir' AND t.tour_actuel > 0", a_venir: "t.statut != 'termine' AND COALESCE(t.tour_actuel, 0) = 0" };
+    const cond = f.cond.slice();
+    if (req.query.statut !== undefined) {
+        if (!Object.prototype.hasOwnProperty.call(etats, req.query.statut)) return { erreur: 'statut doit valoir termine, en_cours ou a_venir.' };
+        cond.push(etats[req.query.statut]);
+    }
+    const coachs = new Map();
+    const finale = db.prepare(`SELECT tj.nom AS x_nom, tj.nationalite AS x_nat, tj.est_reel AS x_reel, tj.player_id AS x_player, tj.rival_id AS x_rival
+        FROM tournoi_joueurs tj WHERE tj.tournoi_id = ? AND tj.tour_elimine = ?`);
+    const score = db.prepare("SELECT score, joueur1_id, vainqueur_id FROM tournoi_matchs WHERE tournoi_id = ? AND numero_tour = 'Finale' ORDER BY id DESC LIMIT 1");
+    const tournois = db.prepare(`SELECT t.id, t.nom, t.circuit, t.categorie, t.surface, t.taille_tableau, t.semaine, t.statut, t.tour_actuel
+        FROM tournois t ${cond.length ? 'WHERE ' + cond.join(' AND ') : ''} ORDER BY t.semaine DESC, t.id DESC`).all(...f.params).map(function (t) {
+        const fini = t.statut === 'termine';
+        const v = fini ? finale.get(t.id, 'Vainqueur') : null, d = fini ? finale.get(t.id, 'Finale') : null, s = fini ? score.get(t.id) : null;
+        return {
+            id: t.id, nom: t.nom, circuit: t.circuit, categorie: t.categorie, surface: t.surface, tailleTableau: t.taille_tableau,
+            saison: phaseAffichee(t.semaine).numeroSaison, semaine: positionSemaineAffichee(t.semaine),
+            statut: fini ? 'termine' : (t.tour_actuel > 0 ? 'en_cours' : 'a_venir'),
+            vainqueur: v ? joueurBot(v, 'x_', coachs) : null, finaliste: d ? joueurBot(d, 'x_', coachs) : null,
+            // score donne du point de vue du vainqueur
+            scoreFinale: s && s.score ? (s.vainqueur_id === s.joueur1_id ? s.score : s.score.replace(/(\d+)-(\d+)/g, '$2-$1')) : null
+        };
+    });
+    return { total: tournois.length, tournois };
+}));
+
+// Classement complet. ?type=live (defaut, 52 semaines glissantes) ou race ; ?limite=100
+app.get('/api/bot/classement/:circuit', routeBot(function (req) {
+    const circuit = circuitBot(req.params.circuit);
+    if (!circuit) return { erreur: 'circuit doit valoir ATP ou WTA.' };
+    const type = req.query.type === undefined ? 'live' : req.query.type;
+    if (type !== 'live' && type !== 'race') return { erreur: 'type doit valoir live ou race.' };
+    const semaine = semaineActuelleBot();
+    const min = type === 'race' ? semaine - ((semaine - 1) % LONGUEUR_SAISON) + 1 : semaine - FENETRE_LIVE;
+    const liste = memoLourd('bot-classement-' + circuit + '-' + type + '-' + semaine, 60000, function () {
+        return calculerClassementGlobal(circuit, min, semaine).map(function (c, i) {
+            return { rang: i + 1, id: c.cle, nom: c.nom, nationalite: c.nationalite, drapeau: c.drapeau, points: c.points, coach: c.userId ? nomCoach(c.userId) : null };
+        });
+    });
+    return { circuit, type, saison: phaseAffichee(semaine).numeroSaison, semaine: positionSemaineAffichee(semaine), total: liste.length,
+        classement: liste.slice(0, entierBot(req.query.limite, liste.length, 1, 5000)) };
+}));
+
+// Evolution du classement Live semaine par semaine : ?joueur=joueur:12, sinon les
+// ?top=20 (100 max) premiers du classement actuel. ?saison= pour une seule saison.
+app.get('/api/bot/historique-classement/:circuit', routeBot(function (req) {
+    const circuit = circuitBot(req.params.circuit);
+    if (!circuit) return { erreur: 'circuit doit valoir ATP ou WTA.' };
+    if (req.query.saison !== undefined && !/^\d{1,9}$/.test(String(req.query.saison))) return { erreur: 'saison doit être un nombre.' };
+    const semaine = semaineActuelleBot();
+    const liste = memoLourd('bot-noms-' + circuit + '-' + semaine, 60000, function () {
+        return calculerClassementGlobal(circuit, semaine - FENETRE_LIVE, semaine).map(function (c) { return { id: c.cle, nom: c.nom }; });
+    });
+    const choisis = req.query.joueur !== undefined
+        ? liste.filter(function (c) { return c.id === req.query.joueur; })
+        : liste.slice(0, entierBot(req.query.top, 20, 1, 100));
+    const b = req.query.saison !== undefined ? bornesSaisonBot(Number(req.query.saison)) : [0, semaine];
+    const photos = db.prepare('SELECT semaine, rang FROM classement_historique WHERE cle = ? AND circuit = ? AND semaine BETWEEN ? AND ? ORDER BY semaine, id');
+    return { circuit, joueurs: choisis.map(function (c) {
+        return { id: c.id, nom: c.nom, historique: photos.all(c.id, circuit, b[0], b[1]).map(function (h) {
+            const phase = phaseAffichee(h.semaine);
+            return { saison: phase.numeroSaison, semaine: phase.type === 'tournoi' ? phase.positionSemaine : 0, rang: h.rang };
+        }) };
+    }) };
+}));
 
 // Classement NATION public (classements.html) = meme logique que le seeding reel
 // de la Coupe Davis/Fed Cup (cf. classementNationsTop4) : cumul des points Live des
