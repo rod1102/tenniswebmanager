@@ -234,7 +234,24 @@ app.use('/appli', require('./appli-web/routeur')({ dossier: path.join(__dirname,
 app.use('/moments', express.static(path.join(__dirname, 'moments')), function (req, res) {
     res.set('Cache-Control', 'no-store').status(404).end();
 });
-app.use(express.static(__dirname));
+// Fichiers publics du site (2026-12-17, faille corrigee) : le dossier du projet
+// contient aussi la base de donnees (data/ en production, volume Railway) et le code
+// du serveur. Avant, express.static(__dirname) servait TOUT, base comprise. Seuls les
+// fichiers listes ici sont servis ; tout le reste repond 404.
+const JS_PUBLICS = ['avent', 'cadeaux', 'cloche', 'collection', 'confettis', 'cosmetiques', 'retour', 'theme-saison'];
+function estFichierPublic(chemin) {
+    let p;
+    try { p = path.posix.normalize(decodeURIComponent(chemin).replace(/\\/g, '/')); } catch (e) { return false; }
+    if (p === '/') return true;
+    const js = /^\/([\w-]+)\.js$/.exec(p);
+    if (js) return JS_PUBLICS.includes(js[1]);
+    if (/^\/[\w-]+\.(html|css|png|jpe?g|svg|ico|webp|txt|xml)$/.test(p)) return true;
+    return /^\/refonte\/(cadre|refonte|forum)\.(css|js)$/.test(p) || /^\/videos\/[\w-]+\.(mp4|webm|jpe?g|png)$/.test(p);
+}
+const statiqueSite = express.static(__dirname);
+app.use(function (req, res, next) {
+    return estFichierPublic(req.path) ? statiqueSite(req, res, next) : next();
+});
 app.use(express.json());
 
 const DUREE_SESSION_MS = 30 * 24 * 60 * 60 * 1000; // 30 jours
