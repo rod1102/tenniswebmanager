@@ -101,17 +101,30 @@ module.exports = function (app, db, outils) {
         if (a.avatar) return `${CDN}/avatars/${a.id}/${a.avatar}.webp?size=80`;
         return `${CDN}/embed/avatars/${idValide(a.id) ? Number((BigInt(a.id) >> 22n) % 6n) : 0}.png`;
     }
+    const MEDIAS_INTEGRES = ['gifv', 'image'];
     function texteLisible(m, salons) {
         let t = String(m.content || '');
         (m.mentions || []).forEach(u => { t = t.replace(new RegExp('<@!?' + u.id + '>', 'g'), () => '@' + ((u.member && u.member.nick) || u.global_name || u.username)); });
         t = t.replace(/<@&\d+>/g, '@rôle').replace(/<@!?\d+>/g, '@membre');
         t = t.replace(/<#(\d+)>/g, (x, id) => '#' + (salons[id] || 'salon'));
         t = t.replace(/<t:(\d+)(?::\w)?>/g, (x, s) => new Date(Number(s) * 1000).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'medium', timeStyle: 'short' }));
-        if (!t) (m.embeds || []).forEach(e => { t += [e.title, e.description].filter(Boolean).join('\n') + '\n'; });
+        // un lien seul vers un GIF (Tenor, Giphy...) : Discord n'affiche que le GIF, on fait pareil
+        if ((m.embeds || []).some(e => MEDIAS_INTEGRES.includes(e.type) && e.url === t.trim())) t = '';
+        if (!t) (m.embeds || []).forEach(e => { if (!MEDIAS_INTEGRES.includes(e.type)) t += [e.title, e.description].filter(Boolean).join('\n') + '\n'; });
         return t.trim();
     }
     function pieces(m) {
-        const l = (m.attachments || []).map(a => ({ url: a.url, nom: a.filename, image: /^image\/(png|jpe?g|gif|webp)/.test(a.content_type || '') }));
+        const l = (m.attachments || []).map(a => {
+            const type = a.content_type || '';
+            return { url: a.url, nom: a.filename, image: /^image\/(png|jpe?g|gif|webp)/.test(type), video: /^video\/(mp4|webm|quicktime)/.test(type) || /\.(mp4|webm|mov)$/i.test(a.filename || '') };
+        });
+        // GIF animes (Tenor, Giphy) et images collees en lien
+        (m.embeds || []).forEach(e => {
+            const v = e.type === 'gifv' && e.video && (e.video.url || e.video.proxy_url);
+            const i = e.type === 'image' && ((e.image && e.image.url) || (e.thumbnail && e.thumbnail.url));
+            if (v && /^https:\/\//.test(v)) l.push({ url: v, nom: 'GIF', video: true, gif: true });
+            else if (i && /^https:\/\//.test(i)) l.push({ url: i, nom: 'Image', image: true });
+        });
         (m.sticker_items || []).forEach(s => { if (s.format_type !== 3) l.push({ url: `${CDN}/stickers/${s.id}.png`, nom: s.name, image: true }); });
         return l.length ? JSON.stringify(l) : null;
     }
@@ -293,6 +306,22 @@ module.exports = function (app, db, outils) {
         res.json({ ouvert: !!JETON && salons.length > 0, salons, admin: !!estAdmin(req.userId), moi: c.pseudo, refus: peutEcrire(c), max: LONGUEUR_MAX });
     }));
 
+    // « Tout marquer comme vu » : chaque salon et chaque sujet est considere comme lu jusqu'a son dernier message
+    app.post('/api/forum/tout-lu', route(async (req, res) => {
+        const marquer = db.prepare(`INSERT INTO forum_lectures (user_id, conv_id, dernier_id) VALUES (?, ?, ?)
+            ON CONFLICT(user_id, conv_id) DO UPDATE SET dernier_id = excluded.dernier_id
+            WHERE CAST(excluded.dernier_id AS INTEGER) > CAST(dernier_id AS INTEGER)`);
+        const dernier = db.prepare('SELECT id FROM forum_messages WHERE conv_id = ? AND supprime = 0 ORDER BY CAST(id AS INTEGER) DESC LIMIT 1');
+        const sujets = db.prepare('SELECT id, dernier_id FROM forum_sujets WHERE salon_id = ? AND supprime = 0 AND dernier_id IS NOT NULL');
+        db.transaction(() => {
+            for (const s of salonsActifs()) {
+                if (s.genre === 'forum') for (const x of sujets.all(s.id)) marquer.run(req.userId, x.id, x.dernier_id);
+                else { const d = dernier.get(s.id); if (d) marquer.run(req.userId, s.id, d.id); }
+            }
+        })();
+        res.json({ success: true });
+    }));
+
     app.get('/api/forum/sujets/:salon', route(async (req, res) => {
         const salon = idValide(req.params.salon) && q.salon.get(req.params.salon);
         if (!salon || salon.genre !== 'forum') return refuser(res, 404, 'Salon introuvable.');
@@ -311,7 +340,7 @@ module.exports = function (app, db, outils) {
         return {
             id: m.id, date: heureDe(m.id), auteur: m.auteur, avatar: m.avatar, texte: m.contenu || '', coach: m.user_id || null,
             modifie: !!m.modifie, supprimable: admin || (!!m.user_id && m.user_id === moi),
-            pieces: m.pieces ? JSON.parse(m.pieces).map((p, i) => ({ url: `/api/forum/piece/${m.id}/${i}`, nom: p.nom, image: p.image })) : [],
+            pieces: m.pieces ? JSON.parse(m.pieces).map((p, i) => ({ url: `/api/forum/piece/${m.id}/${i}`, nom: p.nom, image: p.image, video: !!p.video, gif: !!p.gif })) : [],
             reponse: m.reponse_a ? (r ? { id: r.id, auteur: r.auteur, texte: (r.contenu || 'Image').slice(0, 140) } : { auteur: '', texte: 'Message supprimé' }) : null
         };
     }

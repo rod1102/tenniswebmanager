@@ -79,7 +79,7 @@
     function dessinerSalons() {
         const ici = vue.type === 'sujet' && donnees ? donnees.salon : vue.id;
         const bouton = s => `<button type="button" data-aller="salon/${s.id}"${s.id === ici ? ' aria-current="true"' : ''}>${ICONE[s.genre]}<span>${esc(s.nom)}</span>${s.nouveau ? '<i class="fo-neuf" role="img" aria-label="Nouveaux messages"></i>' : ''}</button>`;
-        let html = '', cat = null;
+        let html = etat.salons.some(s => s.nouveau) ? '<button type="button" class="fo-toutlu" id="fo-toutlu">✓ Tout marquer comme vu</button>' : '', cat = null;
         etat.salons.forEach(s => {
             if (s.categorie !== cat) {
                 cat = s.categorie;
@@ -145,6 +145,13 @@
             if (n === tour) programmer(n);
         }, 5000);
     }
+    // une piece jointe : image, video lisible sur place, GIF qui tourne en boucle, sinon un lien
+    function piece(p) {
+        const u = esc(p.url);
+        if (p.gif) return `<video src="${u}" autoplay loop muted playsinline preload="auto" aria-label="GIF"></video>`;
+        if (p.video) return `<video src="${u}" controls playsinline preload="metadata" aria-label="${esc(p.nom)}"></video>`;
+        return `<a href="${u}" target="_blank" rel="noopener">${p.image ? `<img src="${u}" alt="${esc(p.nom)}" loading="lazy">` : esc(p.nom)}</a>`;
+    }
     const retour = (texte, vers) => `<button type="button" class="fo-lien${vers ? '' : ' fo-retour'}" data-aller="${vers || ''}">← ${esc(texte)}</button>`;
 
     // ----- salon « forum » : la liste des sujets -----
@@ -174,7 +181,7 @@
                 (debut ? `<div class="fo-qui">${m.coach ? `<a href="coach.html?id=${m.coach}">${esc(m.auteur)}</a>` : `<b>${esc(m.auteur)}</b>`}<small>${heure(m.date)}${m.coach ? '' : ' · Discord'}</small></div>` : '') +
                 (m.reponse ? `<button type="button" class="fo-cite"${m.reponse.id ? ` data-voir="${m.reponse.id}"` : ''}>${m.reponse.auteur ? `<b>${esc(m.reponse.auteur)}</b> ` : ''}${esc(m.reponse.texte)}</button>` : '') +
                 (m.texte ? `<div class="fo-txt">${formater(m.texte)}${m.modifie ? ' <span class="fo-mod">(modifié)</span>' : ''}</div>` : '') +
-                (m.pieces.length ? `<div class="fo-pj">${m.pieces.map(p => `<a href="${esc(p.url)}" target="_blank" rel="noopener">${p.image ? `<img src="${esc(p.url)}" alt="${esc(p.nom)}" loading="lazy">` : esc(p.nom)}</a>`).join('')}</div>` : '') +
+                (m.pieces.length ? `<div class="fo-pj">${m.pieces.map(piece).join('')}</div>` : '') +
                 '</div><div class="fo-act">' + (etat.refus || donnees.verrouille ? '' : '<button type="button" data-repondre>Répondre</button>') + (m.supprimable ? '<button type="button" data-supprimer>Supprimer</button>' : '') +
                 (etat.admin && m.coach && String(m.coach) !== uid ? '<button type="button" data-bloquer>Bloquer</button>' : '') + '</div></div>';
             avant = m;
@@ -188,11 +195,14 @@
         if (fil.dataset.v === html) return;
         const colle = bas || fil.scrollHeight - fil.scrollTop - fil.clientHeight < 80;
         fil.dataset.v = html;
+        // les videos deja affichees sont gardees telles quelles : une lecture en cours ne repart pas de zero
+        const lecteurs = new Map([...fil.querySelectorAll('.fo-pj video')].map(v => [v.getAttribute('src'), v]));
         fil.innerHTML = html;
+        fil.querySelectorAll('.fo-pj video').forEach(v => { const l = lecteurs.get(v.getAttribute('src')); if (l) { v.replaceWith(l); lecteurs.delete(v.getAttribute('src')); } });
         if (colle) {
             const descendre = () => { fil.scrollTop = fil.scrollHeight; };
             descendre();
-            fil.querySelectorAll('.fo-pj img').forEach(i => i.addEventListener('load', () => { if (fil.scrollHeight - fil.scrollTop - fil.clientHeight < 400) descendre(); }, { once: true }));
+            fil.querySelectorAll('.fo-pj :is(img,video)').forEach(i => i.addEventListener(i.tagName === 'VIDEO' ? 'loadedmetadata' : 'load', () => { if (fil.scrollHeight - fil.scrollTop - fil.clientHeight < 400) descendre(); }, { once: true }));
         }
     }
     async function filMessages(n, suite, frais) {
@@ -267,6 +277,14 @@
             if (replies.has(c)) replies.delete(c); else replies.add(c);
             try { localStorage.setItem(CLE_REPLIS, JSON.stringify([...replies])); } catch (err) { /* sans memoire, ca marche quand meme */ }
             dessinerSalons();
+        } else if (b.id === 'fo-toutlu') {
+            b.disabled = true;
+            try {
+                await api('forum/tout-lu', { method: 'POST' });
+                etat.salons.forEach(s => { s.nouveau = false; });
+                racine.querySelectorAll('#fo-liste .fo-neuf').forEach(x => x.remove());
+                dessinerSalons();
+            } catch (err) { b.disabled = false; alert(err.message); }
         } else if (b.classList.contains('spoil')) b.classList.add('vu');
         else if (b.id === 'fo-creer') { const f = $('.fo-nouveau'); f.hidden = !f.hidden; if (!f.hidden) $('#fo-titre').focus(); }
         else if (b.id === 'fo-annuler') repondre(null);
