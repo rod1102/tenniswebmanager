@@ -12,7 +12,8 @@ const crypto = require('crypto');
 const PAGES = ['joueur', 'planification-saison', 'tournois', 'tournoi-detail', 'matchs', 'classements', 'pronostics',
     'presse', 'presse-detail', 'annuaire', 'capitanat', 'statistiques', 'collection', 'regles', 'admin', 'adversaire',
     'coach', 'pays', 'coupe', 'coupe-tableau', 'connexion', 'inscription', 'creation-joueurs', 'mot-de-passe-oublie',
-    'reinitialiser-mot-de-passe', 'confidentialite', 'scouting', 'scouting-joueur', 'scouting-simulation'];
+    'reinitialiser-mot-de-passe', 'confidentialite', 'scouting', 'scouting-joueur', 'scouting-simulation',
+    'forum']; // refonte/forum.html : page propre a la refonte, relie a Discord (forum-discord.js)
 
 const DISCORD = 'https://discord.gg/G4NrCJQaxC';
 // Memes groupes et memes icones que la version ordinateur de l'appli (menu a gauche).
@@ -22,7 +23,7 @@ const MENU = [
     ['Compétition', [['Classements', 'classements', 'podium'], ['Capitanat', 'capitanat', 'drapeau'],
         ['Coupe Davis et BJK Cup', 'coupe-tableau', 'coupe'], ['Statistiques', 'statistiques', 'stats'],
         ['Ma collection', 'collection', 'cartes'], ["Calendrier de l'Avent", './?avent=1', 'cadeau', 'rf-avent']]],
-    ['Communauté', [['Pronostics', 'pronostics', 'medaille'], ['Presse', 'presse', 'journal'], ['Annuaire', 'annuaire', 'livre'],
+    ['Communauté', [['Forum', 'forum', 'forum'], ['Pronostics', 'pronostics', 'medaille'], ['Presse', 'presse', 'journal'], ['Annuaire', 'annuaire', 'livre'],
         ['Discord', DISCORD, 'bulle']]],
     ['Compte', [['Règles du jeu', 'regles', 'regles'], ['Administration', 'admin', 'outil', 'rf-admin']]]
 ];
@@ -49,6 +50,7 @@ const IC = {
     journal: '<path d="M4 5h13v13a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2zM17 9h3v9a2 2 0 0 1-1 2M7.500 9h6M7.500 12.500h6M7.500 16h4"/>',
     livre: '<path d="M12 6.500C10 5 7 4.500 3.500 5v13c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500v13"/>',
     bulle: '<path d="M4 5h16v11h-8l-4.500 4v-4H4zM9 10.500h.01M15 10.500h.01"/>',
+    forum: '<path d="M3.5 4.5h12v8.500h-6L6 16v-3H3.500zM18 9h2.500v8.500H18.500V20.500l-3.500-3h-4"/>',
     regles: '<path d="M6 3.500h8l4 4V20.500H6zM14 3.500v4h4M9 12h6M9 16h6"/>',
     outil: '<path d="M14.500 6.500a4 4 0 0 1 5-2l-2.500 2.700 1.800 1.800 2.700-2.500a4 4 0 0 1-5.500 4.800L8 19.500a2.100 2.100 0 0 1-3-3l8.200-8a4 4 0 0 1 1.300-2z"/>',
     sortir: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>',
@@ -106,7 +108,7 @@ function cacherAncienEntete(html) {
 }
 
 function transformer(racine, page, v) {
-    let html = fs.readFileSync(path.join(racine, page === 'accueil' ? 'abcef.html' : page + '.html'), 'utf8');
+    let html = fs.readFileSync(path.join(racine, page === 'accueil' ? 'abcef.html' : page === 'forum' ? 'refonte/forum.html' : page + '.html'), 'utf8');
     const css = f => `<link rel="stylesheet" href="refonte/${f}?v=${v}">`;
     const scripts = `${onglets(page)}<script src="refonte/refonte.js?v=${v}"></script>`;
     const finCorps = /<\/body>(?![\s\S]*<\/body>)/;
@@ -115,6 +117,7 @@ function transformer(racine, page, v) {
             .replace(finCorps, () => scripts + '</body>');
     }
     html = cacherAncienEntete(html);
+    html = html.replace(/\?v=auto/g, () => '?v=' + v);
     html = html.replace('</head>', () => (html.includes('fonts.googleapis.com/css2') ? '' : POLICES) + css('cadre.css') + css('refonte.css') + '</head>');
     html = html.replace(/<body([^>]*)>/, (m, a) => `<body${a} class="rf rf-${page}" data-page="${page}"><div class="rf-haut">${cadre(page)}</div>`);
     return html.replace(finCorps, () => PIED + scripts + '</body>');
@@ -124,7 +127,7 @@ module.exports = function (racine) {
     const dossier = path.join(racine, 'refonte');
     const version = () => {
         const h = crypto.createHash('sha1');
-        ['cadre.css', 'refonte.css', 'refonte.js'].forEach(f => h.update(fs.readFileSync(path.join(dossier, f))));
+        ['cadre.css', 'refonte.css', 'refonte.js', 'forum.css', 'forum.js'].forEach(f => h.update(fs.readFileSync(path.join(dossier, f))));
         return h.digest('hex').slice(0, 10);
     };
     const enLigne = !!process.env.DATA_DIR && !process.env.REFONTE_DEV; // en local : relu a chaque affichage

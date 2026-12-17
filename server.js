@@ -940,6 +940,7 @@ app.post('/api/compte/supprimer', (req, res) => {
             `).run('compte-supprime-' + user.id + '@supprime.invalid',
                 bcrypt.hashSync(crypto.randomBytes(32).toString('hex'), 10),
                 'Compte supprimé #' + user.id, new Date().toISOString(), user.id);
+            forumDiscord.oublier(user.id);
             db.prepare('DELETE FROM sessions WHERE user_id = ?').run(user.id);
         })();
 
@@ -10357,6 +10358,8 @@ app.get('/api/annuaire/coachs', (req, res) => {
 // `persistante` = le client ne peut pas la marquer comme lue.
 // Collection TWM + calendrier de l'Avent (2026-11-26) : routes /api/avent,
 // /api/collection, /api/cosmetiques dans collection-avent.js.
+// Forum relie a Discord (2026-12-17), visible dans la refonte : /api/forum, /api/admin/forum.
+const forumDiscord = require('./forum-discord')(app, db, { estAdmin, siteUrl: SITE_URL });
 const collectionAvent = require('./collection-avent')(app, db, {
     estAdmin, meilleurClassement, drapeau, phaseAffichee, positionSemaineAffichee, niveauNormal
 });
