@@ -54,10 +54,6 @@ html:not(.co) .nc,html.co .nv{display:none!important}
 .rf-onglets{display:none}
 @media(max-width:1023px){
 .rf-nav{gap:4px 10px;padding-block:10px}.rf-nav .rf-logo{margin-right:auto;font-size:21px}.rf-logo img{width:46px}
-.rf-entrer{display:none}
-html:not(.co) .rf-menu{order:3;width:100%;margin:0;overflow-x:auto;scrollbar-width:none}
-html:not(.co) .rf-menu details{position:static;flex:none}
-html:not(.co) .rf-menu ul{left:0;right:0;width:auto;top:auto}
 html.co .rf-menu{display:none}
 html.co .rf-menu.ouvert{display:block;position:fixed;z-index:70;inset:0 0 calc(62px + env(safe-area-inset-bottom));overflow:auto;background:var(--nuit);padding:20px 16px;margin:0}
 .rf-menu.ouvert details{margin-bottom:22px}
@@ -74,7 +70,7 @@ html.co body{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
 @media(max-width:640px){.rf-pied>div{gap:8px 18px}.rf-pied p{flex:1 0 100%;margin:0}}
 @media(max-width:640px){
 .cloche-panneau{position:fixed;top:66px;left:12px;right:12px;width:auto;max-height:calc(100vh - 150px)}
-html:not(.co) .rf-logo{font-size:19px;gap:7px}html:not(.co) .rf-logo img{width:38px}
+html:not(.co) .rf-logo{font-size:19px;gap:7px}html:not(.co) .rf-logo img{width:38px}html:not(.co) .rf-entrer{display:none}
 .rf-nav .rf-creer{font-size:14px;padding:9px 13px;white-space:nowrap}
 }
 .cloche-panneau>a,.cloche-panneau>button,.cloche-panneau .cloche-reglages{color:#142233!important}
@@ -82,13 +78,13 @@ html:not(.co) .rf-logo{font-size:19px;gap:7px}html:not(.co) .rf-logo img{width:3
 /* ordinateur : menu fixe a gauche, comme la version ordinateur de l'appli */
 .rf-lat,.rf-sem{display:none}
 @media(min-width:1024px){
-body{padding-left:250px!important}
-.rf-nav :is(.rf-logo,.rf-menu,.rf-compte,.rf-entrer,.rf-creer){display:none!important}
+html.co body{padding-left:250px!important}
+html.co .rf-nav :is(.rf-logo,.rf-menu,.rf-compte,.rf-entrer,.rf-creer){display:none!important}
 .rf-nav{min-height:68px;padding-block:12px}
-.rf-sem{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:0 auto 0 0;font:500 15px/1.4 'IBM Plex Sans',sans-serif;color:var(--doux)}
+html.co .rf-sem{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:0 auto 0 0;font:500 15px/1.4 'IBM Plex Sans',sans-serif;color:var(--doux)}
 .rf-sem b{background:var(--bloc);color:var(--txt);font-weight:600;padding:7px 15px;border-radius:20px}
-.rf .week-badge{display:none}
-.rf-lat{display:flex;flex-direction:column;position:fixed;z-index:60;inset:0 auto 0 0;width:250px;background:#0a1628;border-right:1px solid var(--trait);padding:18px 12px 8px;font:600 15px/1.35 'IBM Plex Sans',sans-serif;color:var(--txt)}
+html.co .rf .week-badge{display:none}
+html.co .rf-lat{display:flex;flex-direction:column;position:fixed;z-index:60;inset:0 auto 0 0;width:250px;background:#0a1628;border-right:1px solid var(--trait);padding:18px 12px 8px;font:600 15px/1.35 'IBM Plex Sans',sans-serif;color:var(--txt)}
 .rf-lat *{box-sizing:border-box}.rf-lat a{color:inherit;text-decoration:none}
 .rf-lat-logo{padding:0 8px;margin-bottom:12px}.rf-lat-logo img{height:48px;width:auto;display:block}
 .rf-lat-coach{display:flex;align-items:center;gap:11px;padding:10px;border-radius:14px;background:var(--bloc);margin-bottom:10px}
@@ -96,8 +92,6 @@ body{padding-left:250px!important}
 .rf-lat-coach b{width:40px;height:40px;flex:none;border-radius:50%;background:var(--lime);color:#0a1628;display:grid;place-items:center;font:900 19px/1 var(--t)}
 .rf-lat-coach span{min-width:0}.rf-lat-coach strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rf-lat-coach small{font-size:13px;font-weight:400;color:var(--doux)}
-.rf-lat-entrer{display:grid;gap:4px;text-align:center;margin-bottom:10px}.rf-lat-entrer a{padding:10px;border-radius:24px}
-.rf-lat-entrer .rf-creer{background:var(--lime);color:#0a1628}.rf-lat-entrer a:last-child:hover{color:var(--lime)}
 .rf-lat-liens{flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#ffffff2e transparent;padding-bottom:10px}
 .rf-lat-liens p{margin:12px 0 3px;padding:0 10px;font:700 18px/1.2 var(--t);color:var(--lime)}
 .rf-lat ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
@@ -107,3 +101,7 @@ body{padding-left:250px!important}
 .rf-lat svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
 .rf-lat .rf-lat-sortir{color:var(--rouge);border-top:1px solid var(--trait);border-radius:0;padding-top:13px;margin-top:4px}
 }
+
+/* avant connexion : pas de menu, seulement le logo et les deux boutons */
+html:not(.co) .rf-menu{display:none}html:not(.co) .rf-nav{justify-content:flex-start}html:not(.co) .rf-entrer{margin-left:auto}
+@media(max-width:640px){html:not(.co) .rf-creer{margin-left:auto}}
