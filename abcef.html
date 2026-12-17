@@ -7,6 +7,7 @@
 <!-- Apercu de la future page d'accueil, adresse cachee /abcef (2026-12-17). Page autonome :
      son style est ici, pas dans style.css. Donnees : API publiques du site. -->
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="collection.css?v=20261201b">
 <!--rf:css-->
 <style>
 :root{color-scheme:dark;--nuit:#081220;--bloc:#122238;--lime:#d4f000;--txt:#f5f7fa;--doux:#b4c1d0;--trait:#ffffff24;--t:'Big Shoulders Display',Impact,sans-serif}
@@ -26,7 +27,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-grad
 .lead{position:relative;min-height:470px;border-radius:20px;overflow:hidden;display:flex;align-items:end;background:#0b1420}.lead>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;transition:transform .5s}.lead:hover>img{transform:scale(1.025)}.lead:hover{color:inherit}
 .lead div{position:relative;padding:130px 28px 26px;background:linear-gradient(#060d1800,#060d18f5 58%);width:100%}.lead h1{font:900 clamp(32px,4.3vw,50px)/1.02 var(--t);margin:6px 0 8px;text-wrap:balance}.lead p{max-width:64ch}
 .puce{display:inline-block;font-weight:600;font-size:14px;padding:3px 11px;border-radius:14px;background:var(--c,#2f7a3a);color:#fff}
-.carte{background:var(--bloc);border-radius:20px;padding:22px}
+.pave{background:var(--bloc);border-radius:20px;padding:22px}
 .log{background:#f5f7fa;color:#142233;display:flex;flex-direction:column;gap:14px}.log a:hover{color:#1c5fb8}.log .btn.p:hover{color:#0a1628}
 .log form{display:grid;gap:10px}.log label{font-weight:600;font-size:14px;display:grid;gap:4px}.log input{font:16px "IBM Plex Sans",sans-serif;border:2px solid #b6c2d0;border-radius:10px;background:#fff;color:#142233;padding:9px 13px;width:100%}.log input:focus{outline:3px solid #1c5fb8;border-color:#fff}.err{color:#b3221f;font-size:14.5px;font-weight:600}.err:empty{display:none}.liens{display:flex;justify-content:space-between;gap:10px;font-size:14px;text-decoration:underline}
 .sep{border-top:1px solid #c8d2de;padding-top:16px;margin-top:auto;display:grid;gap:10px}.sep .btn:not(.p){background:#142233;color:#fff}.sep .btn:not(.p):hover{color:var(--lime)}
@@ -38,7 +39,7 @@ main{padding-block:34px 56px}section+section{margin-top:44px}
 .wim{background:var(--w,#1c5fb8);border-radius:20px;padding:24px}.wim .tete p{font-size:15px}
 .aff{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.aff li{background:#081220d9;border-radius:12px;padding:12px 14px;display:grid;gap:8px;font-weight:600;font-size:15px;line-height:1.3}.aff div{display:flex;gap:9px;align-items:start}.aff small{display:block;font-weight:400;font-size:13.5px;color:#c3cfdd}.aff div+div{border-top:1px solid #ffffff2b;padding-top:8px}
 .fl{width:22px;height:16px;object-fit:cover;border-radius:2px;flex:none;margin-top:3px}
-.tours{display:grid;grid-template-columns:1fr 1fr;gap:20px}.tours .carte img{height:34px;background:#fff;border-radius:8px;padding:5px 12px}.tours h3{margin:18px 0 4px;font-size:20px;color:var(--doux)}
+.tours{display:grid;grid-template-columns:1fr 1fr;gap:20px}.tours .pave img{height:34px;background:#fff;border-radius:8px;padding:5px 12px}.tours h3{margin:18px 0 4px;font-size:20px;color:var(--doux)}
 .tours li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--trait)}.tours li span:nth-child(2){flex:1;line-height:1.3}.tours li small{display:block;color:var(--doux);font-size:14px}.sur{width:12px;height:30px;border-radius:4px;flex:none;background:var(--c)}.tours li b{font:700 20px/1 var(--t);white-space:nowrap}
 aside{display:grid;gap:22px}
 .cl li{display:grid;grid-template-columns:26px 22px 1fr auto;gap:10px;align-items:start;padding:7px 0;border-top:1px solid var(--trait);line-height:1.35}.cl li:first-child{border:0}.cl li>b{font:900 20px/1.15 var(--t);color:var(--lime)}.cl small{display:block;color:var(--doux);font-size:13.5px}.cl li>span:last-child{font-weight:600}.cl .moi{background:var(--lime);color:#0a1628;margin:8px -12px 0;padding:9px 12px;border-radius:10px;border:0}.cl .moi b,.cl .moi small{color:#0a1628}
@@ -47,7 +48,7 @@ aside{display:grid;gap:22px}
 video{display:block;width:100%;aspect-ratio:16/9;border-radius:20px;background:#000}
 footer{background:#060d18;padding-block:26px;font-size:15px;color:var(--doux)}footer .in{display:flex;flex-wrap:wrap;gap:8px 24px}footer p{margin-right:auto}
 [hidden]{display:none!important}
-@media(max-width:1080px){.deux{grid-template-columns:minmax(0,1fr) 300px}.actus,.aff{grid-template-columns:1fr 1fr}.tours{grid-template-columns:1fr}}
+@media(max-width:1330px){.deux{grid-template-columns:minmax(0,1fr) 300px}.actus,.aff{grid-template-columns:1fr 1fr}.tours{grid-template-columns:1fr}}
 @media(max-width:820px){.deux{grid-template-columns:minmax(0,1fr)}.lead{min-height:430px}}
 @media(max-width:560px){.actus{grid-template-columns:1fr}.actus a{display:grid;grid-template-columns:120px 1fr;gap:0 14px;align-items:start}.actus img{grid-row:span 3;aspect-ratio:1}.rien{aspect-ratio:4/3;border-radius:14px;background:#1c5fb8;display:grid;place-items:center}.rien img{width:90px!important;aspect-ratio:auto!important}.actus h3{margin-top:4px;font-size:20px}.actus p{display:none}.aff{grid-template-columns:1fr}.anc a{flex-direction:column;gap:0}.anc b{flex:none}.lead div{padding-inline:18px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -59,18 +60,18 @@ footer{background:#060d18;padding-block:26px;font-size:15px;color:var(--doux)}fo
 <p class="intro c" id="salut" hidden></p>
 <div class="deux une">
 <a class="lead" id="lead" href="presse.html"></a>
-<div class="carte log v"><h2>Connexion</h2><form id="login"><label>Adresse e-mail<input type="email" id="email" autocomplete="email" required></label><label>Mot de passe<input type="password" id="password" autocomplete="current-password" required></label><p class="err" id="err" role="alert"></p><button class="btn p">Se connecter</button></form><p class="liens"><a href="mot-de-passe-oublie.html">Mot de passe oublié ?</a></p><div class="sep"><h3>Nouveau ici ?</h3><p>Crée ton joueur et ta joueuse, puis entraîne-les semaine après semaine.</p><a class="btn" href="inscription.html">Rejoindre le jeu</a><a href="regles.html" style="text-decoration:underline;font-size:15px">Lire les règles</a></div></div>
-<div class="carte log c" hidden><h2>Mon équipe</h2><div id="equipe"></div><div class="sep"><a class="btn p" href="planification-saison.html">Planifier la semaine</a><a class="btn" href="matchs.html">Voir mes matchs</a><a class="btn" href="pronostics.html">Faire mes pronos</a></div></div>
+<div class="pave log v"><h2>Connexion</h2><form id="login"><label>Adresse e-mail<input type="email" id="email" autocomplete="email" required></label><label>Mot de passe<input type="password" id="password" autocomplete="current-password" required></label><p class="err" id="err" role="alert"></p><button class="btn p">Se connecter</button></form><p class="liens"><a href="mot-de-passe-oublie.html">Mot de passe oublié ?</a></p><div class="sep"><h3>Nouveau ici ?</h3><p>Crée ton joueur et ta joueuse, puis entraîne-les semaine après semaine.</p><a class="btn" href="inscription.html">Rejoindre le jeu</a><a href="regles.html" style="text-decoration:underline;font-size:15px">Lire les règles</a></div></div>
+<div class="pave log c" hidden><h2>Mon équipe</h2><div id="equipe"></div><div class="sep"><a class="btn p" href="planification-saison.html">Planifier la semaine</a><a class="btn" href="matchs.html">Voir mes matchs</a><a class="btn" href="pronostics.html">Faire mes pronos</a></div></div>
 </div></div></header>
-<main class="in"><div class="deux"><div>
+<main class="in"><div id="avent-bandeau" class="col-scope c" hidden></div><div class="deux"><div>
 <section><div class="tete"><h2>Les actus du circuit</h2><a href="presse.html">Toute la presse</a></div><div class="actus" id="actus"></div><ul class="anc" id="anc"></ul></section>
 <section class="wim" id="wim" hidden><div class="tete"><div><h2 id="wt"></h2><p>Les prochaines affiches à suivre en direct.</p></div><div class="seg" id="qf" role="group" aria-label="Tableau"><button id="qa" aria-pressed="true">ATP</button><button id="qw" aria-pressed="false">WTA</button></div></div><ul class="aff" id="aff"></ul></section>
 <section><div class="tete"><h2>Les tournois</h2><a href="tournois.html">Tout le calendrier</a></div><div class="tours" id="tours"></div></section>
 <section><div class="tete"><h2>La saison 1 en vidéo</h2></div><video controls playsinline preload="none" poster="videos/twm-recap-saison1.jpg"><source src="videos/twm-recap-saison1.mp4" type="video/mp4"></video></section>
 </div><aside>
-<div class="carte cl"><div class="tete" style="margin-bottom:8px"><h2 style="font-size:28px">Top 10</h2><div class="seg" id="typ" role="group" aria-label="Type de classement"><button id="tl" aria-pressed="true">Live</button><button id="tr" aria-pressed="false">Race</button></div></div><h3>ATP</h3><ol id="cATP"></ol><h3 style="margin-top:24px">WTA</h3><ol id="cWTA"></ol><a class="tout" href="classements.html">Classements complets</a></div>
-<div class="carte cap"><h2>Coupe Davis et BJK Cup</h2><p id="coupes">Retrouve les tableaux des deux compétitions par équipes.</p><a class="btn s" href="coupe.html">Voir les tableaux</a></div>
-<div class="carte" style="background:#4f46c8"><h2>La communauté</h2><p style="margin:8px 0 14px">Résultats, débats et annonces : les coachs se retrouvent sur Discord.</p><a class="btn s" href="https://discord.gg/G4NrCJQaxC">Rejoindre le Discord</a></div>
+<div class="pave cl"><div class="tete" style="margin-bottom:8px"><h2 style="font-size:28px">Top 10</h2><div class="seg" id="typ" role="group" aria-label="Type de classement"><button id="tl" aria-pressed="true">Live</button><button id="tr" aria-pressed="false">Race</button></div></div><h3>ATP</h3><ol id="cATP"></ol><h3 style="margin-top:24px">WTA</h3><ol id="cWTA"></ol><a class="tout" href="classements.html">Classements complets</a></div>
+<div class="pave cap"><h2>Coupe Davis et BJK Cup</h2><p id="coupes">Retrouve les tableaux des deux compétitions par équipes.</p><a class="btn s" href="coupe.html">Voir les tableaux</a></div>
+<div class="pave" style="background:#4f46c8"><h2>La communauté</h2><p style="margin:8px 0 14px">Résultats, débats et annonces : les coachs se retrouvent sur Discord.</p><a class="btn s" href="https://discord.gg/G4NrCJQaxC">Rejoindre le Discord</a></div>
 </aside></div></main>
 <footer><div class="in"><p>Tennis Web Manager</p><a href="regles.html">Règles</a><a href="confidentialite.html">Confidentialité</a><a href="https://discord.gg/G4NrCJQaxC">Discord</a></div></footer>
 <script>
@@ -117,7 +118,7 @@ Promise.all([api('semaine'),api('bot/tournois?statut=en_cours'),api('bot/tournoi
  const cours=ec.tournois.concat(av.tournois.filter(t=>!apres(t))),suite=av.tournois.filter(apres).sort((a,b)=>a.saison-b.saison||a.semaine-b.semaine||a.nom.localeCompare(b.nom));
  const li=(t,m)=>`<li><span class="sur" style="--c:${C[t.surface]}"></span><span>${esc(t.nom)}<small>${SN[t.surface]}, ${esc(m)}</small></span><b>${cat(t)}</b></li>`;
  const etat=t=>{const e=etats.tournois.find(x=>x.nom===t.nom&&x.circuit===t.circuit);return e?e.etat.replace('En cours — ','').replace('Tableau tiré — ','').toLowerCase():'en cours'};
- $('tours').innerHTML=['ATP','WTA'].map(c=>{const f=l=>l.filter(t=>t.circuit===c),a=f(cours),b=f(suite).slice(0,4);return `<div class="carte"><img src="logo-${c.toLowerCase()}.svg" alt="${c}"><h3>En cours</h3><ul>${a.map(t=>li(t,etat(t))).join('')||'<li>Aucun tournoi cette semaine</li>'}</ul><h3>À venir</h3><ul>${b.map(t=>li(t,t.saison===ph.numeroSaison&&sem.saisonLancee?date(t.semaine):'semaine '+t.semaine)).join('')||'<li>Pas encore de tournoi ouvert</li>'}</ul></div>`}).join('');
+ $('tours').innerHTML=['ATP','WTA'].map(c=>{const f=l=>l.filter(t=>t.circuit===c),a=f(cours),b=f(suite).slice(0,4);return `<div class="pave"><img src="logo-${c.toLowerCase()}.svg" alt="${c}"><h3>En cours</h3><ul>${a.map(t=>li(t,etat(t))).join('')||'<li>Aucun tournoi cette semaine</li>'}</ul><h3>À venir</h3><ul>${b.map(t=>li(t,t.saison===ph.numeroSaison&&sem.saisonLancee?date(t.semaine):'semaine '+t.semaine)).join('')||'<li>Pas encore de tournoi ouvert</li>'}</ul></div>`}).join('');
  const manche=[[5,'Le 1er tour se joue'],[14,'Les quarts de finale se jouent'],[38,'Les demi-finales se jouent'],[49,'La finale se joue']].find(m=>m[0]>=pos);
  if(manche)$('coupes').textContent=`${manche[1]} en semaine ${manche[0]}. Retrouve les tableaux des deux compétitions par équipes.`;
  affiches(ec.tournois);
@@ -149,4 +150,4 @@ $('login').addEventListener('submit',async e=>{e.preventDefault();$('err').textC
  localStorage.setItem('currentUserId',d.userId);location.reload();
 }catch{$('err').textContent='Le site ne répond pas, réessaie dans un instant.'}});
 }
-</script><script src="cloche.js?v=20261204c"></script></body></html>
+</script><div id="avent-fenetre"></div><script src="cadeaux.js?v=20261126b"></script><script src="collection.js?v=20261203"></script><script src="avent.js?v=20261208"></script><script src="cloche.js?v=20261204c"></script></body></html>

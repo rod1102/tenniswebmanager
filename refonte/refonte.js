@@ -19,16 +19,28 @@
     document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (ouvert()) basculer(false); else fermer(null); });
     plus.addEventListener('click', e => { e.stopPropagation(); basculer(!ouvert()); });
     if (uid) {
-        $('#rf-fiche').href = 'coach.html?id=' + encodeURIComponent(uid);
-        fetch('/api/utilisateur/' + uid).then(r => r.ok ? r.json() : null)
-            .then(d => { if (d && d.user && d.user.role === 'admin') $('#rf-admin').hidden = false; }).catch(() => {});
+        $$('#rf-fiche,.rf-lat-coach').forEach(a => { a.href = 'coach.html?id=' + encodeURIComponent(uid); });
+        fetch('/api/utilisateur/' + uid).then(r => r.ok ? r.json() : null).then(d => {
+            if (!d || !d.user) return;
+            const p = (d.user.pseudo || '').trim();
+            if (p) { $('.rf-lat-coach strong').textContent = p; $('.rf-lat-coach b').textContent = p.slice(0, 2).toUpperCase(); }
+            if (d.user.role === 'admin') $$('.rf-admin').forEach(n => { n.hidden = false; });
+        }).catch(() => {});
+        const j = new Date();
+        if (j.getMonth() === 11 && j.getDate() <= 26) $$('.rf-avent').forEach(n => { n.hidden = false; });
     }
-    $('#rf-sortir').addEventListener('click', async e => {
+    $$('.rf-sortir').forEach(n => n.addEventListener('click', async e => {
         e.preventDefault();
         await fetch('/api/deconnexion', { method: 'POST' }).catch(() => {});
         localStorage.removeItem('currentUserId');
         location.href = './';
-    });
+    }));
+    // semaine en cours dans la bande du haut (ordinateur)
+    fetch('/api/semaine').then(r => r.json()).then(d => {
+        const f = d.phase || {}, n = f.type === 'presaison' ? 'Pré-saison' : 'Semaine ' + (f.type === 'tournoi' ? f.positionSemaine : 0);
+        const h = d.saisonLancee && d.prochainAvancementAuto ? Math.round((new Date(d.prochainAvancementAuto) - Date.now()) / 36e5) : 0;
+        $('.rf-sem').innerHTML = `<b>${n} · Saison ${f.numeroSaison}</b>` + (h > 0 ? `<span>Prochaine semaine dans ${h >= 24 ? Math.floor(h / 24) + ' j ' : ''}${h % 24} h</span>` : '');
+    }).catch(() => {});
 
     const jauge = (v, max, c) => {
         const p = Math.max(0, Math.min(1, v / (max || 100))) * 188.5;

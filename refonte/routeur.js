@@ -15,19 +15,21 @@ const PAGES = ['joueur', 'planification-saison', 'tournois', 'tournoi-detail', '
     'reinitialiser-mot-de-passe', 'confidentialite', 'scouting', 'scouting-joueur', 'scouting-simulation'];
 
 const DISCORD = 'https://discord.gg/G4NrCJQaxC';
+// Memes groupes et memes icones que la version ordinateur de l'appli (menu a gauche).
 const MENU = [
-    ['Jouer', [['Mes joueurs', 'joueur'], ['Planifier la saison', 'planification-saison'], ['Calendrier', 'tournois'],
-        ['Pronostics', 'pronostics'], ['Capitanat', 'capitanat'], ['Collection', 'collection']]],
-    ['Résultats', [['Matchs', 'matchs'], ['Statistiques', 'statistiques'], ['Presse', 'presse']]],
-    ['Classements', [['ATP, WTA, coachs, nations', 'classements'], ['Coupe Davis', 'coupe-tableau.html?circuit=ATP'],
-        ['Billie Jean King Cup', 'coupe-tableau.html?circuit=WTA']]],
-    ['Joueurs', [['Annuaire', 'annuaire']]],
-    ['Aide', [['Règles du jeu', 'regles'], ['Discord', DISCORD]]]
+    ['Jouer', [['Accueil', './', 'accueil'], ['Mes joueurs', 'joueur', 'joueurs'], ['Planifier la saison', 'planification-saison', 'plan'],
+        ['Calendrier', 'tournois', 'tournois'], ['Matchs', 'matchs', 'matchs']]],
+    ['Compétition', [['Classements', 'classements', 'podium'], ['Capitanat', 'capitanat', 'drapeau'],
+        ['Coupe Davis et BJK Cup', 'coupe-tableau', 'coupe'], ['Statistiques', 'statistiques', 'stats'],
+        ['Ma collection', 'collection', 'cartes'], ["Calendrier de l'Avent", './?avent=1', 'cadeau', 'rf-avent']]],
+    ['Communauté', [['Pronostics', 'pronostics', 'medaille'], ['Presse', 'presse', 'journal'], ['Annuaire', 'annuaire', 'livre'],
+        ['Discord', DISCORD, 'bulle']]],
+    ['Compte', [['Règles du jeu', 'regles', 'regles'], ['Administration', 'admin', 'outil', 'rf-admin']]]
 ];
 // Rubrique du menu a allumer pour les pages qui n'y figurent pas elles-memes.
 const PARENT = {
     'tournoi-detail': 'tournois', 'presse-detail': 'presse', adversaire: 'annuaire', coach: 'annuaire',
-    pays: 'classements', coupe: 'capitanat', 'coupe-tableau': 'classements'
+    pays: 'classements', coupe: 'capitanat'
 };
 
 const IC = {
@@ -35,21 +37,40 @@ const IC = {
     joueur: '<circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/>',
     matchs: '<circle cx="12" cy="12" r="8.5"/><path d="M5.6 6.4c3.4 3 3.4 8.2 0 11.2M18.4 6.4c-3.4 3-3.4 8.2 0 11.2"/>',
     tournois: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+    joueurs: '<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 19c.8-3.6 3.2-5.2 6.5-5.2s5.700 1.600 6.500 5.200M15.500 5.300a3.500 3.500 0 0 1 0 6.400M18 14.300c2 .7 3.200 2.300 3.600 4.700"/>',
+    plan: '<path d="M9 6h11M9 12h11M9 18h11M4 6l.8.8L6.300 5M4 12l.8.8 1.500-1.800M4 18l.8.8 1.500-1.800"/>',
+    podium: '<path d="M9 20V5h6v15M9 10H3.500v10h17v-7H15"/>',
+    drapeau: '<path d="M5 21V4c4-2 7 2 14 0v10c-7 2-10-2-14 0"/>',
+    coupe: '<path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.500c0 3 1.300 4.700 3.800 5M17 6h3.500c0 3-1.300 4.700-3.800 5M12 15v4M8 20h8"/>',
+    stats: '<path d="M5 20v-7M10 20V5M15 20v-10M20 20V8"/>',
+    cartes: '<rect x="3.500" y="7" width="11" height="14" rx="2"/><path d="M8 4h10.500a2 2 0 0 1 2 2v11"/>',
+    cadeau: '<path d="M4 9h16v4H4zM5.500 13v7h13v-7M12 9v11M12 9C9 9 7 7.500 8 5.500S12 6 12 9c0-3 3-5.500 4-3.500S15 9 12 9"/>',
+    medaille: '<circle cx="12" cy="9" r="5"/><path d="M9 13.500 7.500 21l4.500-2.500 4.500 2.500L15 13.500"/>',
+    journal: '<path d="M4 5h13v13a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2zM17 9h3v9a2 2 0 0 1-1 2M7.500 9h6M7.500 12.500h6M7.500 16h4"/>',
+    livre: '<path d="M12 6.500C10 5 7 4.500 3.500 5v13c3.500-.5 6.500 0 8.500 1.500 2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500v13"/>',
+    bulle: '<path d="M4 5h16v11h-8l-4.500 4v-4H4zM9 10.500h.01M15 10.500h.01"/>',
+    regles: '<path d="M6 3.500h8l4 4V20.500H6zM14 3.500v4h4M9 12h6M9 16h6"/>',
+    outil: '<path d="M14.500 6.500a4 4 0 0 1 5-2l-2.500 2.700 1.800 1.800 2.700-2.500a4 4 0 0 1-5.500 4.800L8 19.500a2.100 2.100 0 0 1-3-3l8.200-8a4 4 0 0 1 1.300-2z"/>',
+    sortir: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>',
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>'
 };
 const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
-const lien = u => /^https?:/.test(u) || u.includes('.html') ? u : u + '.html';
+const lien = u => /^https?:/.test(u) || u.includes('.html') || u.startsWith('./') ? u : u + '.html';
 
 function cadre(page) {
     const actif = PARENT[page] || page;
+    const item = ([a, u, i, c], avecIcone) => `<li${c ? ` class="${c}" hidden` : ''}><a href="${lien(u)}"${u === page || (page === 'accueil' && u === './') ? ' aria-current="page"' : avecIcone && u === actif ? ' class="ici"' : ''}>${avecIcone ? ic(i) : ''}${a}</a></li>`;
     const menus = MENU.map(([t, l]) =>
-        `<details name="m"${l.some(x => x[1] === actif) ? ' class="ici"' : ''}><summary>${t}</summary><ul>` +
-        l.map(([a, u]) => `<li><a href="${lien(u)}"${u === page ? ' aria-current="page"' : ''}>${a}</a></li>`).join('') +
-        '</ul></details>').join('');
+        `<details name="m"${l.some(x => x[1] === actif) ? ' class="ici"' : ''}><summary>${t}</summary><ul>${l.map(x => item(x)).join('')}</ul></details>`).join('');
+    const lateral = `<div class="rf-lat"><a class="rf-lat-logo" href="./"><img src="logo-twm.png" alt="Tennis Web Manager, accueil"></a>
+<a class="rf-lat-coach nc" href="annuaire.html"><b></b><span><strong>Mon compte</strong><small>Ma fiche coach</small></span></a>
+<div class="rf-lat-entrer nv"><a class="rf-creer" href="inscription.html">Créer mon compte</a><a href="connexion.html">Connexion</a></div>
+<div class="rf-lat-liens" role="navigation" aria-label="Menu principal">${MENU.map(([t, l], i) => (i ? `<p>${t}</p>` : '') + `<ul>${l.map(x => item(x, true)).join('')}</ul>`).join('')}</div>
+<a class="rf-lat-sortir rf-sortir nc" href="#">${ic('sortir')}Déconnexion</a></div>`;
     return `<script>document.documentElement.classList.toggle('co',!!localStorage.getItem('currentUserId'))</script>
-<div class="dashboard-header rf-nav" role="navigation" aria-label="Menu principal"><a class="auth-logo rf-logo" href="./"><img src="logo-w.png" alt=""><span>Tennis Web Manager</span></a>
-<div class="rf-menu">${menus}</div><div class="rf-cloche nc"></div>
-<details name="m" class="rf-compte nc"><summary aria-label="Mon compte">${ic('joueur')}</summary><ul><li><a id="rf-fiche" href="annuaire.html">Ma fiche coach</a></li><li id="rf-admin" hidden><a href="admin.html">Administration</a></li><li><a href="#" id="rf-sortir">Déconnexion</a></li></ul></details>
+${lateral}<div class="dashboard-header rf-nav" role="navigation" aria-label="Menu"><a class="auth-logo rf-logo" href="./"><img src="logo-w.png" alt=""><span>Tennis Web Manager</span></a>
+<div class="rf-menu">${menus}</div><p class="rf-sem"></p><div class="rf-cloche nc"></div>
+<details name="m" class="rf-compte nc"><summary aria-label="Mon compte">${ic('joueur')}</summary><ul><li><a id="rf-fiche" href="annuaire.html">Ma fiche coach</a></li><li class="rf-admin" hidden><a href="admin.html">Administration</a></li><li><a href="#" class="rf-sortir">Déconnexion</a></li></ul></details>
 <a class="rf-entrer nv" href="connexion.html">Connexion</a><a class="rf-creer nv" href="inscription.html">Créer mon compte</a></div>`;
 }
 

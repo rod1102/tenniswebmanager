@@ -233,9 +233,9 @@ body.rf{display:flex;flex-direction:column;min-height:100vh}.rf>:is(.rf-haut,.da
 .rf-confidentialite main{max-width:76ch;padding:20px 16px 0}.rf-confidentialite main h1{font:900 46px/1 var(--t)}
 .rf-confidentialite main h2{font:700 28px/1.1 var(--t);text-transform:none;letter-spacing:0;color:var(--txt)}.rf-confidentialite main .retour{display:none}
 
-@media(max-width:1080px){.rf-deux{grid-template-columns:minmax(0,1fr)}.rf-jauges{grid-template-columns:1fr 1fr}.rf .article-list{grid-template-columns:1fr 1fr}}
+@media(max-width:1240px){.rf-deux{grid-template-columns:minmax(0,1fr)}.rf-jauges{grid-template-columns:1fr 1fr}.rf .article-list{grid-template-columns:1fr 1fr}}
+@media(max-width:1023px){.rf .remonter-haut{bottom:calc(78px + env(safe-area-inset-bottom))}}
 @media(max-width:900px){
-.rf .remonter-haut{bottom:calc(78px + env(safe-area-inset-bottom))}
 .rf-regles .tabs-nav{float:none;position:static;width:auto;flex-direction:row;overflow-x:auto;margin:0 0 20px;border-radius:26px}.rf-regles .tab-btn{white-space:nowrap}
 .rf .rf-hero{grid-template-columns:auto minmax(0,1fr)}.rf-hero .rf-rangs{grid-column:1/-1}.rf-rangs div{flex:1}
 }
