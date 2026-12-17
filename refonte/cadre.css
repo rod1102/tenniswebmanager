@@ -1,6 +1,10 @@
 /* Cadre commun de la proposition (/abcef/) : couleurs, menu, cloche, barre d'onglets du telephone, pied. */
-:root{color-scheme:dark;--nuit:#081220;--bloc:#122238;--bloc2:#1b2f4a;--lime:#d4f000;--txt:#f5f7fa;--doux:#b4c1d0;--trait:#ffffff24;--rouge:#ff8d84;--vert:#7fdc9c;--dur:#1c5fb8;--terre:#a8441c;--herbe:#2f7a3a;--indoor:#5b41ad;--t:'Big Shoulders Display',Impact,sans-serif}
+:root{color-scheme:dark;--nuit:#081220;--bloc:#122238;--bloc2:#1b2f4a;--lime:#d4f000;--txt:#f5f7fa;--doux:#b4c1d0;--trait:#ffffff24;--rouge:#ff8d84;--vert:#7fdc9c;--dur:#1c5fb8;--terre:#a8441c;--herbe:#2f7a3a;--indoor:#5b41ad;--t:'Drapeaux TWM','Big Shoulders Display',Impact,sans-serif}
+@font-face{font-family:'Drapeaux TWM';src:url(drapeaux.woff2) format('woff2');unicode-range:U+1F1E6-1F1FF,U+1F3F4,U+E0062-E007F;font-weight:100 900;font-display:swap}
 [hidden]{display:none!important}
+/* Drapeaux emoji (Windows ne sait pas les dessiner) : police Twemoji Country Flags
+   (paquet country-flag-emoji-polyfill, MIT ; dessins Twemoji, CC-BY 4.0), ajoutee sous les
+   noms des polices du site, pour les seuls caracteres de drapeaux. */
 html:not(.co) .nc,html.co .nv{display:none!important}
 .rf-nav{display:flex;align-items:center;gap:4px 14px;padding-block:14px;margin:0;flex-wrap:wrap;position:relative;z-index:40}
 .rf-nav a{color:inherit;text-decoration:none}
@@ -9,12 +13,12 @@ html:not(.co) .nc,html.co .nv{display:none!important}
 .cloche-ligne{display:contents}
 .rf-menu{display:flex;margin-left:auto}
 .rf-nav details{position:relative}
-.rf-nav summary{list-style:none;cursor:pointer;padding:10px 12px;font:600 16px/24px 'IBM Plex Sans',sans-serif;min-height:44px;border-radius:8px;color:var(--txt)}
+.rf-nav summary{list-style:none;cursor:pointer;padding:10px 12px;font:600 16px/24px 'Drapeaux TWM','IBM Plex Sans',sans-serif;min-height:44px;border-radius:8px;color:var(--txt)}
 .rf-nav summary::-webkit-details-marker{display:none}
 .rf-nav summary:hover,.rf-nav [open]>summary{background:#ffffff1f}
 .rf-menu .ici>summary{color:var(--lime)}
 .rf-nav details ul{position:absolute;z-index:50;top:48px;left:0;width:240px;background:#f5f7fa;color:#142233;border-radius:12px;padding:8px;margin:0;list-style:none;box-shadow:0 18px 40px #0008}
-.rf-nav li a{display:block;padding:10px 12px;border-radius:8px;font:500 16px/1.4 'IBM Plex Sans',sans-serif}
+.rf-nav li a{display:block;padding:10px 12px;border-radius:8px;font:500 16px/1.4 'Drapeaux TWM','IBM Plex Sans',sans-serif}
 .rf-nav li a:hover{background:#dfe6ee;color:inherit}
 .rf-nav li [aria-current]{font-weight:700;background:#e6edc2}
 .rf-nav .rf-compte ul{left:auto;right:0}
@@ -32,7 +36,7 @@ html:not(.co) .nc,html.co .nv{display:none!important}
 .cloche-bouton{position:relative;width:44px;height:44px;border-radius:50%;border:0;background:#ffffff1f;color:var(--txt);cursor:pointer;display:grid;place-items:center;padding:0}
 .cloche-bouton:hover,.cloche-bouton[aria-expanded=true]{background:#ffffff38;color:var(--txt)}
 .cloche-bouton svg{width:21px;height:21px;fill:currentColor}
-.cloche-compteur{position:absolute;top:-3px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#d6322f;color:#fff;font:700 12px/20px 'IBM Plex Sans',sans-serif;text-align:center;border:0}
+.cloche-compteur{position:absolute;top:-3px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#d6322f;color:#fff;font:700 12px/20px 'Drapeaux TWM','IBM Plex Sans',sans-serif;text-align:center;border:0}
 .cloche-panneau{display:none;position:absolute;z-index:60;top:54px;right:0;left:auto;width:min(380px,calc(100vw - 32px));max-height:70vh;overflow:auto;background:#f5f7fa;color:#142233;border:0;border-radius:14px;padding:10px;box-shadow:0 18px 40px #0008;font-size:15px}
 .cloche-panneau.open{display:block}
 .cloche-titre{font:900 22px/1.2 var(--t);color:#142233;padding:6px 10px 8px;letter-spacing:0;text-transform:none}
@@ -46,7 +50,7 @@ html:not(.co) .nc,html.co .nv{display:none!important}
 .cloche-panneau .cloche-detail{display:block;font-weight:700;color:#b3221f}
 .cloche-panneau .cloche-fleche{color:#4a5a6e}
 
-.rf-pied{background:#060d18;padding:26px 0;font:15px/1.5 'IBM Plex Sans',sans-serif;color:var(--doux);margin-top:56px}
+.rf-pied{background:#060d18;padding:26px 0;font:15px/1.5 'Drapeaux TWM','IBM Plex Sans',sans-serif;color:var(--doux);margin-top:56px}
 .rf-pied>div{max-width:1240px;margin:auto;padding-inline:max(16px,3vw);display:flex;flex-wrap:wrap;gap:8px 24px}
 .rf-pied p{margin:0 auto 0 0}.rf-pied a{color:inherit;text-decoration:none}.rf-pied a:hover{color:var(--lime)}
 
@@ -63,7 +67,7 @@ html.co .rf-menu.ouvert{display:block;position:fixed;z-index:70;inset:0 0 calc(6
 .rf-nav .rf-menu.ouvert li a{padding:14px 0;border-radius:0;background:none}
 .rf-nav .rf-menu.ouvert li [aria-current]{color:var(--lime)}
 .rf-onglets{display:flex;position:fixed;z-index:80;inset:auto 0 0;background:#0a1628;border-top:1px solid var(--trait);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
-.rf-onglets>*{flex:1;display:grid;justify-items:center;gap:2px;padding:6px 2px;min-height:54px;color:var(--doux);text-decoration:none;background:none;border:0;font:600 13px/1.2 'IBM Plex Sans',sans-serif;border-radius:10px;cursor:pointer}
+.rf-onglets>*{flex:1;display:grid;justify-items:center;gap:2px;padding:6px 2px;min-height:54px;color:var(--doux);text-decoration:none;background:none;border:0;font:600 13px/1.2 'Drapeaux TWM','IBM Plex Sans',sans-serif;border-radius:10px;cursor:pointer}
 .rf-onglets [aria-current],.rf-onglets [aria-expanded=true]{color:var(--lime)}
 html.co body{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
 }
@@ -81,10 +85,10 @@ html:not(.co) .rf-logo{font-size:19px;gap:7px}html:not(.co) .rf-logo img{width:3
 html.co body{padding-left:250px!important}
 html.co .rf-nav :is(.rf-logo,.rf-menu,.rf-compte,.rf-entrer,.rf-creer){display:none!important}
 .rf-nav{min-height:68px;padding-block:12px}
-html.co .rf-sem{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:0 auto 0 0;font:500 15px/1.4 'IBM Plex Sans',sans-serif;color:var(--doux)}
+html.co .rf-sem{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:0 auto 0 0;font:500 15px/1.4 'Drapeaux TWM','IBM Plex Sans',sans-serif;color:var(--doux)}
 .rf-sem b{background:var(--bloc);color:var(--txt);font-weight:600;padding:7px 15px;border-radius:20px}
 html.co .rf .week-badge{display:none}
-html.co .rf-lat{display:flex;flex-direction:column;position:fixed;z-index:60;inset:0 auto 0 0;width:250px;background:#0a1628;border-right:1px solid var(--trait);padding:18px 12px 8px;font:600 15px/1.35 'IBM Plex Sans',sans-serif;color:var(--txt)}
+html.co .rf-lat{display:flex;flex-direction:column;position:fixed;z-index:60;inset:0 auto 0 0;width:250px;background:#0a1628;border-right:1px solid var(--trait);padding:18px 12px 8px;font:600 15px/1.35 'Drapeaux TWM','IBM Plex Sans',sans-serif;color:var(--txt)}
 .rf-lat *{box-sizing:border-box}.rf-lat a{color:inherit;text-decoration:none}
 .rf-lat-logo{padding:0 8px;margin-bottom:12px}.rf-lat-logo img{height:48px;width:auto;display:block}
 .rf-lat-coach{display:flex;align-items:center;gap:11px;padding:10px;border-radius:14px;background:var(--bloc);margin-bottom:10px}

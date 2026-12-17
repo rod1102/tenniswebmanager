@@ -246,7 +246,7 @@ function estFichierPublic(chemin) {
     const js = /^\/([\w-]+)\.js$/.exec(p);
     if (js) return JS_PUBLICS.includes(js[1]);
     if (/^\/[\w-]+\.(html|css|png|jpe?g|svg|ico|webp|txt|xml)$/.test(p)) return true;
-    return /^\/refonte\/(cadre|refonte|forum)\.(css|js)$/.test(p) || /^\/videos\/[\w-]+\.(mp4|webm|jpe?g|png)$/.test(p);
+    return /^\/refonte\/(cadre|refonte|forum)\.(css|js)$/.test(p) || p === '/refonte/drapeaux.woff2' || /^\/videos\/[\w-]+\.(mp4|webm|jpe?g|png)$/.test(p);
 }
 const statiqueSite = express.static(__dirname);
 app.use(function (req, res, next) {

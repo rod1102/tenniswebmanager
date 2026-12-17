@@ -65,13 +65,40 @@
         }
         racine.innerHTML = '<div class="fo"><div class="fo-salons" role="navigation" aria-label="Salons"></div><section class="fo-zone" aria-live="off"></section></div>';
         dessinerSalons();
+        ajuster();
+        setTimeout(ajuster, 400);
+        if (document.fonts) document.fonts.ready.then(ajuster);
         return true;
     }
+    // Categories comme sur Discord : une categorie repliee ne montre que les salons
+    // qui ont de nouveaux messages (et celui ou l'on est).
+    const CLE_REPLIS = 'twm.forum.replies.' + uid;
+    let replies = new Set();
+    try { replies = new Set(JSON.parse(localStorage.getItem(CLE_REPLIS) || '[]')); } catch (e) { /* rien de garde */ }
+    const CHEVRON = svg('M6 9l6 6 6-6');
     function dessinerSalons() {
         const ici = vue.type === 'sujet' && donnees ? donnees.salon : vue.id;
-        $('.fo-salons').innerHTML = etat.salons.map(s => `<button type="button" data-aller="salon/${s.id}"${s.id === ici ? ' aria-current="true"' : ''}>${ICONE[s.genre]}<span>${esc(s.nom)}</span>${s.nouveau ? '<i class="fo-neuf" role="img" aria-label="Nouveaux messages"></i>' : ''}</button>`).join('') +
-            (etat.admin ? `<button type="button" class="fo-regler" data-aller="reglages/"${vue.type === 'reglages' ? ' aria-current="true"' : ''}>${ICONE.reglages}<span>Réglages du forum</span></button>` : '');
+        const bouton = s => `<button type="button" data-aller="salon/${s.id}"${s.id === ici ? ' aria-current="true"' : ''}>${ICONE[s.genre]}<span>${esc(s.nom)}</span>${s.nouveau ? '<i class="fo-neuf" role="img" aria-label="Nouveaux messages"></i>' : ''}</button>`;
+        let html = '', cat = null;
+        etat.salons.forEach(s => {
+            if (s.categorie !== cat) {
+                cat = s.categorie;
+                if (cat) html += `<button type="button" class="fo-cat" data-cat="${esc(cat)}" aria-expanded="${!replies.has(cat)}">${CHEVRON}<span>${esc(cat)}</span></button>`;
+            }
+            if (!cat || !replies.has(cat) || s.nouveau || s.id === ici) html += bouton(s);
+        });
+        html += etat.admin ? `<button type="button" class="fo-regler" data-aller="reglages/"${vue.type === 'reglages' ? ' aria-current="true"' : ''}>${ICONE.reglages}<span>Réglages du forum</span></button>` : '';
+        const liste = $('.fo-salons');
+        if (liste.dataset.v !== html) { const haut = liste.scrollTop; liste.dataset.v = html; liste.innerHTML = html; liste.scrollTop = haut; }
     }
+    // Le forum prend toute la hauteur de l'ecran, sous le titre de la page.
+    function ajuster() {
+        const fo = $('.fo');
+        if (!fo) return;
+        const barre = document.querySelector('.rf-onglets'), bas = barre && getComputedStyle(barre).display !== 'none' ? barre.offsetHeight : 0;
+        fo.style.setProperty('--fo-h', Math.max(380, innerHeight - (fo.getBoundingClientRect().top + scrollY) - bas - 16) + 'px');
+    }
+    addEventListener('resize', ajuster);
     const salon = id => etat.salons.find(s => s.id === id);
 
     async function ouvrir() {
@@ -235,6 +262,11 @@
             if (b.dataset.aller) return aller(b.dataset.aller);
             history.pushState(null, '', location.pathname); // telephone : retour a la liste des salons
             ouvrir();
+        } else if (b.dataset.cat !== undefined) {
+            const c = b.dataset.cat;
+            if (replies.has(c)) replies.delete(c); else replies.add(c);
+            try { localStorage.setItem(CLE_REPLIS, JSON.stringify([...replies])); } catch (err) { /* sans memoire, ca marche quand meme */ }
+            dessinerSalons();
         } else if (b.classList.contains('spoil')) b.classList.add('vu');
         else if (b.id === 'fo-creer') { const f = $('.fo-nouveau'); f.hidden = !f.hidden; if (!f.hidden) $('#fo-titre').focus(); }
         else if (b.id === 'fo-annuler') repondre(null);

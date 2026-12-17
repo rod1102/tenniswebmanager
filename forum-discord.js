@@ -55,6 +55,9 @@ module.exports = function (app, db, outils) {
         CREATE TABLE IF NOT EXISTS forum_bloques (user_id INTEGER PRIMARY KEY, date TEXT DEFAULT CURRENT_TIMESTAMP);
     `);
 
+    // categorie Discord du salon (pour ranger les salons comme sur Discord), ajoutee le 2026-12-17
+    ['categorie TEXT', 'categorie_pos INTEGER'].forEach(c => { try { db.exec('ALTER TABLE forum_salons ADD COLUMN ' + c); } catch (e) { /* deja la */ } });
+
     // ---------- appels a Discord ----------
     class ErreurDiscord extends Error {
         constructor(statut, corps) { super('Discord ' + statut + ' ' + ((corps && corps.message) || '')); this.statut = statut; this.code = corps && corps.code; }
@@ -183,8 +186,23 @@ module.exports = function (app, db, outils) {
         }
     }
 
-    const salonsActifs = () => db.prepare('SELECT * FROM forum_salons WHERE actif = 1 ORDER BY position, nom').all();
+    const salonsActifs = () => db.prepare('SELECT * FROM forum_salons WHERE actif = 1 ORDER BY COALESCE(categorie_pos, -1), position, nom').all();
+    // Noms, categories et ordre des salons, repris de Discord (les salons sans categorie d'abord, comme sur Discord).
+    function trier(liste) {
+        const groupes = Object.fromEntries(liste.filter(c => c.type === 4).map(c => [c.id, c]));
+        const rang = c => (groupes[c.parent_id] ? groupes[c.parent_id].position : -1);
+        return { groupes, salons: liste.filter(c => [0, 5, 15].includes(c.type)).sort((a, b) => rang(a) - rang(b) || a.position - b.position || (BigInt(a.id) < BigInt(b.id) ? -1 : 1)) };
+    }
+    async function ordonner(serveurId) {
+        const { groupes, salons } = trier(await discord('GET', `/guilds/${serveurId}/channels`));
+        const maj = db.prepare('UPDATE forum_salons SET nom = ?, genre = ?, categorie = ?, categorie_pos = ?, position = ? WHERE id = ?');
+        db.transaction(() => salons.forEach((c, i) => {
+            const g = groupes[c.parent_id];
+            maj.run(c.name, c.type === 15 ? 'forum' : 'texte', g ? g.name : null, g ? g.position : -1, i, c.id);
+        }))();
+    }
     async function toutRafraichir() {
+        for (const g of new Set(salonsActifs().map(s => s.serveur_id))) await rafraichir('structure:' + g, () => ordonner(g), 600000);
         for (const s of salonsActifs()) {
             if (s.genre === 'forum') await rafraichir('liste:' + s.id, () => lireSujets(s));
             else await rafraichir(s.id, () => lireConversation(s.id));
@@ -267,7 +285,7 @@ module.exports = function (app, db, outils) {
         const c = coach(req.userId), lu = lectures(req.userId);
         const dernier = db.prepare('SELECT id FROM forum_messages WHERE conv_id = ? AND supprime = 0 ORDER BY CAST(id AS INTEGER) DESC LIMIT 1');
         const salons = salonsActifs().map(s => ({
-            id: s.id, nom: s.nom, genre: s.genre,
+            id: s.id, nom: s.nom, genre: s.genre, categorie: s.categorie || '',
             nouveau: s.genre === 'forum'
                 ? db.prepare('SELECT id, dernier_id FROM forum_sujets WHERE salon_id = ? AND supprime = 0').all(s.id).some(x => nonLu(lu, x.id, x.dernier_id))
                 : nonLu(lu, s.id, (dernier.get(s.id) || {}).id)
@@ -414,18 +432,16 @@ module.exports = function (app, db, outils) {
         const serveurs = await discord('GET', '/users/@me/guilds');
         const salons = [];
         for (const g of serveurs) {
-            const liste = await discord('GET', `/guilds/${g.id}/channels`);
-            const groupes = Object.fromEntries(liste.filter(c => c.type === 4).map(c => [c.id, c]));
+            const { groupes, salons: liste } = trier(await discord('GET', `/guilds/${g.id}/channels`));
             // prive = @everyone (meme identifiant que le serveur) n'a pas le droit de voir le salon
             const cache = c => (c.permission_overwrites || []).some(o => o.id === g.id && BigInt(o.deny) & 1024n);
-            liste.filter(c => [0, 5, 15].includes(c.type)).sort((a, b) => ((groupes[a.parent_id]?.position ?? -1) - (groupes[b.parent_id]?.position ?? -1)) || a.position - b.position)
-                .forEach(c => salons.push({ id: c.id, nom: c.name, genre: c.type === 15 ? 'forum' : 'texte', serveur: g.name, groupe: groupes[c.parent_id]?.name || '', prive: cache(c), actif: actifs.has(c.id) }));
+            liste.forEach(c => salons.push({ id: c.id, nom: c.name, genre: c.type === 15 ? 'forum' : 'texte', serveur: g.name, groupe: groupes[c.parent_id]?.name || '', prive: cache(c), actif: actifs.has(c.id) }));
         }
         res.json({ jeton: true, invitation, contenu, serveurs: serveurs.map(g => g.name), salons, bloques });
     }));
     app.post('/api/admin/forum', route(async (req, res) => {
         if (!reserveAdmin(req, res)) return;
-        const voulus = ((req.body && req.body.salons) || []).map(String).filter(idValide).slice(0, 20);
+        const voulus = ((req.body && req.body.salons) || []).map(String).filter(idValide).slice(0, 80);
         const details = [];
         for (const id of voulus) {
             const c = await discord('GET', '/channels/' + id);
@@ -439,6 +455,7 @@ module.exports = function (app, db, outils) {
                 ON CONFLICT(id) DO UPDATE SET nom = excluded.nom, genre = excluded.genre, position = excluded.position, actif = 1, tags = excluded.tags, tag_requis = excluded.tag_requis`)
                 .run(c.id, c.guild_id, c.name, c.type === 15 ? 'forum' : 'texte', i, JSON.stringify((c.available_tags || []).filter(t => !t.moderated).map(t => t.id)), (c.flags || 0) & 16 ? 1 : 0));
         })();
+        for (const g of new Set(details.map(c => c.guild_id))) await ordonner(g);
         toutRafraichir();
         res.json({ success: true, nombre: details.length });
     }));
