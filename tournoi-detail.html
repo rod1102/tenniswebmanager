@@ -1443,6 +1443,19 @@
             html += f.parSonCoach.length
                 ? '<div style="display:grid; gap:4px;">' + f.parSonCoach.map(function (e) { return '<div>' + nom(e) + ' <span class="match-hint" style="display:inline;">(' + echapper(e.coachPseudo || '') + ')</span></div>'; }).join('') + '</div>'
                 : '<div class="match-hint">Aucun coach n\'a placé son propre joueur vainqueur.</div>';
+            // Points des pronostiqueurs (2026-12-17) : deja gagnes + encore possibles.
+            if (f.points && f.points.length) {
+                const moi = localStorage.getItem('currentUserId');
+                html += '<div class="stats-header" style="margin-top:22px;">Points des pronostiqueurs</div>';
+                html += '<div style="display:grid; grid-template-columns:1fr auto auto; gap:6px 14px; align-items:center; color:#fff;">'
+                    + '<span style="font-size:0.8rem; color:rgba(255,255,255,0.6);">Coach</span><span style="font-size:0.8rem; color:rgba(255,255,255,0.6); text-align:right;">Gagnés</span><span style="font-size:0.8rem; color:rgba(255,255,255,0.6); text-align:right;">Encore à prendre</span>'
+                    + f.points.map(function (c) {
+                        const gras = String(c.coachUserId) === String(moi) ? 'font-weight:700; color:#d4f000;' : '';
+                        return '<a href="coach.html?id=' + c.coachUserId + '" style="color:#fff; text-decoration:none;' + gras + '">' + echapper(c.pseudo) + '</a>'
+                            + '<strong style="text-align:right;' + gras + '">' + c.gagnes + ' pts</strong>'
+                            + '<span style="text-align:right; ' + (c.restants ? '' : 'opacity:0.5;') + '">' + (c.restants ? '+' + c.restants + ' pts' : '—') + '</span>';
+                    }).join('') + '</div>';
+            }
             return html;
         }
 

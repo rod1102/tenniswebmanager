@@ -6399,19 +6399,29 @@ const BONUS_VAINQUEUR_CASCADE = 35;
 // etre partagee entre le calcul normal (calculerPointsPronostics, a la fin d'un
 // tournoi) et le recalcul retroactif de l'historique (recalculerTousLesPronostics).
 function scorerPronostic(tournoi, predictions, tourEliminePar, labelsTours) {
+    return scorerPronosticAvec(tournoi, predictions,
+        function (id, tour) {
+            const tourReel = tourEliminePar.get(id);
+            return !!(tourReel && aAtteintTour(tourReel, tour, labelsTours));
+        },
+        function (id) { return tourEliminePar.get(id) === 'Vainqueur'; });
+}
+
+// Coeur du bareme : estJuste(id, tour) dit si le joueur `id` compte comme ayant
+// atteint `tour`, estVainqueur(id) s'il compte comme vainqueur. Sert au score final
+// (scorerPronostic) et au suivi en cours de tournoi (pronosEnCoursTournoi : points
+// deja acquis / maximum encore possible).
+function scorerPronosticAvec(tournoi, predictions, estJuste, estVainqueur) {
     if (!predictions) return 0;
 
     if (typePronostic(tournoi) === 'simple') {
-        return tourEliminePar.get(predictions.vainqueur) === 'Vainqueur' ? pointsVainqueurSimple(tournoi) : 0;
+        return estVainqueur(predictions.vainqueur) ? pointsVainqueurSimple(tournoi) : 0;
     }
 
     let points = 0;
     BAREME_CASCADE.forEach(function (etape) {
         const picks = predictions[etape.cle] || [];
-        const justes = picks.map(function (id) {
-            const tourReel = tourEliminePar.get(id);
-            return !!(tourReel && aAtteintTour(tourReel, etape.tour, labelsTours));
-        });
+        const justes = picks.map(function (id) { return !!estJuste(id, etape.tour); });
         let nbJustes = 0;
         justes.forEach(function (ok) { if (ok) { points += etape.parJoueur; nbJustes += 1; } });
         for (let m = 0; m * 2 + 1 < justes.length; m++) {
@@ -6419,10 +6429,45 @@ function scorerPronostic(tournoi, predictions, tourEliminePar, labelsTours) {
         }
         if (nbJustes === etape.taille) points += etape.bonusTour;
     });
-    if (tourEliminePar.get(predictions.vainqueur) === 'Vainqueur') points += BONUS_VAINQUEUR_CASCADE;
+    if (estVainqueur(predictions.vainqueur)) points += BONUS_VAINQUEUR_CASCADE;
 
     if (tournoi.categorie === 'slam') points *= 2;
     return points;
+}
+
+// Suivi des pronostics pendant un tournoi (onglet Favoris, demande utilisateur
+// 2026-12-17) : pour chaque coach ayant pronostique, points deja acquis et points
+// encore possibles. Un joueur encore en lice a deja atteint le tour en cours
+// (ROUND_LABELS[nombre de vivants]) et peut encore tout gagner ; un joueur elimine
+// est fige a son tour d'elimination. Les choix d'un meme tour sont dans des zones
+// disjointes du tableau, donc le maximum optimiste est toujours atteignable.
+function pronosEnCoursTournoi(tournoi) {
+    const pronos = db.prepare('SELECT user_id, predictions, points_gagnes FROM pronostics WHERE tournoi_id = ?').all(tournoi.id);
+    if (pronos.length === 0) return [];
+    const entrants = db.prepare('SELECT id, nom, tour_elimine FROM tournoi_joueurs WHERE tournoi_id = ?').all(tournoi.id);
+    const tourEliminePar = new Map(entrants.map(function (e) { return [e.id, e.tour_elimine]; }));
+    const nbVivants = entrants.filter(function (e) { return e.tour_elimine == null; }).length;
+    const cascade = typePronostic(tournoi) === 'cascade';
+    const labelsTours = cascade ? calculerLabelsTours(tournoi.taille_tableau, tournoi.format) : [];
+    const idxEnCours = labelsTours.indexOf(ROUND_LABELS[nbVivants] || (nbVivants + 'e de finale'));
+    const enLice = function (id) { return tourEliminePar.has(id) && tourEliminePar.get(id) == null; };
+    const acquis = function (id, tour) {
+        const reel = tourEliminePar.get(id);
+        if (reel) return aAtteintTour(reel, tour, labelsTours);
+        if (!enLice(id)) return false;
+        const idx = labelsTours.indexOf(tour);
+        return idx !== -1 && idxEnCours !== -1 && idx <= idxEnCours;
+    };
+    const estVainqueur = function (id) { return tourEliminePar.get(id) === 'Vainqueur'; };
+    return pronos.map(function (p) {
+        let pred = null;
+        try { pred = JSON.parse(p.predictions); } catch (e) { pred = null; }
+        const gagnes = p.points_gagnes != null ? p.points_gagnes : scorerPronosticAvec(tournoi, pred, acquis, estVainqueur);
+        const max = p.points_gagnes != null ? p.points_gagnes : scorerPronosticAvec(tournoi, pred,
+            function (id, tour) { return acquis(id, tour) || enLice(id); },
+            function (id) { return estVainqueur(id) || enLice(id); });
+        return { pseudo: nomCoach(p.user_id), coachUserId: p.user_id, gagnes: gagnes, restants: Math.max(0, max - gagnes) };
+    }).sort(function (a, b) { return b.gagnes - a.gagnes || (b.gagnes + b.restants) - (a.gagnes + a.restants) || String(a.pseudo).localeCompare(String(b.pseudo)); });
 }
 
 // Calcule et enregistre les points de tous les pronostics en attente pour un
@@ -10672,7 +10717,8 @@ function favorisTournoi(tournoi) {
     return {
         classement: Object.keys(decompte).map(function (id) { return Object.assign(fiche(parId[id]), { nb: decompte[id] }); })
             .sort(function (a, b) { return b.nb - a.nb || String(a.nom).localeCompare(String(b.nom)); }),
-        parSonCoach: coachLaChoisi.map(fiche).sort(function (a, b) { return String(a.nom).localeCompare(String(b.nom)); })
+        parSonCoach: coachLaChoisi.map(fiche).sort(function (a, b) { return String(a.nom).localeCompare(String(b.nom)); }),
+        points: pronosEnCoursTournoi(tournoi)
     };
 }
 
