@@ -30,6 +30,9 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-grad
 .log{background:#f5f7fa;color:#142233;display:flex;flex-direction:column;gap:14px}.log a:hover{color:#1c5fb8}.log .btn.p:hover{color:#0a1628}
 .log form{display:grid;gap:10px}.log label{font-weight:600;font-size:14px;display:grid;gap:4px}.log input{font:16px "IBM Plex Sans",sans-serif;border:2px solid #b6c2d0;border-radius:10px;background:#fff;color:#142233;padding:9px 13px;width:100%}.log input:focus{outline:3px solid #1c5fb8;border-color:#fff}.err{color:#b3221f;font-size:14.5px;font-weight:600}.err:empty{display:none}.liens{display:flex;justify-content:space-between;gap:10px;font-size:14px;text-decoration:underline}
 .sep{border-top:1px solid #c8d2de;padding-top:16px;margin-top:auto;display:grid;gap:10px}.sep .btn:not(.p){background:#142233;color:#fff}.sep .btn:not(.p):hover{color:var(--lime)}
+.log.sombre{background:var(--bloc);color:var(--txt)}.log.sombre a:hover{color:var(--lime)}.log.sombre .btn.p:hover{color:#0a1628}
+.sombre .sep{border-color:var(--trait)}.sombre .sep .btn:not(.p){background:#ffffff14;color:#fff;box-shadow:inset 0 0 0 1px #ffffff2e}.sombre .sep .btn:not(.p):hover{background:#ffffff24;color:var(--lime)}
+.sombre .eq{border-color:var(--trait)}.sombre .eq small{color:var(--doux)}.sombre .eq.dr{box-shadow:inset 0 0 0 1px #ffffff1a}
 .eq{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #c8d2de}.eq.dr{position:relative;isolation:isolate;overflow:hidden;border:0;border-radius:14px;padding:12px 14px;margin-top:8px;box-shadow:inset 0 0 0 1px #0a162814}.eq.dr+.eq.dr{margin-top:10px}
 .eq.dr{background:#0a1628;color:#fff;box-shadow:none}.eq.dr small{color:#c5d0dc}.eq.dr strong{color:#fff;text-shadow:0 2px 10px #0009}
 .eq.dr::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--dr) center/cover;opacity:.55}
@@ -63,7 +66,7 @@ footer{background:#060d18;padding-block:26px;font-size:15px;color:var(--doux)}fo
 <div class="deux une">
 <a class="lead" id="lead" href="presse.html"></a>
 <div class="pave log v"><h2>Connexion</h2><form id="login"><label>Adresse e-mail<input type="email" id="email" autocomplete="email" required></label><label>Mot de passe<input type="password" id="password" autocomplete="current-password" required></label><p class="err" id="err" role="alert"></p><button class="btn p">Se connecter</button></form><p class="liens"><a href="mot-de-passe-oublie.html">Mot de passe oublié ?</a></p><div class="sep"><h3>Nouveau ici ?</h3><p>Crée ton joueur et ta joueuse, puis entraîne-les semaine après semaine.</p><a class="btn" href="inscription.html">Rejoindre le jeu</a><a href="regles.html" style="text-decoration:underline;font-size:15px">Lire les règles</a></div></div>
-<div class="pave log c" hidden><h2>Mon équipe</h2><div id="equipe"></div><div class="sep"><a class="btn p" href="planification-saison.html">Planifier la semaine</a><a class="btn" href="matchs.html">Voir mes matchs</a><a class="btn" href="pronostics.html">Faire mes pronos</a></div></div>
+<div class="pave log sombre c" hidden><h2>Mon équipe</h2><div id="equipe"></div><div class="sep"><a class="btn p" href="planification-saison.html">Planifier la semaine</a><a class="btn" href="matchs.html">Voir mes matchs</a><a class="btn" href="pronostics.html">Faire mes pronos</a></div></div>
 </div></div></header>
 <main class="in"><div id="avent-bandeau" class="col-scope c" hidden></div><div class="deux"><div>
 <section><div class="tete"><h2>Les actus du circuit</h2><a href="presse.html">Toute la presse</a></div><div class="actus" id="actus"></div><ul class="anc" id="anc"></ul></section>
