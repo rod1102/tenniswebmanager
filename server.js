@@ -9865,6 +9865,56 @@ function joueurBot(l, prefixe, coachs) {
     };
 }
 
+// Portraits (avatars) des joueurs et joueuses : ?circuit=ATP|WTA, ?joueur=joueur:12
+// (ou rival:5, plusieurs separes par des virgules), ?avecPhoto=1 pour ne garder que
+// ceux qui ont une vraie photo. portrait = adresse complete de l'image (photo envoyee
+// par l'admin/un redacteur, sinon l'icone par defaut du site).
+app.get('/api/bot/portraits', routeBot(function (req) {
+    const base = (process.env.SITE_URL || (req.protocol + '://' + req.get('host'))).replace(/\/+$/, '');
+    const icone = function (circuit) { return base + (circuit === 'ATP' ? '/icone-joueur.png' : '/icone-joueuse.png'); };
+    let circuit = null;
+    if (req.query.circuit !== undefined) {
+        circuit = circuitBot(req.query.circuit);
+        if (!circuit) return { erreur: 'circuit doit valoir ATP ou WTA.' };
+    }
+    const avecPhoto = req.query.avecPhoto === '1' || req.query.avecPhoto === 'true';
+    let ids = null, rivaux = [];
+    if (req.query.joueur !== undefined) {
+        const morceaux = String(req.query.joueur).split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+        if (!morceaux.length || morceaux.length > 200) return { erreur: 'joueur : entre 1 et 200 identifiants.' };
+        ids = [];
+        for (const m of morceaux) {
+            const r = /^(joueur|rival):(\d{1,9})$/.exec(m);
+            if (!r) return { erreur: 'joueur doit être de la forme joueur:12 ou rival:5.' };
+            (r[1] === 'joueur' ? ids : rivaux).push(Number(r[2]));
+        }
+    }
+    const cond = ["p.statut = 'valide'", 'COALESCE(u.supprime, 0) = 0'], params = [];
+    if (circuit) { cond.push('p.type = ?'); params.push(circuit === 'ATP' ? 'joueur' : 'joueuse'); }
+    if (avecPhoto) cond.push('p.photo_avatar IS NOT NULL');
+    if (ids) {
+        if (!ids.length) cond.push('0');
+        else { cond.push('p.id IN (' + ids.map(function () { return '?'; }).join(',') + ')'); params.push.apply(params, ids); }
+    }
+    const portraits = db.prepare('SELECT p.id, p.type, p.prenom, p.nom, p.nationalite, p.photo_avatar FROM players p JOIN users u ON u.id = p.user_id WHERE '
+        + cond.join(' AND ') + ' ORDER BY p.type, p.nom, p.prenom').all(params).map(function (p) {
+        const c = p.type === 'joueur' ? 'ATP' : 'WTA';
+        return { id: 'joueur:' + p.id, nom: p.prenom + ' ' + p.nom, circuit: c, nationalite: p.nationalite, drapeau: drapeau(p.nationalite),
+            portrait: p.photo_avatar ? base + p.photo_avatar : icone(c), personnalise: !!p.photo_avatar };
+    });
+    // Les rivaux (bots) n'ont pas de photo : icone par defaut, seulement s'ils sont demandes.
+    if (rivaux.length && !avecPhoto) {
+        const lire = db.prepare('SELECT id, nom, nationalite, circuit FROM classement_joueurs WHERE id = ?');
+        rivaux.forEach(function (id) {
+            const r = lire.get(id);
+            if (!r || (circuit && r.circuit !== circuit)) return;
+            portraits.push({ id: 'rival:' + r.id, nom: r.nom, circuit: r.circuit, nationalite: r.nationalite, drapeau: drapeau(r.nationalite),
+                portrait: icone(r.circuit), personnalise: false });
+        });
+    }
+    return { total: portraits.length, portraits };
+}));
+
 // Resultats de tous les matchs de tournoi joues, du plus recent au plus ancien.
 // Filtres : circuit, saison, semaine, tournoi, joueur ; pagination : page, parPage (500 max).
 app.get('/api/bot/matchs', routeBot(function (req) {
