@@ -64,7 +64,7 @@ function cadre(page) {
     const item = ([a, u, i, c], avecIcone) => `<li${c ? ` class="${c}" hidden` : ''}><a href="${lien(u)}"${u === page || (page === 'accueil' && u === './') ? ' aria-current="page"' : avecIcone && u === actif ? ' class="ici"' : ''}>${avecIcone ? ic(i) : ''}${a}</a></li>`;
     const menus = MENU.map(([t, l]) =>
         `<details name="m"${l.some(x => x[1] === actif) ? ' class="ici"' : ''}><summary>${t}</summary><ul>${l.map(x => item(x)).join('')}</ul></details>`).join('');
-    const lateral = `<div class="rf-lat"><a class="rf-lat-logo" href="./"><img src="logo-twm.png" alt="Tennis Web Manager, accueil"></a>
+    const lateral = `<div class="rf-lat"><div class="rf-lat-haut"><a class="rf-lat-logo" href="./"><img src="logo-twm.png" alt="Tennis Web Manager, accueil"></a><p class="rf-lat-sem"></p></div>
 <a class="rf-lat-coach nc" href="annuaire.html"><b></b><span><strong>Mon compte</strong><small>Ma fiche coach</small></span></a>
 <div class="rf-lat-liens" role="navigation" aria-label="Menu principal">${MENU.map(([t, l], i) => (i ? `<p>${t}</p>` : '') + `<ul>${l.map(x => item(x, true)).join('')}</ul>`).join('')}</div>
 <a class="rf-lat-sortir rf-sortir nc" href="#">${ic('sortir')}Déconnexion</a></div>`;

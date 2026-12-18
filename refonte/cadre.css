@@ -94,7 +94,12 @@ html.co .rf-sem{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;marg
 html.co .rf .week-badge{display:none}
 html.co .rf-lat{display:flex;flex-direction:column;position:fixed;z-index:60;inset:0 auto 0 0;width:250px;background:#0a1628;border-right:1px solid var(--trait);padding:18px 12px 8px;font:600 15px/1.35 'Drapeaux TWM','IBM Plex Sans',sans-serif;color:var(--txt)}
 .rf-lat *{box-sizing:border-box}.rf-lat a{color:inherit;text-decoration:none}
-.rf-lat-logo{padding:0 8px;margin-bottom:12px}.rf-lat-logo img{height:48px;width:auto;display:block}
+html.co .rf-sem>*{display:none}
+.rf-lat-haut{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-left:8px}
+.rf-lat-logo{flex:none}.rf-lat-logo img{height:48px;width:auto;display:block}
+.rf-lat-sem{margin:0;min-width:0;display:grid;gap:1px;font:500 12px/1.3 'Drapeaux TWM','IBM Plex Sans',sans-serif;color:var(--doux)}
+.rf-lat-sem b{color:var(--txt);font-weight:700;font-size:13px}.rf-lat-sem b+b{color:var(--lime);font-size:12px}
+.rf-lat-sem span{margin-top:3px}
 .rf-lat-coach{display:flex;align-items:center;gap:11px;padding:10px;border-radius:14px;background:var(--bloc);margin-bottom:10px}
 .rf-lat-coach:hover{background:var(--bloc2)}
 .rf-lat-coach b{width:40px;height:40px;flex:none;border-radius:50%;background:var(--lime);color:#0a1628;display:grid;place-items:center;font:900 19px/1 var(--t)}

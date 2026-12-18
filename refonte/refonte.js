@@ -35,11 +35,13 @@
         localStorage.removeItem('currentUserId');
         location.href = './';
     }));
-    // semaine en cours dans la bande du haut (ordinateur)
+    // semaine en cours : a cote du logo dans le menu de gauche (ordinateur)
     fetch('/api/semaine').then(r => r.json()).then(d => {
         const f = d.phase || {}, n = f.type === 'presaison' ? 'Pré-saison' : 'Semaine ' + (f.type === 'tournoi' ? f.positionSemaine : 0);
         const h = d.saisonLancee && d.prochainAvancementAuto ? Math.round((new Date(d.prochainAvancementAuto) - Date.now()) / 36e5) : 0;
-        $('.rf-sem').innerHTML = `<b>${n} · Saison ${f.numeroSaison}</b>` + (h > 0 ? `<span>Prochaine semaine dans ${h >= 24 ? Math.floor(h / 24) + ' j ' : ''}${h % 24} h</span>` : '');
+        const reste = h > 0 ? (h >= 24 ? Math.floor(h / 24) + ' j ' : '') + (h % 24) + ' h' : '';
+        $$('.rf-sem').forEach(e => { e.innerHTML = `<b>${n} · Saison ${f.numeroSaison}</b>` + (reste ? `<span>Prochaine semaine dans ${reste}</span>` : ''); });
+        $$('.rf-lat-sem').forEach(e => { e.innerHTML = `<b>${n}</b><b>Saison ${f.numeroSaison}</b>` + (reste ? `<span>Prochaine semaine dans ${reste}</span>` : ''); });
     }).catch(() => {});
 
     const jauge = (v, max, c) => {
