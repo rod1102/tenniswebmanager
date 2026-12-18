@@ -13,7 +13,7 @@ const PAGES = ['joueur', 'planification-saison', 'tournois', 'tournoi-detail', '
     'presse', 'presse-detail', 'annuaire', 'capitanat', 'statistiques', 'collection', 'regles', 'admin', 'adversaire',
     'coach', 'pays', 'coupe', 'coupe-tableau', 'connexion', 'inscription', 'creation-joueurs', 'mot-de-passe-oublie',
     'reinitialiser-mot-de-passe', 'confidentialite', 'scouting', 'scouting-joueur', 'scouting-simulation',
-    'forum']; // refonte/forum.html : page propre a la refonte, relie a Discord (forum-discord.js)
+    'forum', 'ma-semaine']; // pages propres a la refonte : refonte/forum.html (relie a Discord, forum-discord.js) et refonte/ma-semaine.html (« Ma semaine », seulement depuis l'accueil)
 
 const DISCORD = 'https://discord.gg/G4NrCJQaxC';
 // Memes groupes et memes icones que la version ordinateur de l'appli (menu a gauche).
@@ -31,7 +31,7 @@ const MENU = [
 // Rubrique du menu a allumer pour les pages qui n'y figurent pas elles-memes.
 const PARENT = {
     'tournoi-detail': 'tournois', 'presse-detail': 'presse', adversaire: 'annuaire', coach: 'annuaire',
-    pays: 'classements', coupe: 'capitanat'
+    pays: 'classements', coupe: 'capitanat', 'ma-semaine': 'joueur'
 };
 
 const IC = {
@@ -109,7 +109,7 @@ function cacherAncienEntete(html) {
 }
 
 function transformer(racine, page, v) {
-    let html = fs.readFileSync(path.join(racine, page === 'accueil' ? 'abcef.html' : page === 'forum' ? 'refonte/forum.html' : page + '.html'), 'utf8');
+    let html = fs.readFileSync(path.join(racine, page === 'accueil' ? 'abcef.html' : page === 'forum' || page === 'ma-semaine' ? 'refonte/' + page + '.html' : page + '.html'), 'utf8');
     const css = f => `<link rel="stylesheet" href="refonte/${f}?v=${v}">`;
     // teinte des Grands Chelems : theme-saison.js sur toutes les pages de la proposition (l'accueil et le forum ne l'avaient pas)
     const theme = html.includes('theme-saison.js') ? '' : '<script src="theme-saison.js"></script>';
@@ -130,7 +130,7 @@ module.exports = function (racine) {
     const dossier = path.join(racine, 'refonte');
     const version = () => {
         const h = crypto.createHash('sha1');
-        ['cadre.css', 'refonte.css', 'refonte.js', 'forum.css', 'forum.js'].forEach(f => h.update(fs.readFileSync(path.join(dossier, f))));
+        ['cadre.css', 'refonte.css', 'refonte.js', 'forum.css', 'forum.js', 'semaine.css', 'semaine.js'].forEach(f => h.update(fs.readFileSync(path.join(dossier, f))));
         return h.digest('hex').slice(0, 10);
     };
     const enLigne = !!process.env.DATA_DIR && !process.env.REFONTE_DEV; // en local : relu a chaque affichage

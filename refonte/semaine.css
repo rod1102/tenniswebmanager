@@ -1,0 +1,44 @@
+/* « Ma semaine » (refonte /abcef/) : une carte par personnage, le strict minimum. */
+.ms-intro{margin:-6px 0 22px;color:var(--doux,#b4c1d0);font-size:16px}
+.ms{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:24px;align-items:start}
+.ms-carte{background:var(--bloc,#122238);border-radius:20px;padding:20px 22px;display:grid;gap:14px}
+.ms-tete{display:flex;align-items:center;gap:14px}
+.ms-tete img{width:48px;height:48px;border-radius:50%;background:#ffffff14;object-fit:cover}
+.ms-tete div{flex:1;min-width:0}
+.ms-tete h2{margin:0;font-size:24px;line-height:1.1}
+.ms-tete small{color:var(--doux,#b4c1d0);font-size:14px}
+.ms-tete>a{color:var(--lime,#d4f000);font-weight:600;font-size:14px;white-space:nowrap}
+.ms-bloc{border-top:1px solid var(--trait,#ffffff24);padding-top:14px;display:grid;gap:10px}
+.ms-bloc h3{margin:0;font-size:19px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ms-bloc h3 small{font:500 14px 'IBM Plex Sans',sans-serif;color:var(--doux,#b4c1d0)}
+.ms-pastille{background:var(--lime,#d4f000);color:#0a1628;border-radius:20px;padding:2px 11px;font-size:15px}
+.ms-pastille.ko{background:#ff8d84}
+.ms-aide{margin:0;font-size:14px;color:var(--doux,#b4c1d0);line-height:1.4}
+.ko{color:#ff8d84}
+.ms-ligne{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center}
+.ms-ligne>span small{display:block;color:var(--doux,#b4c1d0);font-size:13px}
+.ms-ligne.ms-passee{opacity:.75}
+.ms-fixe{display:block;padding:9px 0;font-weight:600}
+.ms-tournoi{color:var(--lime,#d4f000)}
+.ms-note{display:block;color:var(--doux,#b4c1d0);font-size:12.5px;margin-top:4px}
+.ms select,.ms input{width:100%;font:16px 'IBM Plex Sans',sans-serif;background:#0a1628;color:#f5f7fa;border:2px solid #ffffff2e;border-radius:10px;padding:8px 10px;box-sizing:border-box}
+.ms select.vide{border-color:#ff8d84}
+.ms select:disabled{opacity:.5}
+.ms-xp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.ms-xp label,.ms-styles label{display:grid;grid-template-rows:1fr auto;gap:4px;font-size:13.5px;font-weight:600;line-height:1.25}.ms-xp label>span{align-self:end}
+.ms-xp small{color:var(--doux,#b4c1d0);font-weight:400}
+.ms-styles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.ms-styles .bye{opacity:.5}
+.ms-mise{display:grid;grid-template-columns:1fr 90px;gap:12px;align-items:center;font-weight:600}
+.ms-mise small{display:block;font-weight:400;color:var(--doux,#b4c1d0);font-size:13px}
+.ms-action{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.ms-action .cta{padding:10px 20px;font-size:15px}
+.ms-etat{font-size:14px;font-weight:600}
+.ms-etat.ok{color:#7fdc9c}
+.ms-lien{color:var(--lime,#d4f000);font-weight:600}
+@media(max-width:560px){
+    .ms{grid-template-columns:1fr}
+    .ms-carte{padding:16px}
+    .ms-xp{grid-template-columns:1fr 1fr}
+    .ms-ligne{grid-template-columns:1fr;gap:4px}
+}
