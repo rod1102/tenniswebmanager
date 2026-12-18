@@ -18,14 +18,15 @@ const PAGES = ['joueur', 'planification-saison', 'tournois', 'tournoi-detail', '
 const DISCORD = 'https://discord.gg/G4NrCJQaxC';
 // Memes groupes et memes icones que la version ordinateur de l'appli (menu a gauche).
 const MENU = [
-    ['Jouer', [['Accueil', './', 'accueil'], ['Mes joueurs', 'joueur', 'joueurs'], ['Planifier la saison', 'planification-saison', 'plan'],
-        ['Calendrier', 'tournois', 'tournois'], ['Matchs', 'matchs', 'matchs']]],
-    ['Compétition', [['Classements', 'classements', 'podium'], ['Capitanat', 'capitanat', 'drapeau'],
-        ['Coupe Davis et BJK Cup', 'coupe-tableau', 'coupe'], ['Statistiques', 'statistiques', 'stats'],
-        ['Ma collection', 'collection', 'cartes'], ["Calendrier de l'Avent", './?avent=1', 'cadeau', 'rf-avent']]],
-    ['Communauté', [['Forum', 'forum', 'forum'], ['Pronostics', 'pronostics', 'medaille'], ['Presse', 'presse', 'journal'], ['Annuaire', 'annuaire', 'livre'],
+    // 1er groupe : titre cache dans le menu de gauche (ce sont les pages de tous les jours)
+    ['Mon équipe', [['Accueil', './', 'accueil'], ['Mes joueurs', 'joueur', 'joueurs'], ['Planifier la saison', 'planification-saison', 'plan'],
+        ['Mes matchs', 'matchs', 'matchs']]],
+    ['Le circuit', [['Calendrier', 'tournois', 'tournois'], ['Classements', 'classements', 'podium'],
+        ['Coupe Davis et BJK Cup', 'coupe-tableau', 'coupe'], ['Capitanat', 'capitanat', 'drapeau'], ['Statistiques', 'statistiques', 'stats']]],
+    ['Communauté', [['Forum', 'forum', 'forum'], ['Presse', 'presse', 'journal'], ['Pronostics', 'pronostics', 'medaille'], ['Annuaire', 'annuaire', 'livre'],
         ['Discord', DISCORD, 'bulle']]],
-    ['Compte', [['Règles du jeu', 'regles', 'regles'], ['Administration', 'admin', 'outil', 'rf-admin']]]
+    ['Plus', [['Ma collection', 'collection', 'cartes'], ["Calendrier de l'Avent", './?avent=1', 'cadeau', 'rf-avent'],
+        ['Règles du jeu', 'regles', 'regles'], ['Administration', 'admin', 'outil', 'rf-admin']]]
 ];
 // Rubrique du menu a allumer pour les pages qui n'y figurent pas elles-memes.
 const PARENT = {
