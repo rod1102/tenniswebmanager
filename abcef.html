@@ -16,7 +16,6 @@ body{margin:0;background:var(--nuit);color:var(--txt);font:16px/1.5 'Drapeaux TW
 a{color:inherit;text-decoration:none}a:hover{color:var(--lime)}h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}img{max-width:100%;display:block}
 h2{font:900 34px/1.05 var(--t)}h3{font:700 23px/1.1 var(--t)}
 .in{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
-.essai{background:#fff;color:#142233;font-size:14px}.essai .in{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding-block:6px}.essai p{flex:1 1 260px}
 button,.btn{font:600 16px 'Drapeaux TWM','IBM Plex Sans',sans-serif;min-height:44px;padding:9px 18px;border-radius:24px;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
 .btn.p{background:var(--lime);color:#0a1628}.btn.p:hover{background:#e6ff3d}.btn.s{border:2px solid #ffffff59}
 :is(a,button,summary):focus-visible{outline:3px solid #fff;outline-offset:3px}
@@ -56,7 +55,7 @@ footer{background:#060d18;padding-block:26px;font-size:15px;color:var(--doux)}fo
 @media(max-width:560px){.actus{grid-template-columns:1fr}.actus a{display:grid;grid-template-columns:120px 1fr;gap:0 14px;align-items:start}.actus img{grid-row:span 3;aspect-ratio:1}.rien{aspect-ratio:4/3;border-radius:14px;background:#1c5fb8;display:grid;place-items:center}.rien img{width:90px!important;aspect-ratio:auto!important}.actus h3{margin-top:4px;font-size:20px}.actus p{display:none}.aff{grid-template-columns:1fr}.anc a{flex-direction:column;gap:0}.anc b{flex:none}.lead div{padding-inline:18px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<div class="essai" id="essai" hidden><div class="in"><p>Aperçu d’une proposition de refonte du site.</p><div class="seg" role="group" aria-label="Version affichée"><button id="v0" aria-pressed="false">Visiteur</button><button id="v1" aria-pressed="true">Coach connecté</button></div></div></div>
+
 <header><div class="in">
 <!--rf:cadre-->
 <p class="intro v">Gère la carrière d’un joueur ATP et d’une joueuse WTA face aux autres coachs. Gratuit, directement dans ton navigateur.</p>
@@ -141,9 +140,8 @@ const affiches=async l=>{const P=['slam','1000','500','250'],TOUR={8:['8e de fin
 // Version visiteur ou coach connecte
 let pseudo='';const saluer=()=>{$('salut').textContent=(pseudo?`Content de te revoir, ${pseudo}.`:'Content de te revoir.')+($('salut').dataset.d||'')};
 const montrer=k=>{con=!!k;document.documentElement.classList.toggle('co',con);document.querySelectorAll('.v').forEach(e=>e.hidden=con);document.querySelectorAll('.c').forEach(e=>e.hidden=!con);classer()};
-seg(['v0','v1'],montrer);
 if(uid)Promise.all([api('joueurs/'+uid),api('utilisateur/'+uid).catch(()=>null)]).then(async([d,u])=>{
- mes=d.players.filter(p=>p.statut==='valide');pseudo=u?.user?.pseudo||'';saluer();$('essai').hidden=false;montrer(1);
+ mes=d.players.filter(p=>p.statut==='valide');pseudo=u?.user?.pseudo||'';saluer();montrer(1);
  const rangs=(await Promise.all(['ATP','WTA'].map(c=>(cl[c+'live']??=api(`bot/classement/${c}?type=live`).then(d=>d.classement)).catch(()=>[])))).flat();
  $('equipe').innerHTML=mes.map(p=>{const r=rangs.find(j=>j.id==='joueur:'+p.id);const d=r&&/^[a-z-]+$/.test(r.drapeau||'')?r.drapeau:'';return `<a class="eq${d?' dr':''}" href="joueur.html?type=${p.type}"${d?` style="--dr:url(https://flagcdn.com/w640/${d}.png)"`:''}><img class="av" src="icone-${p.type}.png" alt=""><span><b>${esc(nom(p.prenom+' '+p.nom))}</b><small>${r?r.points.toLocaleString('fr-FR')+' points':''}</small></span><strong>${r?r.rang+(r.rang===1?'er':'e'):''}</strong></a>`}).join('')||'<p>Crée ton joueur et ta joueuse pour démarrer.</p>';
 }).catch(()=>montrer(0));else montrer(0);
