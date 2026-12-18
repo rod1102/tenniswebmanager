@@ -136,6 +136,16 @@
                 if (rangs.dataset.v !== r) { rangs.dataset.v = r; rangs.innerHTML = r; }
             });
         }
+        if (page === 'coach') { // fiche d'un autre coach : lui ecrire en message prive sur le forum
+            const autre = new URLSearchParams(location.search).get('id');
+            if (uid && /^\d+$/.test(autre || '') && autre !== String(uid)) {
+                const a = document.createElement('a');
+                a.className = 'cta cta-primary rf-ecrire';
+                a.href = 'forum.html#mp/' + autre;
+                a.textContent = 'Envoyer un message';
+                tete.append(a);
+            }
+        }
         if (page === 'tournoi-detail') {
             const info = $('#tab-info');
             const poser = () => {

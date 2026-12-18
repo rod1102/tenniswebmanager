@@ -6,7 +6,9 @@
     const $ = (s, r = racine) => r.querySelector(s);
     const esc = t => String(t ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
     const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-    const ICONE = { texte: svg('M9 4 7 20M17 4l-2 16M4.500 9h16M3.500 15h16'), forum: svg('M4 5h16v11h-8l-4.500 4v-4H4zM8 9h8M8 12.500h5'), reglages: svg('M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4') };
+    const ICONE = { texte: svg('M9 4 7 20M17 4l-2 16M4.500 9h16M3.500 15h16'), forum: svg('M4 5h16v11h-8l-4.500 4v-4H4zM8 9h8M8 12.500h5'), reglages: svg('M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4'),
+        groupe: svg('M5 21V4M5 4h12l-2 4 2 4H5'), mp: svg('M3 6h18v12H3zM3 7l9 6 9-6'), nouveau: svg('M12 5v14M5 12h14'), compte: svg('M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.700 21a2 2 0 0 1-3.400 0') };
+    const PALETTE = ['👍', '❤️', '😂', '😮', '😢', '😡', '🔥', '👏', '🎾', '🏆', '💪', '🙏', '😎', '🤔', '👀', '🎉', '✅', '❌', '💯', '😅', '🤣', '😍', '🫡', '🥲'];
 
     let etat = null, vue = { type: '', id: '' }, donnees = null, messages = [], reponse = null, minuteur = 0, tour = 0;
 
@@ -80,16 +82,29 @@
         const ici = vue.type === 'sujet' && donnees ? donnees.salon : vue.id;
         const bouton = s => `<button type="button" data-aller="salon/${s.id}"${s.id === ici ? ' aria-current="true"' : ''}>${ICONE[s.genre]}<span>${esc(s.nom)}</span>${s.nouveau ? '<i class="fo-neuf" role="img" aria-label="Nouveaux messages"></i>' : ''}</button>`;
         let html = etat.salons.some(s => s.nouveau) ? '<button type="button" class="fo-toutlu" id="fo-toutlu">✓ Tout marquer comme vu</button>' : '', cat = null;
-        etat.salons.forEach(s => {
+        // « Nouveau message » a la fin des messages prives (la categorie existe meme sans conversation)
+        const liste = [...etat.salons];
+        if (!etat.refus) {
+            let i = -1;
+            liste.forEach((s, k) => { if (s.genre === 'groupe' || s.genre === 'mp') i = k; });
+            liste.splice(i + 1, 0, { id: '', genre: 'nouveau', nom: 'Nouveau message', categorie: 'Messages privés' });
+        }
+        liste.forEach(s => {
+            if (s.genre === 'nouveau') {
+                if (s.categorie !== cat) { cat = s.categorie; html += `<button type="button" class="fo-cat" data-cat="${esc(cat)}" aria-expanded="${!replies.has(cat)}">${CHEVRON}<span>${esc(cat)}</span></button>`; }
+                if (!replies.has(cat)) html += `<button type="button" class="fo-plus" data-aller="nouveau/"${vue.type === 'nouveau' ? ' aria-current="true"' : ''}>${ICONE.nouveau}<span>Nouveau message</span></button>`;
+                return;
+            }
             if (s.categorie !== cat) {
                 cat = s.categorie;
                 if (cat) html += `<button type="button" class="fo-cat" data-cat="${esc(cat)}" aria-expanded="${!replies.has(cat)}">${CHEVRON}<span>${esc(cat)}</span></button>`;
             }
             if (!cat || !replies.has(cat) || s.nouveau || s.id === ici) html += bouton(s);
         });
+        if (etat.discord && etat.discord.possible) html += `<button type="button" class="fo-regler" data-aller="compte/"${vue.type === 'compte' ? ' aria-current="true"' : ''}>${ICONE.compte}<span>${etat.discord.relie ? 'Alertes Discord activées' : 'Alertes de MP sur Discord'}</span></button>`;
         html += etat.admin ? `<button type="button" class="fo-regler" data-aller="reglages/"${vue.type === 'reglages' ? ' aria-current="true"' : ''}>${ICONE.reglages}<span>Réglages du forum</span></button>` : '';
-        const liste = $('.fo-salons');
-        if (liste.dataset.v !== html) { const haut = liste.scrollTop; liste.dataset.v = html; liste.innerHTML = html; liste.scrollTop = haut; }
+        const boite = $('.fo-salons');
+        if (boite.dataset.v !== html) { const haut = boite.scrollTop; boite.dataset.v = html; boite.innerHTML = html; boite.scrollTop = haut; }
     }
     // Le forum prend toute la hauteur de l'ecran, sous le titre de la page.
     function ajuster() {
@@ -113,7 +128,10 @@
             dessinerSalons();
             return programmer(n);
         }
-        if (!['salon', 'sujet', 'reglages'].includes(type) || (type === 'reglages' && !etat.admin) || (type === 'salon' && !salon(id))) {
+        if (type === 'mp' && /^\d+$/.test(id)) { // lien « Envoyer un message » depuis la fiche d'un coach
+            try { const d = await api('forum/mp', { method: 'POST', corps: { userId: Number(id) } }); etat = Object.assign(etat, await api('forum')); history.replaceState(null, '', '#salon/' + d.conversation); return ouvrir(); } catch (e) { type = ''; }
+        }
+        if (!['salon', 'sujet', 'reglages', 'nouveau', 'compte'].includes(type) || (type === 'reglages' && !etat.admin) || (type === 'salon' && !salon(id))) {
             [type, id] = etat.salons.length ? ['salon', etat.salons[0].id] : ['reglages', ''];
         }
         vue = { type, id };
@@ -124,12 +142,14 @@
         zone.innerHTML = '<p class="fo-vide">Chargement...</p>';
         try {
             if (type === 'reglages') await reglages(n);
+            else if (type === 'nouveau') nouveauMp();
+            else if (type === 'compte') compteDiscord(id);
             else if (type === 'salon' && salon(id).genre === 'forum') await listeSujets(n);
             else await filMessages(n);
         } catch (e) {
             if (n === tour) zone.innerHTML = `<p class="fo-vide fo-err" role="alert">${esc(e.message)}</p>`;
         }
-        if (n === tour && type !== 'reglages') programmer(n);
+        if (n === tour && !['reglages', 'nouveau', 'compte'].includes(type)) programmer(n);
     }
     function programmer(n) {
         clearTimeout(minuteur);
@@ -137,7 +157,7 @@
             if (n !== tour) return;
             if (!document.hidden) {
                 try {
-                    if (vue.type === 'salon' && salon(vue.id).genre === 'forum') await listeSujets(n, true); else if (vue.type) await filMessages(n, true);
+                    if (vue.type === 'salon' && salon(vue.id).genre === 'forum') await listeSujets(n, true); else if (vue.type === 'salon' || vue.type === 'sujet') await filMessages(n, true);
                     const e = await api('forum');
                     if (n === tour) { etat.salons = e.salons; etat.refus = e.refus; dessinerSalons(); }
                 } catch (e) { /* prochaine tentative dans 5 s */ }
@@ -182,7 +202,8 @@
                 (m.reponse ? `<button type="button" class="fo-cite"${m.reponse.id ? ` data-voir="${m.reponse.id}"` : ''}>${m.reponse.auteur ? `<b>${esc(m.reponse.auteur)}</b> ` : ''}${esc(m.reponse.texte)}</button>` : '') +
                 (m.texte ? `<div class="fo-txt">${formater(m.texte)}${m.modifie ? ' <span class="fo-mod">(modifié)</span>' : ''}</div>` : '') +
                 (m.pieces.length ? `<div class="fo-pj">${m.pieces.map(piece).join('')}</div>` : '') +
-                '</div><div class="fo-act">' + (etat.refus || donnees.verrouille ? '' : '<button type="button" data-repondre>Répondre</button>') + (m.supprimable ? '<button type="button" data-supprimer>Supprimer</button>' : '') +
+                (m.reactions.length ? `<div class="fo-reacs">${m.reactions.map(r => `<button type="button" class="fo-reac${r.moi ? ' moi' : ''}" data-reac="${esc(r.e)}" title="${esc(r.qui)}" aria-pressed="${r.moi}"${etat.refus ? ' disabled' : ''}>${r.img ? `<img src="${esc(r.img)}" alt="${esc(r.e.split(':')[0])}">` : esc(r.e)}<span>${r.n}</span></button>`).join('')}${etat.refus ? '' : '<button type="button" class="fo-reac fo-reac-plus" data-choisir aria-label="Ajouter une réaction">+</button>'}</div>` : '') +
+                '</div><div class="fo-act">' + (etat.refus ? '' : '<button type="button" data-choisir>Réagir</button>') + (etat.refus || donnees.verrouille ? '' : '<button type="button" data-repondre>Répondre</button>') + (m.supprimable ? '<button type="button" data-supprimer>Supprimer</button>' : '') +
                 (etat.admin && m.coach && String(m.coach) !== uid ? '<button type="button" data-bloquer>Bloquer</button>' : '') + '</div></div>';
             avant = m;
         });
@@ -215,9 +236,11 @@
         messages = [...anciens, ...d.messages];
         if (!suite) {
             const ferme = etat.refus || (d.verrouille && 'Ce sujet est fermé.');
-            $('.fo-zone').innerHTML = `<div class="fo-tete">${vue.type === 'sujet' ? retour(salon(d.salon) ? salon(d.salon).nom : 'Sujets', 'salon/' + d.salon) : retour('Salons')}<h2>${esc(d.titre)}</h2></div><div class="fo-fil" tabindex="0" role="log" aria-label="Messages"></div>` +
+            const aussi = d.local === 'mp' ? `Message privé : seul ${esc(d.titre)} peut le lire.` : d.local === 'groupe' ? 'Visible seulement par les coachs de cette équipe nationale, pas sur Discord.' : 'Ton message sera aussi publié sur le Discord du jeu.';
+            const membres = d.membres ? `<p class="fo-membres">${d.membres.length} coach${d.membres.length > 1 ? 's' : ''} : ${d.membres.map(esc).join(', ')}</p>` : '';
+            $('.fo-zone').innerHTML = `<div class="fo-tete">${vue.type === 'sujet' ? retour(salon(d.salon) ? salon(d.salon).nom : 'Sujets', 'salon/' + d.salon) : retour('Salons')}<h2>${esc(d.titre)}</h2></div>${membres}<div class="fo-fil" tabindex="0" role="log" aria-label="Messages"></div>` +
                 (ferme ? `<div class="fo-ecrire"><p>${esc(ferme)}</p></div>` : `<form class="fo-ecrire"><div class="fo-rep" hidden><span></span><button type="button" class="fo-lien" id="fo-annuler">Annuler</button></div>
-                <div class="ligne"><textarea rows="1" maxlength="${etat.max}" placeholder="Écrire un message" aria-label="Ton message" required></textarea><button class="cta cta-primary">Envoyer</button></div><p class="fo-aussi">Ton message sera aussi publié sur le Discord du jeu.</p><p class="fo-err" role="alert" hidden></p></form>`);
+                <div class="ligne"><textarea rows="1" maxlength="${etat.max}" placeholder="Écrire un message" aria-label="Ton message" required></textarea><button class="cta cta-primary">Envoyer</button></div><p class="fo-aussi">${aussi}</p><p class="fo-err" role="alert" hidden></p></form>`);
             dessinerSalons();
         }
         afficher(!suite || frais);
@@ -228,6 +251,53 @@
         if (!b) return;
         b.hidden = !m;
         if (m) { $('span', b).textContent = `Réponse à ${m.auteur} : ${m.texte || 'image'}`; $('.fo-ecrire textarea').focus(); }
+    }
+
+    // ----- nouveau message prive -----
+    function nouveauMp() {
+        $('.fo-zone').innerHTML = `<div class="fo-tete">${retour('Salons')}<h2>Nouveau message</h2></div><div class="fo-reglages">
+            <label class="fo-cherche">À qui veux-tu écrire ?<input id="fo-qui" placeholder="Pseudo du coach" autocomplete="off" maxlength="40"></label>
+            <div id="fo-trouves" class="fo-trouves"></div><p class="fo-err" role="alert" hidden></p></div>`;
+        $('#fo-qui').focus();
+    }
+    let recherche = 0;
+    async function chercherCoach(texte) {
+        const n = ++recherche, boite = $('#fo-trouves');
+        if (texte.trim().length < 2) { boite.innerHTML = ''; return; }
+        try {
+            const d = await api('forum/coachs?q=' + encodeURIComponent(texte.trim()));
+            if (n !== recherche || !$('#fo-trouves')) return;
+            boite.innerHTML = d.coachs.map(c => `<button type="button" data-mp="${c.id}">${ICONE.mp}<span>${esc(c.pseudo)}</span></button>`).join('') || '<p class="fo-vide">Aucun coach trouvé.</p>';
+        } catch (e) { boite.innerHTML = `<p class="fo-err">${esc(e.message)}</p>`; }
+    }
+    // ----- alertes Discord -----
+    function compteDiscord(retourOauth) {
+        const r = etat.discord || {};
+        const message = retourOauth === 'ok' ? '<p class="fo-bien">C’est fait : ton compte Discord est relié.</p>' : retourOauth === 'refus' ? '<p class="fo-alerte">La liaison n’a pas abouti. Réessaie.</p>' : '';
+        $('.fo-zone').innerHTML = `<div class="fo-tete">${retour('Salons')}<h2>Alertes Discord</h2></div><div class="fo-reglages">${message}
+            <p>Quand un coach t’envoie un message privé ici, le robot du forum peut te prévenir par un message privé sur Discord.</p>
+            ${r.relie ? `<p>Compte relié : <b>${esc(r.relie)}</b>.</p><p><button type="button" class="cta" id="fo-delier">Ne plus être prévenu</button></p>`
+                : '<p>Il suffit de relier ton compte Discord une fois. Le site ne voit que ton nom Discord, rien d’autre.</p><p><a class="cta cta-primary" style="color:#0a1628" href="/api/forum/discord/relier">Relier mon compte Discord</a></p>'}
+            <p><small>Pour recevoir l’alerte, il faut être sur le serveur Discord du jeu et accepter les messages privés de ses membres.</small></p></div>`;
+    }
+    // ----- reactions -----
+    function palette(ligne) {
+        racine.querySelectorAll('.fo-palette').forEach(p => p.remove());
+        if (!ligne) return;
+        const p = document.createElement('div');
+        p.className = 'fo-palette';
+        p.setAttribute('role', 'menu');
+        p.innerHTML = PALETTE.map(e => `<button type="button" data-reac="${e}" role="menuitem">${e}</button>`).join('');
+        ligne.appendChild(p);
+        p.querySelector('button').focus();
+    }
+    async function reagir(m, emoji) {
+        palette(null);
+        try {
+            const d = await api('forum/reactions/' + m.id, { method: 'POST', corps: { emoji } });
+            m.reactions = d.reactions;
+            afficher();
+        } catch (err) { alert(err.message); }
     }
 
     // ----- reglages (admin) -----
@@ -263,6 +333,7 @@
 
     racine.addEventListener('click', async e => {
         const b = e.target.closest('button'), ligne = e.target.closest('.fo-msg');
+        if (!e.target.closest('.fo-palette, [data-choisir]')) palette(null);
         if (!b) {
             if (ligne && !e.target.closest('a')) { const c = ligne.classList.contains('choisi'); racine.querySelectorAll('.choisi').forEach(x => x.classList.remove('choisi')); ligne.classList.toggle('choisi', !c); }
             return;
@@ -285,6 +356,19 @@
                 racine.querySelectorAll('#fo-liste .fo-neuf').forEach(x => x.remove());
                 dessinerSalons();
             } catch (err) { b.disabled = false; alert(err.message); }
+        } else if (b.hasAttribute('data-choisir')) {
+            const deja = ligne && ligne.querySelector('.fo-palette');
+            palette(deja ? null : ligne);
+        } else if (b.dataset.reac && m) reagir(m, b.dataset.reac);
+        else if (b.dataset.mp) {
+            b.disabled = true;
+            try {
+                const d = await api('forum/mp', { method: 'POST', corps: { userId: Number(b.dataset.mp) } });
+                etat = Object.assign(etat, await api('forum'));
+                aller('salon/' + d.conversation);
+            } catch (err) { b.disabled = false; alert(err.message); }
+        } else if (b.id === 'fo-delier') {
+            try { await api('forum/discord/delier', { method: 'POST' }); etat = Object.assign(etat, await api('forum')); aller('compte/'); } catch (err) { alert(err.message); }
         } else if (b.classList.contains('spoil')) b.classList.add('vu');
         else if (b.id === 'fo-creer') { const f = $('.fo-nouveau'); f.hidden = !f.hidden; if (!f.hidden) $('#fo-titre').focus(); }
         else if (b.id === 'fo-annuler') repondre(null);
@@ -305,7 +389,7 @@
                 fil.scrollTop = fil.scrollHeight - h;
             } catch (err) { b.disabled = false; b.textContent = err.message; }
         } else if (b.hasAttribute('data-supprimer')) {
-            if (!confirm('Supprimer ce message du forum et de Discord ?')) return;
+            if (!confirm(donnees.local ? 'Supprimer ce message ?' : 'Supprimer ce message du forum et de Discord ?')) return;
             try { await api('forum/messages/' + m.id, { method: 'DELETE' }); messages = messages.filter(x => x.id !== m.id); afficher(); } catch (err) { alert(err.message); }
         } else if (b.hasAttribute('data-bloquer')) {
             if (!confirm(`Empêcher ${m.auteur} d’écrire sur le forum depuis le jeu ?`)) return;
@@ -339,6 +423,8 @@
             }
         } catch (err) { erreur(f, err); } finally { occuper(f, false); }
     });
+    racine.addEventListener('input', e => { if (e.target.id === 'fo-qui') chercherCoach(e.target.value); });
+    racine.addEventListener('keydown', e => { if (e.key === 'Escape' && racine.querySelector('.fo-palette')) palette(null); });
     racine.addEventListener('input', e => { if (e.target.matches('.fo-ecrire textarea')) { e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 4 + 'px'; } });
     // ordinateur : Entree envoie, Maj+Entree va a la ligne
     racine.addEventListener('keydown', e => {
