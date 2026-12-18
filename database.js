@@ -2173,4 +2173,39 @@ if (db.prepare('SELECT patch_jorgensen_tomas_effet_20261120 AS p FROM jeu_etat W
     db.prepare('UPDATE jeu_etat SET patch_jorgensen_tomas_effet_20261120 = 1 WHERE id = 1').run();
 }
 
+// Correctif unique demande par l'utilisateur (admin) le 2026-12-18 : suppression des 25 comptes
+// inscrits SANS AUCUN personnage (liste relevee le meme jour, inscrits du 11/08 au 20/11/2026,
+// tous role coach, sans pronostic ni article). Meme traitement que /api/compte/supprimer :
+// compte anonymise (e-mail .invalid, mot de passe aleatoire, pseudo « Compte supprime #id »,
+// discord/IP effaces, supprime = 1), sessions fermees. Garde-fous : un compte qui a cree un
+// personnage depuis, n'est pas « coach » ou est deja supprime n'est PAS touche.
+try { db.exec("ALTER TABLE jeu_etat ADD COLUMN patch_comptes_sans_perso_20261218 INTEGER DEFAULT 0"); } catch (e) {}
+if (db.prepare('SELECT patch_comptes_sans_perso_20261218 AS p FROM jeu_etat WHERE id = 1').get().p === 0) {
+    const bcryptP = require('bcrypt');
+    const cryptoP = require('crypto');
+    const IDS = [18, 19, 28, 42, 82, 83, 89, 98, 99, 106, 116, 117, 119, 129, 130, 134, 137, 138, 145, 148, 150, 151, 152, 154, 158];
+    const supprimes = [], ignores = [];
+    db.transaction(function () {
+        IDS.forEach(function (id) {
+            const u = db.prepare('SELECT id, role, supprime FROM users WHERE id = ?').get(id);
+            const persos = db.prepare('SELECT COUNT(*) AS n FROM players WHERE user_id = ?').get(id).n;
+            if (!u || u.supprime || u.role !== 'coach' || persos > 0) { ignores.push(id + (u ? ' (role ' + u.role + ', supprime ' + u.supprime + ', persos ' + persos + ')' : ' (absent)')); return; }
+            db.prepare(`
+                UPDATE users SET email = ?, password_hash = ?, pseudo = ?, discord = NULL, ip_inscription = NULL,
+                    reset_token = NULL, reset_token_expire = NULL, est_redacteur = 0, est_beta_testeur = 0,
+                    renommage_requis_type = NULL, renommage_requis_motif = NULL,
+                    supprime = 1, date_suppression = ?
+                WHERE id = ?
+            `).run('compte-supprime-' + id + '@supprime.invalid', bcryptP.hashSync(cryptoP.randomBytes(32).toString('hex'), 10),
+                'Compte supprimé #' + id, new Date().toISOString(), id);
+            ['forum_lectures', 'forum_reactions', 'forum_comptes'].forEach(function (t) { try { db.prepare('DELETE FROM ' + t + ' WHERE user_id = ?').run(id); } catch (e) { /* table absente */ } });
+            db.prepare('DELETE FROM sessions WHERE user_id = ?').run(id);
+            supprimes.push(id);
+        });
+    })();
+    console.log('[patch_comptes_sans_perso_20261218] ' + supprimes.length + ' compte(s) supprime(s) : ' + supprimes.join(', '));
+    if (ignores.length) console.log('[patch_comptes_sans_perso_20261218] NON touches : ' + ignores.join(' ; '));
+    db.prepare('UPDATE jeu_etat SET patch_comptes_sans_perso_20261218 = 1 WHERE id = 1').run();
+}
+
 module.exports = db;
