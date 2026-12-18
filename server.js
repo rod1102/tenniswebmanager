@@ -10001,6 +10001,8 @@ app.get('/api/bot/affiches', routeBot(function (req) {
             const vivants = db.prepare('SELECT * FROM tournoi_joueurs WHERE tournoi_id = ? AND tour_elimine IS NULL ORDER BY position_tableau').all(t.id);
             if (vivants.length < 2) return;
             const tour = ROUND_LABELS[vivants.length] || (vivants.length + 'e de finale');
+            const entreeCal = CALENDRIER_TOURNOIS.find(function (e) { return e.id === t.calendrier_id; });
+            const indoor = !!(entreeCal && entreeCal.indoor);
             const niveau = function (j) {
                 if (!j.est_reel || !j.player_id) return j.niveau;
                 const p = lirePlayer.get(j.player_id);
@@ -10013,7 +10015,7 @@ app.get('/api/bot/affiches', routeBot(function (req) {
                 const a = vivants[i], b = vivants[i + 1];
                 if (a.nom === 'BYE' || b.nom === 'BYE') continue;
                 affiches.push({ moyenne: (niveau(a) + niveau(b)) / 2,
-                    tournoi: { id: t.id, nom: t.nom, categorie: t.categorie, surface: t.surface }, tour,
+                    tournoi: { id: t.id, nom: t.nom, categorie: t.categorie, surface: t.surface, indoor: indoor }, tour,
                     joueur1: joueur(a), joueur2: joueur(b) });
             }
         });

@@ -136,7 +136,7 @@ const affiches=async()=>{const o={};
  await Promise.all(['ATP','WTA'].map(async c=>{try{const d=await api('bot/affiches?limite=4&circuit='+c);if(d.affiches.length)o[c]=d.affiches}catch{}}));
  const dispo=['ATP','WTA'].filter(c=>o[c]);if(!dispo.length)return;
  const voir=c=>{const l=o[c];$('wt').textContent='Les meilleures affiches '+c;$('wim').style.setProperty('--w','#123a73');
-  $('aff').innerHTML=l.map(m=>`<li style="--f:${FOND[m.tournoi.surface]}"><p class="ou">${esc(m.tournoi.nom)} · ${esc(m.tour)}</p>${[m.joueur1,m.joueur2].map(j=>`<div>${fl(j.drapeau)}<span>${esc(nom(j.nom))}<small>${esc(j.coach||'')}</small></span></div>`).join('')}</li>`).join('')};
+  $('aff').innerHTML=l.map(m=>`<li style="--f:${m.tournoi.indoor?'#5b2a9e':FOND[m.tournoi.surface]}"><p class="ou">${esc(m.tournoi.nom)} · ${esc(m.tour)}</p>${[m.joueur1,m.joueur2].map(j=>`<div>${fl(j.drapeau)}<span>${esc(nom(j.nom))}<small>${esc(j.coach||'')}</small></span></div>`).join('')}</li>`).join('')};
  $('qf').hidden=dispo.length<2;seg(['qa','qw'],k=>voir(k?'WTA':'ATP'));voir(dispo[0]);$('wim').hidden=false};
 
 // Version visiteur ou coach connecte
