@@ -10,6 +10,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=20261127b">
+    <style>
+        /* coachs absents depuis plus d'un mois (2026-12-18) */
+        .classement-table tr.coach-absent td, .classement-table tr.coach-absent a.lien-adversaire { color: #ff9f43 !important; }
+        .annuaire-note { margin: 16px 4px 0; font-size: 14px; color: #8B98A5; }
+        .annuaire-note b { color: #ff9f43; }
+    </style>
 </head>
 <body>
     <div class="dashboard-page">
@@ -53,6 +59,7 @@
                     </thead>
                     <tbody id="annuaire-body"></tbody>
                 </table>
+                <p class="annuaire-note" id="annuaire-note" hidden><b>En orange</b> : coach qui ne s'est pas connecté au jeu depuis plus d'un mois (ainsi que ses joueurs).</p>
             </div>
         </div>
     </div>
@@ -89,6 +96,7 @@
         function afficherJoueurs(circuit) {
             const corps = document.getElementById('annuaire-body');
             document.getElementById('annuaire-thead').innerHTML = '<tr><th>Joueur</th><th>Coach</th></tr>';
+            document.getElementById('annuaire-note').hidden = true;
 
             const liste = joueursData[circuit];
             if (!liste || liste.length === 0) {
@@ -107,18 +115,20 @@
                     html += `<tr class="classement-separateur"><td colspan="2">${flagImg(j.drapeau)} <a class="lien-adversaire" href="pays.html?nation=${encodeURIComponent(j.nationalite)}">${j.nationalite}</a> <span style="color:#8B98A5; font-weight:400;">(${compteParNation[j.nationalite]})</span></td></tr>`;
                 }
                 html += `
-                    <tr>
+                    <tr${j.absent ? ' class="coach-absent" title="Coach absent depuis plus d\'un mois"' : ''}>
                         <td><a class="lien-adversaire" href="adversaire.html?type=reel&id=${j.playerId}">${formaterNom(j.prenom, j.nom)}</a>${j.estCapitaine ? ' <span title="Capitaine de la Coupe Davis / Fed Cup">🎽</span>' : ''}</td>
                         <td><a class="lien-adversaire" href="coach.html?id=${j.coachUserId}">${j.coachNom}</a></td>
                     </tr>
                 `;
             });
             corps.innerHTML = html;
+            document.getElementById('annuaire-note').hidden = !liste.some(function (j) { return j.absent; });
         }
 
         function afficherCoachs() {
             const corps = document.getElementById('annuaire-body');
             document.getElementById('annuaire-thead').innerHTML = '<tr><th>Coach</th><th>Joueur ATP</th><th>Joueuse WTA</th></tr>';
+            document.getElementById('annuaire-note').hidden = true;
 
             if (!coachsData || coachsData.length === 0) {
                 corps.innerHTML = '<tr><td colspan="3" class="match-hint">Aucun coach pour le moment.</td></tr>';
@@ -129,13 +139,14 @@
                 const nomJoueur = c.joueur ? `<a class="lien-adversaire" href="adversaire.html?type=reel&id=${c.joueur.id}">${flagImg(c.joueur.drapeau)} ${formaterNom(c.joueur.prenom, c.joueur.nom)}</a>` : '—';
                 const nomJoueuse = c.joueuse ? `<a class="lien-adversaire" href="adversaire.html?type=reel&id=${c.joueuse.id}">${flagImg(c.joueuse.drapeau)} ${formaterNom(c.joueuse.prenom, c.joueuse.nom)}</a>` : '—';
                 return `
-                    <tr>
+                    <tr${c.absent ? ' class="coach-absent" title="Coach absent depuis plus d\'un mois"' : ''}>
                         <td><a class="lien-adversaire" href="coach.html?id=${c.userId}">${c.nomTri || '—'}</a></td>
                         <td>${nomJoueur}</td>
                         <td>${nomJoueuse}</td>
                     </tr>
                 `;
             }).join('');
+            document.getElementById('annuaire-note').hidden = !coachsData.some(function (c) { return c.absent; });
         }
 
         function afficherOnglet() {

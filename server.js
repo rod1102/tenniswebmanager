@@ -315,7 +315,26 @@ function authentifier(req, res, next) {
     }
 
     req.userId = session.user_id;
+    noterVisite(session.user_id);
     next();
+}
+// Derniere visite d'un coach (2026-12-18) : ecrite au plus une fois par heure et par coach.
+const visitesNotees = new Map();
+function noterVisite(userId) {
+    const maintenant = Date.now();
+    if (maintenant - (visitesNotees.get(userId) || 0) < 3600000) return;
+    visitesNotees.set(userId, maintenant);
+    try { db.prepare("UPDATE users SET derniere_visite = datetime('now') WHERE id = ?").run(userId); } catch (e) { /* jamais bloquant */ }
+}
+// Coachs absents depuis plus d'un mois : ni visite notee, ni connexion (session creee) depuis 30 jours.
+// Avant le 2026-12-18 seules les connexions etaient datees (une session dure 30 jours).
+function coachsAbsentsUnMois() {
+    return new Set(db.prepare(`
+        SELECT u.id FROM users u
+        WHERE COALESCE(u.supprime, 0) = 0
+          AND COALESCE(u.derniere_visite, '') < datetime('now', '-30 days')
+          AND NOT EXISTS (SELECT 1 FROM sessions s WHERE s.user_id = u.id AND s.date_creation >= datetime('now', '-30 days'))
+    `).all().map(function (r) { return r.id; }));
 }
 
 // Mises a jour de l'appli mobile servies par le site (2026-11-25, module fourni par
@@ -888,6 +907,58 @@ app.post('/api/deconnexion', (req, res) => {
 // planifies, coeurs, inscriptions a des tournois pas encore tires, candidature au
 // capitanat de la saison) et ne jouent plus que les tableaux deja tires, comme un
 // coach absent. Bio et photo (contenu ecrit par le coach) sont effacees.
+// Suppression d'un compte (anonymisation), partagee par /api/compte/supprimer et les
+// suppressions demandees par l'admin (2026-12-18) : personnages retires des tournois a
+// venir, donnees personnelles effacees, sessions fermees.
+function anonymiserCompte(user) {
+    const players = db.prepare('SELECT id, photo_avatar FROM players WHERE user_id = ?').all(user.id);
+    const etat = db.prepare('SELECT semaine_actuelle FROM jeu_etat WHERE id = 1').get();
+    const saison = nombreSaisonAffichee();
+    const photos = [];
+
+    db.transaction(function () {
+        players.forEach(function (p) {
+            // Inscriptions a des tournois pas encore tires (le tableau se rebalance,
+            // un rival reprend la place) - les tableaux deja tires restent tels quels.
+            db.prepare(`
+                SELECT t.* FROM tournoi_liste_attente tla
+                JOIN tournois t ON t.calendrier_id = tla.calendrier_id AND t.semaine = tla.semaine
+                WHERE tla.player_id = ? AND t.statut = 'inscriptions'
+            `).all(p.id).forEach(function (t) {
+                retirerInscriptionTournoi(p.id, t);
+                tracerInscription(p.id, user.id, t.calendrier_id, t.semaine, 'desinscription', 'compte_supprime', 'ok');
+            });
+            db.prepare('DELETE FROM tournoi_liste_attente WHERE player_id = ? AND semaine > ?').run(p.id, etat.semaine_actuelle);
+            db.prepare('DELETE FROM tournoi_favoris WHERE player_id = ?').run(p.id);
+            db.prepare('DELETE FROM plannings WHERE player_id = ?').run(p.id);
+            db.prepare('DELETE FROM coupe_candidatures WHERE player_id = ? AND saison = ?').run(p.id, saison);
+            db.prepare('DELETE FROM coupe_votes WHERE candidat_player_id = ? AND saison = ?').run(p.id, saison);
+            db.prepare('UPDATE players SET bio = NULL, photo_avatar = NULL WHERE id = ?').run(p.id);
+            if (p.photo_avatar) photos.push(p.photo_avatar);
+        });
+
+        // Mot de passe remplace par l'empreinte d'une valeur aleatoire jamais
+        // conservee : plus aucune connexion possible. E-mail unique (contrainte
+        // UNIQUE NOT NULL) mais en .invalid, qui ne peut jamais recevoir de courrier.
+        db.prepare(`
+            UPDATE users SET email = ?, password_hash = ?, pseudo = ?, discord = NULL, ip_inscription = NULL,
+                reset_token = NULL, reset_token_expire = NULL, est_redacteur = 0, est_beta_testeur = 0,
+                renommage_requis_type = NULL, renommage_requis_motif = NULL,
+                supprime = 1, date_suppression = ?
+            WHERE id = ?
+        `).run('compte-supprime-' + user.id + '@supprime.invalid',
+            bcrypt.hashSync(crypto.randomBytes(32).toString('hex'), 10),
+            'Compte supprimé #' + user.id, new Date().toISOString(), user.id);
+        forumDiscord.oublier(user.id);
+        db.prepare('DELETE FROM sessions WHERE user_id = ?').run(user.id);
+    })();
+
+    photos.forEach(function (photo) { fs.unlink(path.join(DOSSIER_DONNEES, photo), function () {}); });
+    // Le pseudo du coach apparait dans des resultats mis en cache (classements...).
+    _memoLourd.clear();
+    console.log('[compte_supprime] user ' + user.id + ' anonymise, ' + players.length + ' personnage(s) retires du jeu a venir');
+}
+
 app.post('/api/compte/supprimer', (req, res) => {
     try {
         const password = String((req.body && req.body.password) || '');
@@ -902,52 +973,7 @@ app.post('/api/compte/supprimer', (req, res) => {
             return res.status(401).json({ error: 'Mot de passe incorrect.' });
         }
 
-        const players = db.prepare('SELECT id, photo_avatar FROM players WHERE user_id = ?').all(user.id);
-        const etat = db.prepare('SELECT semaine_actuelle FROM jeu_etat WHERE id = 1').get();
-        const saison = nombreSaisonAffichee();
-        const photos = [];
-
-        db.transaction(function () {
-            players.forEach(function (p) {
-                // Inscriptions a des tournois pas encore tires (le tableau se rebalance,
-                // un rival reprend la place) - les tableaux deja tires restent tels quels.
-                db.prepare(`
-                    SELECT t.* FROM tournoi_liste_attente tla
-                    JOIN tournois t ON t.calendrier_id = tla.calendrier_id AND t.semaine = tla.semaine
-                    WHERE tla.player_id = ? AND t.statut = 'inscriptions'
-                `).all(p.id).forEach(function (t) {
-                    retirerInscriptionTournoi(p.id, t);
-                    tracerInscription(p.id, user.id, t.calendrier_id, t.semaine, 'desinscription', 'compte_supprime', 'ok');
-                });
-                db.prepare('DELETE FROM tournoi_liste_attente WHERE player_id = ? AND semaine > ?').run(p.id, etat.semaine_actuelle);
-                db.prepare('DELETE FROM tournoi_favoris WHERE player_id = ?').run(p.id);
-                db.prepare('DELETE FROM plannings WHERE player_id = ?').run(p.id);
-                db.prepare('DELETE FROM coupe_candidatures WHERE player_id = ? AND saison = ?').run(p.id, saison);
-                db.prepare('DELETE FROM coupe_votes WHERE candidat_player_id = ? AND saison = ?').run(p.id, saison);
-                db.prepare('UPDATE players SET bio = NULL, photo_avatar = NULL WHERE id = ?').run(p.id);
-                if (p.photo_avatar) photos.push(p.photo_avatar);
-            });
-
-            // Mot de passe remplace par l'empreinte d'une valeur aleatoire jamais
-            // conservee : plus aucune connexion possible. E-mail unique (contrainte
-            // UNIQUE NOT NULL) mais en .invalid, qui ne peut jamais recevoir de courrier.
-            db.prepare(`
-                UPDATE users SET email = ?, password_hash = ?, pseudo = ?, discord = NULL, ip_inscription = NULL,
-                    reset_token = NULL, reset_token_expire = NULL, est_redacteur = 0, est_beta_testeur = 0,
-                    renommage_requis_type = NULL, renommage_requis_motif = NULL,
-                    supprime = 1, date_suppression = ?
-                WHERE id = ?
-            `).run('compte-supprime-' + user.id + '@supprime.invalid',
-                bcrypt.hashSync(crypto.randomBytes(32).toString('hex'), 10),
-                'Compte supprimé #' + user.id, new Date().toISOString(), user.id);
-            forumDiscord.oublier(user.id);
-            db.prepare('DELETE FROM sessions WHERE user_id = ?').run(user.id);
-        })();
-
-        photos.forEach(function (photo) { fs.unlink(path.join(DOSSIER_DONNEES, photo), function () {}); });
-        // Le pseudo du coach apparait dans des resultats mis en cache (classements...).
-        _memoLourd.clear();
-        console.log('[compte_supprime] user ' + user.id + ' anonymise, ' + players.length + ' personnage(s) retires du jeu a venir');
+        anonymiserCompte(user);
 
         res.clearCookie('session_token', { path: '/' });
         res.json({ success: true });
@@ -10294,12 +10320,15 @@ app.get('/api/annuaire/joueurs/:circuit', (req, res) => {
                 .map(function (r) { return r.player_id; })
         );
 
-        const joueurs = classement.map(function (c) {
+        const absents = coachsAbsentsUnMois();
+        // joueurs des comptes supprimes : hors annuaire, comme l'onglet Coach (2026-12-18)
+        const supprimes = new Set(db.prepare('SELECT id FROM users WHERE supprime = 1').all().map(function (r) { return r.id; }));
+        const joueurs = classement.filter(function (c) { return !supprimes.has(c.userId); }).map(function (c) {
             return {
                 playerId: c.playerId, prenom: c.prenom, nom: c.nomFamille,
                 nationalite: c.nationalite, drapeau: c.drapeau, points: c.points,
                 coachNom: nomCoach(c.userId), coachUserId: c.userId,
-                estCapitaine: capitainesSet.has(c.playerId)
+                estCapitaine: capitainesSet.has(c.playerId), absent: absents.has(c.userId)
             };
         });
 
@@ -10323,12 +10352,14 @@ app.get('/api/annuaire/coachs', (req, res) => {
         const userIds = db.prepare("SELECT DISTINCT p.user_id FROM players p JOIN users u ON u.id = p.user_id WHERE p.statut = 'valide' AND COALESCE(u.supprime, 0) = 0").all()
             .map(function (r) { return r.user_id; });
 
+        const absents = coachsAbsentsUnMois();
         const coachs = userIds.map(function (userId) {
             const joueur = db.prepare("SELECT * FROM players WHERE user_id = ? AND type = 'joueur'").get(userId);
             const joueuse = db.prepare("SELECT * FROM players WHERE user_id = ? AND type = 'joueuse'").get(userId);
             return {
                 userId: userId,
                 nomTri: nomCoach(userId),
+                absent: absents.has(userId),
                 joueur: joueur ? { id: joueur.id, prenom: joueur.prenom, nom: joueur.nom, nationalite: joueur.nationalite, drapeau: drapeau(joueur.nationalite), statut: joueur.statut } : null,
                 joueuse: joueuse ? { id: joueuse.id, prenom: joueuse.prenom, nom: joueuse.nom, nationalite: joueuse.nationalite, drapeau: drapeau(joueuse.nationalite), statut: joueuse.statut } : null
             };
@@ -14940,6 +14971,30 @@ function simulerRubberDouble(tie, compoDomicile, compoExterieur) {
     );
 
     return { nationVainqueur, domicileGagne };
+}
+
+// Suppression unique demandee par l'utilisateur (admin) le 2026-12-18 : les 8 coachs qui n'ont
+// JAMAIS rien programme et sont inscrits depuis plus de 3 mois reels (avant le 2026-09-18) -
+// deja prevenus par le mail du 2026-11-23. Meme traitement que /api/compte/supprimer.
+// Garde-fous : compte toujours non supprime, role coach, et toujours aucune semaine
+// programmee (journal hors « afk ») - sinon il n'est pas touche.
+try { db.exec("ALTER TABLE jeu_etat ADD COLUMN patch_inactifs_3mois_20261218 INTEGER DEFAULT 0"); } catch (e) {}
+if (db.prepare('SELECT patch_inactifs_3mois_20261218 AS p FROM jeu_etat WHERE id = 1').get().p === 0) {
+    const CIBLES = { 85: 'Sorikai', 88: 'Frost', 92: 'angelo', 93: 'Milo', 96: 'Tempaah', 109: 'Mervvyn', 111: 'Thabo', 121: 'Jean-Eudes RUEL' };
+    const faits = [], ignores = [];
+    Object.keys(CIBLES).forEach(function (cle) {
+        const id = Number(cle);
+        const user = db.prepare('SELECT id, role, pseudo, supprime FROM users WHERE id = ?').get(id);
+        const joue = db.prepare("SELECT COUNT(*) AS n FROM journal_semaine_joueur j JOIN players p ON p.id = j.player_id WHERE p.user_id = ? AND j.action_prevue != 'afk'").get(id).n;
+        if (!user || user.supprime || user.role !== 'coach' || joue > 0 || (user.pseudo || '').trim() !== CIBLES[cle]) {
+            ignores.push(id + ' ' + JSON.stringify({ pseudo: user && user.pseudo, role: user && user.role, supprime: user && user.supprime, joue: joue }));
+            return;
+        }
+        try { anonymiserCompte(user); faits.push(id + ' ' + CIBLES[cle]); } catch (e) { ignores.push(id + ' erreur ' + e.message); }
+    });
+    console.log('[patch_inactifs_3mois_20261218] ' + faits.length + ' compte(s) supprime(s) : ' + faits.join(', '));
+    if (ignores.length) console.log('[patch_inactifs_3mois_20261218] NON touches : ' + ignores.join(' ; '));
+    db.prepare('UPDATE jeu_etat SET patch_inactifs_3mois_20261218 = 1 WHERE id = 1').run();
 }
 
 const serveurHttp = app.listen(PORT, () => {

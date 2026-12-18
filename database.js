@@ -793,6 +793,8 @@ const migrations = [
     // utilisations restantes d'un lien genere par l'admin (NULL = 1 seule, cas normal)
     "ALTER TABLE users ADD COLUMN reset_token_utilisations INTEGER",
     "ALTER TABLE users ADD COLUMN est_redacteur INTEGER DEFAULT 0",
+    // date de la derniere visite (requete connectee), 2026-12-18 : coachs absents depuis un mois en orange dans l'annuaire
+    "ALTER TABLE users ADD COLUMN derniere_visite TEXT",
     "ALTER TABLE matchs ADD COLUMN balles_break_sauvees INTEGER DEFAULT 0",
     "ALTER TABLE coupe_equipes ADD COLUMN position INTEGER",
     "ALTER TABLE coupe_rubbers ADD COLUMN domicile_id2 INTEGER",
