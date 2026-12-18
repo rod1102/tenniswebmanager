@@ -45,12 +45,14 @@
     }).catch(() => {});
 
     const jauge = (v, max, c) => {
+        const t = nombre(v);
         const p = Math.max(0, Math.min(1, v / (max || 100))) * 188.5;
         return '<svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30" fill="none" stroke="#ffffff24" stroke-width="7"/>' +
             (p ? `<circle cx="36" cy="36" r="30" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${p} 200" transform="rotate(-90 36 36)"/>` : '') +
-            `<text x="36" y="44">${Math.round(v)}</text></svg>`;
+            `<text x="36" y="${t.length > 4 ? 42 : 44}"${t.length > 4 ? ' class="long"' : ''}>${t}</text></svg>`;
     };
-    const nombre = v => Number(v).toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+    // 2 chiffres apres la virgule (sauf pour un nombre entier, ex. l'energie)
+    const nombre = v => Number(v).toLocaleString('fr-FR', Number.isInteger(Number(v)) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
     // ----- fiche de mes joueurs : la longue carte devient un hero, 4 jauges et des blocs -----
     function ranger(carte) {

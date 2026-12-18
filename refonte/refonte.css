@@ -168,7 +168,7 @@ body.rf{display:flex;flex-direction:column;min-height:100vh}.rf>:is(.rf-haut,.da
 .rf .avatar-actions{justify-content:flex-start;margin:12px 0 0}.rf .avatar-actions button{font-size:14px;color:#fff;border-color:#ffffff80}.rf .avatar-format-hint{display:none}
 .rf-jauges{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
 .rf-jauges div{background:var(--bloc);border-radius:20px;padding:16px;display:flex;align-items:center;gap:16px}
-.rf-jauges svg{width:78px;flex:none}.rf-jauges text{font:900 23px var(--t);fill:#fff;text-anchor:middle}
+.rf-jauges svg{width:78px;flex:none}.rf-jauges text{font:900 23px var(--t);fill:#fff;text-anchor:middle}.rf-jauges text.long{font-size:15.5px;letter-spacing:-.02em}
 .rf-jauges b{display:block;font:700 22px/1.1 var(--t)}.rf-jauges small{font-size:14.5px;color:var(--doux)}
 .rf-deux{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;align-items:start}
 .rf #player-card-container .player-summary{background:none;padding:0;border-radius:0;overflow:visible;display:grid;gap:18px}
