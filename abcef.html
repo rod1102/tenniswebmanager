@@ -38,6 +38,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-grad
 .eq.dr::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--dr) center/cover;opacity:.55}
 .eq.dr::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0a1628f2 0%,#0a1628b3 50%,#0a162840 100%)}.eq img.av{width:58px}.eq b{display:block}.eq strong{margin-left:auto;font:900 32px/1 var(--t)}.eq small{font-size:14px;color:#4a5a6e}
 main{padding-block:34px 56px}section+section{margin-top:44px}
+.bande{margin-top:60px}#afaire-s+.bande,main>.bande:first-of-type{margin-top:0}#afaire-s{margin-bottom:56px}.st{display:flex;align-items:center;gap:16px;margin:0 0 22px;font:700 14px/1 "IBM Plex Sans",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--lime)}.st::after{content:"";flex:1;height:1px;background:var(--trait)}.trois{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px;align-items:start}.todo{grid-template-columns:repeat(auto-fill,minmax(420px,1fr))!important}
 .tete{display:flex;justify-content:space-between;align-items:end;gap:14px;margin-bottom:16px;flex-wrap:wrap}.tete>a{font-weight:600;font-size:15px;color:var(--lime)}
 .actus{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}.actus img{aspect-ratio:4/3;object-fit:cover;border-radius:14px;width:100%}.rien{aspect-ratio:4/3;border-radius:14px;background:#1c5fb8;display:grid;place-items:center}.rien img{width:90px!important;aspect-ratio:auto!important}.actus h3{margin:12px 0 6px;font-size:22px;text-wrap:balance}.actus p{font-size:15px;color:var(--doux)}
 .anc{margin-top:22px;border-top:1px solid var(--trait)}.anc a{display:flex;gap:16px;padding:11px 0;border-bottom:1px solid var(--trait)}.anc b{flex:0 0 130px;color:var(--doux);font-weight:600}
@@ -61,7 +62,7 @@ footer{background:#060d18;padding-block:26px;font-size:15px;color:var(--doux)}fo
 [hidden]{display:none!important}
 @media(max-width:1330px){.deux{grid-template-columns:minmax(0,1fr) 300px}.actus,.aff,.vq{grid-template-columns:1fr 1fr}.tours{grid-template-columns:1fr}}
 @media(max-width:820px){.deux{grid-template-columns:minmax(0,1fr)}.lead{min-height:430px}}
-@media(max-width:560px){.vq{grid-template-columns:1fr}.todo li{flex-wrap:wrap}.actus{grid-template-columns:1fr}.actus a{display:grid;grid-template-columns:120px 1fr;gap:0 14px;align-items:start}.actus img{grid-row:span 3;aspect-ratio:1}.rien{aspect-ratio:4/3;border-radius:14px;background:#1c5fb8;display:grid;place-items:center}.rien img{width:90px!important;aspect-ratio:auto!important}.actus h3{margin-top:4px;font-size:20px}.actus p{display:none}.aff{grid-template-columns:1fr}.anc a{flex-direction:column;gap:0}.anc b{flex:none}.lead div{padding-inline:18px}}
+@media(max-width:560px){.todo{grid-template-columns:1fr!important}.vq{grid-template-columns:1fr}.todo li{flex-wrap:wrap}.actus{grid-template-columns:1fr}.actus a{display:grid;grid-template-columns:120px 1fr;gap:0 14px;align-items:start}.actus img{grid-row:span 3;aspect-ratio:1}.rien{aspect-ratio:4/3;border-radius:14px;background:#1c5fb8;display:grid;place-items:center}.rien img{width:90px!important;aspect-ratio:auto!important}.actus h3{margin-top:4px;font-size:20px}.actus p{display:none}.aff{grid-template-columns:1fr}.anc a{flex-direction:column;gap:0}.anc b{flex:none}.lead div{padding-inline:18px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 
@@ -74,21 +75,34 @@ footer{background:#060d18;padding-block:26px;font-size:15px;color:var(--doux)}fo
 <div class="pave log v"><h2>Connexion</h2><form id="login"><label>Adresse e-mail<input type="email" id="email" autocomplete="email" required></label><label>Mot de passe<input type="password" id="password" autocomplete="current-password" required></label><p class="err" id="err" role="alert"></p><button class="btn p">Se connecter</button></form><p class="liens"><a href="mot-de-passe-oublie.html">Mot de passe oublié ?</a></p><div class="sep"><h3>Nouveau ici ?</h3><p>Crée ton joueur et ta joueuse, puis entraîne-les semaine après semaine.</p><a class="btn" href="inscription.html">Rejoindre le jeu</a><a href="regles.html" style="text-decoration:underline;font-size:15px">Lire les règles</a></div></div>
 <div class="pave log sombre c" hidden><h2>Mon équipe</h2><div id="equipe"></div><div class="sep"><a class="btn p" href="planification-saison.html">Planifier la semaine</a><a class="btn" href="matchs.html">Voir mes matchs</a><a class="btn" href="pronostics.html">Faire mes pronos</a></div></div>
 </div></div></header>
-<main class="in"><div id="avent-bandeau" class="col-scope c" hidden></div><div class="deux"><div>
+<main class="in"><div id="avent-bandeau" class="col-scope c" hidden></div>
 <section id="afaire-s" hidden><div class="tete"><h2>À faire cette semaine</h2></div><ul class="todo" id="afaire"></ul></section>
-<section><div class="tete"><h2>Les actus du circuit</h2><a href="presse.html">Toute la presse</a></div><div class="actus" id="actus"></div><ul class="anc" id="anc"></ul></section>
+<div class="bande"><p class="st">En ce moment sur le circuit</p>
+<div class="deux"><div>
 <section class="wim" id="wim" hidden><div class="tete"><div><h2 id="wt"></h2><p>Les matchs les plus relevés du prochain tour, tous tournois confondus.</p></div><div class="seg" id="qf" role="group" aria-label="Tableau"><button id="qa" aria-pressed="true">ATP</button><button id="qw" aria-pressed="false">WTA</button></div></div><ul class="aff" id="aff"></ul></section>
 <section><div class="tete"><h2>Les tournois</h2><a href="tournois.html">Tout le calendrier</a></div><div class="tours" id="tours"></div></section>
 <section id="vainq-s" hidden><div class="tete"><h2>Derniers vainqueurs</h2><a href="tournois.html">Tous les tournois</a></div><ul class="vq" id="vainq"></ul></section>
-<section><div class="tete"><h2>La saison 1 en vidéo</h2></div><video controls playsinline preload="none" poster="videos/twm-recap-saison1.jpg"><source src="videos/twm-recap-saison1.mp4" type="video/mp4"></video></section>
 </div><aside>
 <div class="pave cl"><div class="tete" style="margin-bottom:8px"><h2 style="font-size:28px">Top 10</h2><div class="seg" id="typ" role="group" aria-label="Type de classement"><button id="tl" aria-pressed="true">Live</button><button id="tr" aria-pressed="false">Race</button></div></div><h3>ATP</h3><ol id="cATP"></ol><h3 style="margin-top:24px">WTA</h3><ol id="cWTA"></ol><a class="tout" href="classements.html">Classements complets</a></div>
+</aside></div>
+</div>
+<div class="bande"><p class="st">Actus et histoire</p>
+<div class="deux"><div>
+<section><div class="tete"><h2>Les actus du circuit</h2><a href="presse.html">Toute la presse</a></div><div class="actus" id="actus"></div><ul class="anc" id="anc"></ul></section>
+<section><div class="tete"><h2>La saison 1 en vidéo</h2></div><video controls playsinline preload="none" poster="videos/twm-recap-saison1.jpg"><source src="videos/twm-recap-saison1.mp4" type="video/mp4"></video></section>
+</div><aside>
 <div class="pave rec" id="rec-s" hidden><div class="tete" style="margin-bottom:6px"><h2 style="font-size:28px" id="rec-t">Records</h2></div><ul id="rec"></ul><a class="tout" href="statistiques.html">Tous les records</a></div>
 <div class="pave cap"><h2>Coupe Davis et BJK Cup</h2><p id="coupes">Retrouve les tableaux des deux compétitions par équipes.</p><a class="btn s" href="coupe.html">Voir les tableaux</a></div>
+</aside></div>
+</div>
+<div class="bande"><p class="st">La communauté</p>
+<div class="trois">
 <div class="pave fo" id="fo-s" hidden><h2 style="font-size:28px">Ça discute sur le forum</h2><ul id="fo"></ul><a class="tout" href="forum.html">Ouvrir le forum</a></div>
 <div class="pave nvx" id="nvx-s" hidden><h2 style="font-size:28px">Bienvenue aux nouveaux coachs</h2><ul id="nvx"></ul><a class="tout" href="annuaire.html">Tout l’annuaire</a></div>
-<div class="pave" style="background:#4f46c8"><h2>La communauté</h2><p style="margin:8px 0 14px">Résultats, débats et annonces : les coachs se retrouvent sur Discord.</p><a class="btn s" href="https://discord.gg/G4NrCJQaxC">Rejoindre le Discord</a></div>
-</aside></div></main>
+<div class="pave" style="background:#4f46c8"><h2 style="font-size:28px">Sur Discord</h2><p style="margin:8px 0 14px">Résultats, débats et annonces : les coachs se retrouvent sur Discord.</p><a class="btn s" href="https://discord.gg/G4NrCJQaxC">Rejoindre le Discord</a></div>
+</div>
+</div>
+</main>
 <footer><div class="in"><p>Tennis Web Manager</p><a href="regles.html">Règles</a><a href="confidentialite.html">Confidentialité</a><a href="https://discord.gg/G4NrCJQaxC">Discord</a></div></footer>
 <script>
 {
