@@ -277,3 +277,4 @@ body.rf{display:flex;flex-direction:column;min-height:100vh}.rf>:is(.rf-haut,.da
 .rf .classement-detaille .classement-joueur-cell{width:172px}.rf .classement-detaille .classement-joueur-cell .lien-adversaire{white-space:normal}
 }
 @media(max-width:640px){.rf .classement-detaille .classement-table{width:max-content;min-width:100%}.rf .classement-detaille .classement-table td.pts{white-space:nowrap}}
+#semaine-info-container{scroll-margin-top:84px}

@@ -73,7 +73,7 @@ footer{background:#060d18;padding-block:26px;font-size:15px;color:var(--doux)}fo
 <div class="deux une">
 <a class="lead" id="lead" href="presse.html"></a>
 <div class="pave log v"><h2>Connexion</h2><form id="login"><label>Adresse e-mail<input type="email" id="email" autocomplete="email" required></label><label>Mot de passe<input type="password" id="password" autocomplete="current-password" required></label><p class="err" id="err" role="alert"></p><button class="btn p">Se connecter</button></form><p class="liens"><a href="mot-de-passe-oublie.html">Mot de passe oublié ?</a></p><div class="sep"><h3>Nouveau ici ?</h3><p>Crée ton joueur et ta joueuse, puis entraîne-les semaine après semaine.</p><a class="btn" href="inscription.html">Rejoindre le jeu</a><a href="regles.html" style="text-decoration:underline;font-size:15px">Lire les règles</a></div></div>
-<div class="pave log sombre c" hidden><h2>Mon équipe</h2><div id="equipe"></div><div class="sep"><a class="btn p" href="planification-saison.html">Planifier la semaine</a><a class="btn" href="matchs.html">Voir mes matchs</a><a class="btn" href="pronostics.html">Faire mes pronos</a></div></div>
+<div class="pave log sombre c" hidden><h2>Mon équipe</h2><div id="equipe"></div><div class="sep"><a class="btn p" id="planifier" href="joueur.html?type=joueur#planifier">Planifier la semaine</a><a class="btn" href="matchs.html">Voir mes matchs</a><a class="btn" href="pronostics.html">Faire mes pronos</a></div></div>
 </div></div></header>
 <main class="in"><div id="avent-bandeau" class="col-scope c" hidden></div>
 <section id="afaire-s" hidden><div class="tete"><h2>À faire cette semaine</h2></div><ul class="todo" id="afaire"></ul></section>
@@ -196,7 +196,7 @@ const extras=()=>{
 let pseudo='';const saluer=()=>{$('salut').textContent=(pseudo?`Content de te revoir, ${pseudo}.`:'Content de te revoir.')+($('salut').dataset.d||'')};
 const montrer=k=>{con=!!k;document.documentElement.classList.toggle('co',con);document.querySelectorAll('.v').forEach(e=>e.hidden=con);document.querySelectorAll('.c').forEach(e=>e.hidden=!con);classer()};
 if(uid)Promise.all([api('joueurs/'+uid),api('utilisateur/'+uid).catch(()=>null)]).then(async([d,u])=>{
- mes=d.players.filter(p=>p.statut==='valide');pseudo=u?.user?.pseudo||'';saluer();montrer(1);extras();
+ mes=d.players.filter(p=>p.statut==='valide');{const x=mes.find(p=>p.points_experience>0)||mes[0];if(x)$('planifier').href=`joueur.html?type=${x.type}#planifier`}pseudo=u?.user?.pseudo||'';saluer();montrer(1);extras();
  const rangs=(await Promise.all(['ATP','WTA'].map(c=>(cl[c+'live']??=api(`bot/classement/${c}?type=live`).then(d=>d.classement)).catch(()=>[])))).flat();
  $('equipe').innerHTML=mes.map(p=>{const r=rangs.find(j=>j.id==='joueur:'+p.id);const d=r&&/^[a-z-]+$/.test(r.drapeau||'')?r.drapeau:'';return `<a class="eq${d?' dr':''}" href="joueur.html?type=${p.type}"${d?` style="--dr:url(https://flagcdn.com/w640/${d}.png)"`:''}><img class="av" src="icone-${p.type}.png" alt=""><span><b>${esc(nom(p.prenom+' '+p.nom))}</b><small>${r?r.points.toLocaleString('fr-FR')+' points':''}</small></span><strong>${r?r.rang+(r.rang===1?'er':'e'):''}</strong></a>`}).join('')||'<p>Crée ton joueur et ta joueuse pour démarrer.</p>';
 }).catch(()=>montrer(0));else montrer(0);

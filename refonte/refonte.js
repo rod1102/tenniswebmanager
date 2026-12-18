@@ -124,6 +124,16 @@
             d.append(carte);
             suivre(carte, () => { const c = $('.player-summary', carte); if (c) ranger(c); else { hero.replaceChildren(); niv.replaceChildren(); } });
             suivre(info, () => semaine(info));
+            // arrivee depuis « Planifier la semaine » de l'accueil : on descend directement
+            // a la planification (XP a placer, ordre de la semaine, styles des tournois)
+            if (location.hash === '#planifier') {
+                let fait = false;
+                suivre($('#planning-container'), () => {
+                    if (fait || !$('#planning-container').children.length) return;
+                    fait = true;
+                    setTimeout(() => info.scrollIntoView({ behavior: 'smooth', block: 'start' }), 400);
+                });
+            }
         }
         if (page === 'adversaire') {
             const hero = el('rf-hero'), id = el(''), faits = el('rf-faits'), rangs = el('rf-rangs'), infos = $('#tab-infos');
