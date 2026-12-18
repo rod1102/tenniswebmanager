@@ -47,15 +47,21 @@ main{padding-block:34px 56px}section+section{margin-top:44px}
 .tours{display:grid;grid-template-columns:1fr 1fr;gap:20px}.tours .pave img{height:34px;background:#fff;border-radius:8px;padding:5px 12px}.tours h3{margin:18px 0 4px;font-size:20px;color:var(--doux)}
 .tours li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--trait)}.tours li span:nth-child(2){flex:1;line-height:1.3}.tours li small{display:block;color:var(--doux);font-size:14px}.sur{width:12px;height:30px;border-radius:4px;flex:none;background:var(--c)}.tours li b{font:700 20px/1 var(--t);white-space:nowrap}
 aside{display:grid;gap:22px}
+.todo{display:grid;gap:10px}.todo li{background:var(--bloc);border-radius:16px;padding:14px 18px;display:flex;gap:16px;align-items:center;border-left:5px solid var(--lime)}.todo li>span{flex:1;line-height:1.35}.todo small{display:block;color:var(--doux);font-size:14px;margin-top:2px}.todo .btn{min-height:38px;font-size:14.5px;white-space:nowrap}.todo .ok{border-left-color:#7fdc9c;color:var(--doux)}
+.vq{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.vq li{background:var(--bloc);border-radius:16px;padding:14px 16px;display:grid;gap:7px;line-height:1.3;border-top:5px solid var(--c)}.vq .t{font-size:13px;font-weight:700;color:var(--doux);text-transform:uppercase;letter-spacing:.04em}.vq .t span{color:var(--lime)}.vq .w{display:flex;gap:9px;align-items:center;font-weight:700;font-size:16.5px}.vq .w small{display:block;font-weight:400;font-size:13.5px;color:var(--doux)}.vq .f{font-size:14px;color:var(--doux)}
+.rec li,.fo li,.nvx li{padding:9px 0;border-top:1px solid var(--trait);line-height:1.35}.rec li:first-child,.fo li:first-child,.nvx li:first-child{border:0}.rec small,.fo small,.nvx small{display:block;color:var(--doux);font-size:13.5px}.rec b{color:var(--lime);font:900 19px/1.1 var(--t)}.rec .q{display:flex;gap:8px;align-items:center;font-weight:600}
+.fo a{display:block}.fo a:hover strong{color:var(--lime)}.fo p{margin:3px 0 0;font-size:14.5px;color:#dbe3ec;overflow-wrap:anywhere}
+.nvx a{display:flex;gap:10px;align-items:center}.nvx a:hover strong{color:var(--lime)}.nvx i{width:36px;height:36px;flex:none;border-radius:50%;background:var(--lime);color:#0a1628;display:grid;place-items:center;font:900 17px/1 var(--t);font-style:normal}.nvx .fls{display:inline-flex;gap:5px;vertical-align:-2px;margin-left:6px}
+
 .cl li{display:grid;grid-template-columns:26px 22px 1fr auto;gap:10px;align-items:start;padding:7px 0;border-top:1px solid var(--trait);line-height:1.35}.cl li:first-child{border:0}.cl li>b{font:900 20px/1.15 var(--t);color:var(--lime)}.cl small{display:block;color:var(--doux);font-size:13.5px}.cl li>span:last-child{font-weight:600}.cl .moi{background:var(--lime);color:#0a1628;margin:8px -12px 0;padding:9px 12px;border-radius:10px;border:0}.cl .moi b,.cl .moi small{color:#0a1628}.cl li>span:last-child{text-align:right}.cl .ev{display:block;font:700 12px/1.3 'IBM Plex Sans',sans-serif;font-style:normal;margin-top:2px}.cl .ev.up{color:#7fdc9c}.cl .ev.down{color:#ff8d84}.cl .ev.nv{color:var(--doux)}.cl .moi .ev.up{color:#14632e}.cl .moi .ev.down{color:#a3170d}.cl .moi .ev.nv{color:#0a1628}
 .cl h3{margin-bottom:10px;font-size:25px}.tout{display:block;margin-top:12px;font-weight:600;color:var(--lime);font-size:15px}
 .cap{background:#1c5fb8}.cap p{margin:8px 0 14px}
 video{display:block;width:100%;aspect-ratio:16/9;border-radius:20px;background:#000}
 footer{background:#060d18;padding-block:26px;font-size:15px;color:var(--doux)}footer .in{display:flex;flex-wrap:wrap;gap:8px 24px}footer p{margin-right:auto}
 [hidden]{display:none!important}
-@media(max-width:1330px){.deux{grid-template-columns:minmax(0,1fr) 300px}.actus,.aff{grid-template-columns:1fr 1fr}.tours{grid-template-columns:1fr}}
+@media(max-width:1330px){.deux{grid-template-columns:minmax(0,1fr) 300px}.actus,.aff,.vq{grid-template-columns:1fr 1fr}.tours{grid-template-columns:1fr}}
 @media(max-width:820px){.deux{grid-template-columns:minmax(0,1fr)}.lead{min-height:430px}}
-@media(max-width:560px){.actus{grid-template-columns:1fr}.actus a{display:grid;grid-template-columns:120px 1fr;gap:0 14px;align-items:start}.actus img{grid-row:span 3;aspect-ratio:1}.rien{aspect-ratio:4/3;border-radius:14px;background:#1c5fb8;display:grid;place-items:center}.rien img{width:90px!important;aspect-ratio:auto!important}.actus h3{margin-top:4px;font-size:20px}.actus p{display:none}.aff{grid-template-columns:1fr}.anc a{flex-direction:column;gap:0}.anc b{flex:none}.lead div{padding-inline:18px}}
+@media(max-width:560px){.vq{grid-template-columns:1fr}.todo li{flex-wrap:wrap}.actus{grid-template-columns:1fr}.actus a{display:grid;grid-template-columns:120px 1fr;gap:0 14px;align-items:start}.actus img{grid-row:span 3;aspect-ratio:1}.rien{aspect-ratio:4/3;border-radius:14px;background:#1c5fb8;display:grid;place-items:center}.rien img{width:90px!important;aspect-ratio:auto!important}.actus h3{margin-top:4px;font-size:20px}.actus p{display:none}.aff{grid-template-columns:1fr}.anc a{flex-direction:column;gap:0}.anc b{flex:none}.lead div{padding-inline:18px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 
@@ -69,13 +75,18 @@ footer{background:#060d18;padding-block:26px;font-size:15px;color:var(--doux)}fo
 <div class="pave log sombre c" hidden><h2>Mon équipe</h2><div id="equipe"></div><div class="sep"><a class="btn p" href="planification-saison.html">Planifier la semaine</a><a class="btn" href="matchs.html">Voir mes matchs</a><a class="btn" href="pronostics.html">Faire mes pronos</a></div></div>
 </div></div></header>
 <main class="in"><div id="avent-bandeau" class="col-scope c" hidden></div><div class="deux"><div>
+<section id="afaire-s" hidden><div class="tete"><h2>À faire cette semaine</h2></div><ul class="todo" id="afaire"></ul></section>
 <section><div class="tete"><h2>Les actus du circuit</h2><a href="presse.html">Toute la presse</a></div><div class="actus" id="actus"></div><ul class="anc" id="anc"></ul></section>
 <section class="wim" id="wim" hidden><div class="tete"><div><h2 id="wt"></h2><p>Les matchs les plus relevés du prochain tour, tous tournois confondus.</p></div><div class="seg" id="qf" role="group" aria-label="Tableau"><button id="qa" aria-pressed="true">ATP</button><button id="qw" aria-pressed="false">WTA</button></div></div><ul class="aff" id="aff"></ul></section>
 <section><div class="tete"><h2>Les tournois</h2><a href="tournois.html">Tout le calendrier</a></div><div class="tours" id="tours"></div></section>
+<section id="vainq-s" hidden><div class="tete"><h2>Derniers vainqueurs</h2><a href="tournois.html">Tous les tournois</a></div><ul class="vq" id="vainq"></ul></section>
 <section><div class="tete"><h2>La saison 1 en vidéo</h2></div><video controls playsinline preload="none" poster="videos/twm-recap-saison1.jpg"><source src="videos/twm-recap-saison1.mp4" type="video/mp4"></video></section>
 </div><aside>
 <div class="pave cl"><div class="tete" style="margin-bottom:8px"><h2 style="font-size:28px">Top 10</h2><div class="seg" id="typ" role="group" aria-label="Type de classement"><button id="tl" aria-pressed="true">Live</button><button id="tr" aria-pressed="false">Race</button></div></div><h3>ATP</h3><ol id="cATP"></ol><h3 style="margin-top:24px">WTA</h3><ol id="cWTA"></ol><a class="tout" href="classements.html">Classements complets</a></div>
+<div class="pave rec" id="rec-s" hidden><div class="tete" style="margin-bottom:6px"><h2 style="font-size:28px" id="rec-t">Records</h2></div><ul id="rec"></ul><a class="tout" href="statistiques.html">Tous les records</a></div>
 <div class="pave cap"><h2>Coupe Davis et BJK Cup</h2><p id="coupes">Retrouve les tableaux des deux compétitions par équipes.</p><a class="btn s" href="coupe.html">Voir les tableaux</a></div>
+<div class="pave fo" id="fo-s" hidden><h2 style="font-size:28px">Ça discute sur le forum</h2><ul id="fo"></ul><a class="tout" href="forum.html">Ouvrir le forum</a></div>
+<div class="pave nvx" id="nvx-s" hidden><h2 style="font-size:28px">Bienvenue aux nouveaux coachs</h2><ul id="nvx"></ul><a class="tout" href="annuaire.html">Tout l’annuaire</a></div>
 <div class="pave" style="background:#4f46c8"><h2>La communauté</h2><p style="margin:8px 0 14px">Résultats, débats et annonces : les coachs se retrouvent sur Discord.</p><a class="btn s" href="https://discord.gg/G4NrCJQaxC">Rejoindre le Discord</a></div>
 </aside></div></main>
 <footer><div class="in"><p>Tennis Web Manager</p><a href="regles.html">Règles</a><a href="confidentialite.html">Confidentialité</a><a href="https://discord.gg/G4NrCJQaxC">Discord</a></div></footer>
@@ -127,7 +138,7 @@ Promise.all([api('semaine'),api('bot/tournois?statut=en_cours'),api('bot/tournoi
  $('tours').innerHTML=['ATP','WTA'].map(c=>{const f=l=>l.filter(t=>t.circuit===c),a=f(cours),b=f(suite).slice(0,4);return `<div class="pave"><img src="logo-${c.toLowerCase()}.svg" alt="${c}"><h3>En cours</h3><ul>${a.map(t=>li(t,etat(t))).join('')||'<li>Aucun tournoi cette semaine</li>'}</ul><h3>À venir</h3><ul>${b.map(t=>li(t,t.saison===ph.numeroSaison&&sem.saisonLancee?date(t.semaine):'semaine '+t.semaine)).join('')||'<li>Pas encore de tournoi ouvert</li>'}</ul></div>`}).join('');
  const manche=[[5,'Le 1er tour se joue'],[14,'Les quarts de finale se jouent'],[38,'Les demi-finales se jouent'],[49,'La finale se joue']].find(m=>m[0]>=pos);
  if(manche)$('coupes').textContent=`${manche[1]} en semaine ${manche[0]}. Retrouve les tableaux des deux compétitions par équipes.`;
- affiches();
+ affiches();vainqueurs(ph);
 }).catch(()=>rate('tours','Impossible de charger les tournois.'));
 
 // Meilleures affiches du prochain tour, tous tournois confondus : les matchs dont la
@@ -139,11 +150,39 @@ const affiches=async()=>{const o={};
   $('aff').innerHTML=l.map(m=>`<li style="--f:${m.tournoi.indoor?'#5b2a9e':FOND[m.tournoi.surface]}"><p class="ou">${esc(m.tournoi.nom)} · ${esc(m.tour)}</p>${[m.joueur1,m.joueur2].map(j=>`<div>${fl(j.drapeau)}<span>${esc(nom(j.nom))}<small>${esc(j.coach||'')}</small></span></div>`).join('')}</li>`).join('')};
  $('qf').hidden=dispo.length<2;seg(['qa','qw'],k=>voir(k?'WTA':'ATP'));voir(dispo[0]);$('wim').hidden=false};
 
+// Derniers vainqueurs : tournois termines ces deux dernieres semaines (sinon les 6 derniers)
+const vainqueurs=async ph=>{try{const {tournois}=await api('bot/tournois?statut=termine&saison='+ph.numeroSaison);
+ const l=tournois.filter(t=>t.vainqueur);const r=l.filter(t=>t.semaine>=(ph.positionSemaine||0)-2);const v=(r.length?r:l).slice(0,6);if(!v.length)return;
+ const j=x=>`${fl(x.drapeau)}<span>${esc(nom(x.nom))}${x.coach?`<small>${esc(x.coach)}</small>`:''}</span>`;
+ $('vainq').innerHTML=v.map(t=>`<li style="--c:${C[t.surface]}"><p class="t">${esc(t.nom)} <span>${esc(cat(t))}</span></p><div class="w">${j(t.vainqueur)}</div>${t.finaliste?`<p class="f">bat ${esc(nom(t.finaliste.nom))}${t.scoreFinale?' '+esc(t.scoreFinale):''}</p>`:''}</li>`).join('');
+ $('vainq-s').hidden=false}catch{}};
+
+// Records : les derniers battus, sinon les detenteurs actuels des plus parlants
+api('bot/records?limite=5').then(d=>{const val=x=>Number.isInteger(x)?x:x.toFixed(1);
+ if(d.battus.length){$('rec-t').textContent='Records battus';$('rec').innerHTML=d.battus.map(e=>`<li><small>${esc(e.circuit)} · ${esc(e.record)}</small><div class="q">${fl(e.joueur.drapeau)}<span>${esc(nom(e.joueur.nom))}</span><b style="margin-left:auto">${val(e.valeur)}</b></div>${e.ancien&&e.ancien.nom?`<small>Ancien record : ${esc(nom(e.ancien.nom))} (${val(e.ancien.valeur)}), saison ${e.saison} semaine ${e.semaine}</small>`:''}</li>`).join('')}
+ else{const cles=['trophees','victoiresConsecutives','dureeNum1'];const l=d.detenteurs.filter(x=>cles.includes(x.cle)).sort((a,b)=>cles.indexOf(a.cle)-cles.indexOf(b.cle)||a.circuit.localeCompare(b.circuit));if(!l.length)return;
+  $('rec-t').textContent='Les records';$('rec').innerHTML=l.map(e=>`<li><small>${esc(e.circuit)} · ${esc(e.record)}</small><div class="q">${fl(e.joueur.drapeau)}<span>${esc(nom(e.joueur.nom))}</span><b style="margin-left:auto">${val(e.valeur)}</b></div></li>`).join('')}
+ $('rec-s').hidden=false}).catch(()=>{});
+
+// Blocs des coachs connectes
+const ilya=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'à l’instant':m<60?`il y a ${m} min`:m<1440?`il y a ${Math.round(m/60)} h`:`il y a ${Math.round(m/1440)} j`};
+const extras=()=>{
+ api('notifications').then(d=>{const l=d.notifications||[];
+  $('afaire').innerHTML=l.length?l.map(n=>`<li><span>${esc(n.texte)}${n.detail?`<small>${esc(n.detail)}</small>`:''}</span>${n.lien?`<a class="btn p" href="${esc(n.lien)}">${esc(n.lienTexte||'Y aller')}</a>`:''}</li>`).join(''):'<li class="ok"><span>Tout est à jour, rien à faire pour l’instant.</span></li>';
+  $('afaire-s').hidden=false}).catch(()=>{});
+ api('forum/derniers?limite=4').then(d=>{if(!d.messages.length)return;
+  $('fo').innerHTML=d.messages.map(m=>`<li><a href="forum.html#${esc(m.lien)}"><strong>${esc(m.auteur)}</strong><small>${esc(m.lieu===m.salon?'#'+m.salon:m.lieu+' · #'+m.salon)} · ${ilya(m.date)}</small><p>${esc(m.texte)}</p></a></li>`).join('');
+  $('fo-s').hidden=false}).catch(()=>{});
+ api('accueil/nouveaux-coachs').then(d=>{if(!d.coachs.length)return;
+  $('nvx').innerHTML=d.coachs.map(c=>`<li><a href="coach.html?id=${c.id}"><i>${esc(c.pseudo.slice(0,1).toUpperCase())}</i><span><strong>${esc(c.pseudo)}</strong><span class="fls">${c.joueurs.map(j=>fl(j.drapeau)).join('')}</span><small>${c.joueurs.map(j=>esc(nom(j.nom))).join(' et ')}</small></span></a></li>`).join('');
+  $('nvx-s').hidden=false}).catch(()=>{});
+};
+
 // Version visiteur ou coach connecte
 let pseudo='';const saluer=()=>{$('salut').textContent=(pseudo?`Content de te revoir, ${pseudo}.`:'Content de te revoir.')+($('salut').dataset.d||'')};
 const montrer=k=>{con=!!k;document.documentElement.classList.toggle('co',con);document.querySelectorAll('.v').forEach(e=>e.hidden=con);document.querySelectorAll('.c').forEach(e=>e.hidden=!con);classer()};
 if(uid)Promise.all([api('joueurs/'+uid),api('utilisateur/'+uid).catch(()=>null)]).then(async([d,u])=>{
- mes=d.players.filter(p=>p.statut==='valide');pseudo=u?.user?.pseudo||'';saluer();montrer(1);
+ mes=d.players.filter(p=>p.statut==='valide');pseudo=u?.user?.pseudo||'';saluer();montrer(1);extras();
  const rangs=(await Promise.all(['ATP','WTA'].map(c=>(cl[c+'live']??=api(`bot/classement/${c}?type=live`).then(d=>d.classement)).catch(()=>[])))).flat();
  $('equipe').innerHTML=mes.map(p=>{const r=rangs.find(j=>j.id==='joueur:'+p.id);const d=r&&/^[a-z-]+$/.test(r.drapeau||'')?r.drapeau:'';return `<a class="eq${d?' dr':''}" href="joueur.html?type=${p.type}"${d?` style="--dr:url(https://flagcdn.com/w640/${d}.png)"`:''}><img class="av" src="icone-${p.type}.png" alt=""><span><b>${esc(nom(p.prenom+' '+p.nom))}</b><small>${r?r.points.toLocaleString('fr-FR')+' points':''}</small></span><strong>${r?r.rang+(r.rang===1?'er':'e'):''}</strong></a>`}).join('')||'<p>Crée ton joueur et ta joueuse pour démarrer.</p>';
 }).catch(()=>montrer(0));else montrer(0);

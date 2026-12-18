@@ -2210,4 +2210,18 @@ if (db.prepare('SELECT patch_comptes_sans_perso_20261218 AS p FROM jeu_etat WHER
     db.prepare('UPDATE jeu_etat SET patch_comptes_sans_perso_20261218 = 1 WHERE id = 1').run();
 }
 
+// Suivi des records du circuit pour l'accueil (2026-12-18, demande utilisateur) :
+// detenteur actuel de chaque record + journal des changements de detenteur.
+db.exec(`
+    CREATE TABLE IF NOT EXISTS records_suivi (
+        circuit TEXT NOT NULL, cle TEXT NOT NULL, player_id INTEGER, valeur REAL,
+        PRIMARY KEY (circuit, cle)
+    );
+    CREATE TABLE IF NOT EXISTS records_evenements (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, circuit TEXT NOT NULL, cle TEXT NOT NULL,
+        player_id INTEGER NOT NULL, valeur REAL, ancien_player_id INTEGER, ancienne_valeur REAL,
+        semaine INTEGER, date TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+`);
+
 module.exports = db;

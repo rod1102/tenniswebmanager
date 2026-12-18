@@ -6937,6 +6937,12 @@ function memoLourd(cle, ttlMs, fn) {
 }
 function invaliderCachesLourds() {
     _memoLourd.clear();
+    // un tour ou une semaine vient d'etre joue : on regarde (un peu plus tard, une
+    // seule fois meme si plusieurs tournois avancent) si un record a change de main
+    clearTimeout(invaliderCachesLourds.suivi);
+    invaliderCachesLourds.suivi = setTimeout(function () {
+        try { suivreRecords(); } catch (e) { console.error('[records_suivi]', e.message); }
+    }, 3000);
 }
 
 function calculerClassementGlobal(circuit, semaineMin, semaineActuelle, semainePhoto) {
@@ -10440,6 +10446,24 @@ app.get('/api/annuaire/joueurs/:circuit', (req, res) => {
 
 // Annuaire : tous les coachs (au moins un personnage valide), tries par ordre
 // alphabetique de leur pseudo (users.pseudo).
+// Accueil : les derniers coachs arrives (au moins un personnage valide, compte actif).
+app.get('/api/accueil/nouveaux-coachs', (req, res) => {
+    try {
+        const coachs = db.prepare(`SELECT u.id, u.pseudo, u.created_at FROM users u
+            WHERE COALESCE(u.supprime, 0) = 0 AND u.pseudo IS NOT NULL AND TRIM(u.pseudo) != '' AND LOWER(u.email) != 'review@tenniswebmanager.com'
+              AND EXISTS (SELECT 1 FROM players p WHERE p.user_id = u.id AND p.statut = 'valide')
+            ORDER BY u.id DESC LIMIT 6`).all().map(function (u) {
+            const joueurs = db.prepare("SELECT type, prenom, nom, nationalite FROM players WHERE user_id = ? AND statut = 'valide' ORDER BY type").all(u.id)
+                .map(function (p) { return { type: p.type, nom: p.prenom + ' ' + p.nom, drapeau: drapeau(p.nationalite) }; });
+            return { id: u.id, pseudo: u.pseudo.trim(), inscription: u.created_at, joueurs };
+        });
+        res.json({ success: true, coachs });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'ERREUR : ' + err.message });
+    }
+});
+
 app.get('/api/annuaire/coachs', (req, res) => {
     try {
         // Comptes supprimes (anonymises) exclus de l'annuaire des coachs (2026-11-16).
@@ -13415,6 +13439,75 @@ function meilleureRivaliteCoachs(paires, joueursById) {
     return resultatRecord(trierDecroissant(entrees, 'nbMatchs'), 'nbMatchs');
 }
 
+// Records suivis pour l'accueil (« record battu ») : uniquement ceux dont le
+// detenteur change rarement et pour une vraie raison (pas les ratios, qui bougent
+// a chaque match). Toutes surfaces confondues.
+const RECORDS_SUIVIS = {
+    trophees: 'Record de trophées', victoires: 'Record de victoires', victoiresConsecutives: 'Record de victoires à la suite',
+    breakSauveesMatch: 'Balles de break sauvées en un match', tiebreaksGagnes: 'Record de tie-breaks gagnés',
+    plusLongMatch: 'Plus long match (en jeux)', sets60: 'Record de sets gagnés 6-0',
+    dureeNum1: 'Record de semaines au n°1', dureeNum1Consecutive: 'Record de semaines consécutives au n°1'
+};
+function detenteursRecordsSuivis() {
+    const joueursById = joueursReelsParId();
+    const jeu = donneesRecordsJeu(null);
+    const donnees = {
+        trophees: donneesTrophees(null), victoires: donneesVictoires(null), victoiresConsecutives: donneesStreakVictoires(null),
+        breakSauveesMatch: donneesBreakSauveesMatch(null), tiebreaksGagnes: jeu.tiebreaks, plusLongMatch: jeu.plusLongMatch,
+        sets60: jeu.sets60, dureeNum1: donneesNum1Total(), dureeNum1Consecutive: donneesNum1Consecutif()
+    };
+    const res = { ATP: {}, WTA: {} };
+    for (const circuit of ['ATP', 'WTA']) {
+        for (const cle of Object.keys(RECORDS_SUIVIS)) {
+            const r = meilleurJoueurCircuit(donnees[cle], joueursById, circuit === 'ATP' ? 'joueur' : 'joueuse');
+            res[circuit][cle] = r && r.joueur ? { playerId: r.joueur.id, valeur: r.valeur, exAequo: r.exAequo || 0, userId: (joueursById.get(r.joueur.id) || {}).user_id } : null;
+        }
+    }
+    return res;
+}
+// Compare aux detenteurs connus et note chaque record qui change de main. Premier
+// passage : simple photo de depart, sans evenement (sinon tout serait « battu »).
+function suivreRecords() {
+    const actuels = detenteursRecordsSuivis();
+    const semaine = db.prepare('SELECT semaine_actuelle FROM jeu_etat WHERE id = 1').get().semaine_actuelle;
+    const lire = db.prepare('SELECT * FROM records_suivi WHERE circuit = ? AND cle = ?');
+    const ecrire = db.prepare('INSERT INTO records_suivi (circuit, cle, player_id, valeur) VALUES (?, ?, ?, ?) ON CONFLICT(circuit, cle) DO UPDATE SET player_id = excluded.player_id, valeur = excluded.valeur');
+    const noter = db.prepare('INSERT INTO records_evenements (circuit, cle, player_id, valeur, ancien_player_id, ancienne_valeur, semaine) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    db.transaction(function () {
+        for (const circuit of ['ATP', 'WTA']) {
+            const premier = !db.prepare('SELECT 1 FROM records_suivi WHERE circuit = ?').get(circuit);
+            for (const cle of Object.keys(RECORDS_SUIVIS)) {
+                const r = actuels[circuit][cle];
+                if (!r || r.exAequo) continue; // egalite : pas de detenteur unique, on attend
+                const avant = lire.get(circuit, cle);
+                if (!premier && avant && avant.player_id !== r.playerId && r.valeur > avant.valeur) {
+                    noter.run(circuit, cle, r.playerId, r.valeur, avant.player_id, avant.valeur, semaine);
+                }
+                if (premier || !avant || avant.player_id !== r.playerId || avant.valeur !== r.valeur) ecrire.run(circuit, cle, r.playerId, r.valeur);
+            }
+        }
+    })();
+}
+
+// Derniers records battus (et detenteurs actuels, pour l'accueil s'il n'y en a pas encore).
+app.get('/api/bot/records', routeBot(function (req) {
+    const joueurs = joueursReelsParId();
+    const qui = function (playerId) {
+        const j = joueurs.get(playerId);
+        return j ? { id: 'joueur:' + playerId, nom: j.prenom + ' ' + j.nom, drapeau: drapeau(j.nationalite), coach: nomCoach(j.user_id) } : null;
+    };
+    const battus = db.prepare('SELECT * FROM records_evenements ORDER BY id DESC LIMIT ?').all(entierBot(req.query.limite, 5, 1, 50))
+        .map(function (e) {
+            return { circuit: e.circuit, record: RECORDS_SUIVIS[e.cle] || e.cle, valeur: e.valeur, joueur: qui(e.player_id),
+                ancien: e.ancien_player_id ? Object.assign(qui(e.ancien_player_id) || {}, { valeur: e.ancienne_valeur }) : null,
+                saison: phaseAffichee(e.semaine).numeroSaison, semaine: positionSemaineAffichee(e.semaine), date: e.date };
+        }).filter(function (e) { return e.joueur; });
+    const detenteurs = db.prepare('SELECT * FROM records_suivi ORDER BY circuit, cle').all()
+        .map(function (r) { return { circuit: r.circuit, record: RECORDS_SUIVIS[r.cle] || r.cle, cle: r.cle, valeur: r.valeur, joueur: qui(r.player_id) }; })
+        .filter(function (r) { return r.joueur && RECORDS_SUIVIS[r.cle]; });
+    return { battus, detenteurs };
+}));
+
 app.get('/api/statistiques/records', (req, res) => {
     try {
         const vue = ['ATP', 'WTA', 'coachs'].includes(req.query.vue) ? req.query.vue : 'ATP';
@@ -15093,6 +15186,8 @@ if (db.prepare('SELECT patch_inactifs_3mois_20261218 AS p FROM jeu_etat WHERE id
 
 const serveurHttp = app.listen(PORT, () => {
     console.log('Serveur lance sur http://localhost:' + PORT);
+    // photo de depart des records (ou rattrapage si le serveur etait arrete)
+    setTimeout(function () { try { suivreRecords(); } catch (e) { console.error('[records_suivi]', e.message); } }, 15000);
 });
 
 // Recalcul de l'historique des pronostics des qu'une valeur du bareme change.

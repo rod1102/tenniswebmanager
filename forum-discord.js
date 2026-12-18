@@ -298,7 +298,7 @@ module.exports = function (app, db, outils) {
             }).sort((a, b) => a.circuit.localeCompare(b.circuit));
     }
     const membresGroupe = g => db.prepare(`SELECT DISTINCT u.id, u.pseudo FROM players p JOIN users u ON u.id = p.user_id
-        WHERE p.type = ? AND p.nationalite = ? AND p.statut = 'valide' AND u.pseudo IS NOT NULL AND u.pseudo != '' ORDER BY u.pseudo COLLATE NOCASE`).all(g.circuit === 'atp' ? 'joueur' : 'joueuse', g.nation);
+        WHERE p.type = ? AND p.nationalite = ? AND p.statut = 'valide' AND COALESCE(u.supprime, 0) = 0 AND u.pseudo IS NOT NULL AND u.pseudo != '' ORDER BY u.pseudo COLLATE NOCASE`).all(g.circuit === 'atp' ? 'joueur' : 'joueuse', g.nation);
     const pseudoDe = id => ((db.prepare('SELECT pseudo FROM users WHERE id = ?').get(id) || {}).pseudo || '').trim() || 'Compte supprimé';
     function mpDe(userId) {
         return db.prepare(`SELECT m.*, (SELECT id FROM forum_messages WHERE conv_id = 'p' || m.id AND supprime = 0 ORDER BY CAST(id AS INTEGER) DESC LIMIT 1) AS dernier
@@ -593,6 +593,27 @@ module.exports = function (app, db, outils) {
         res.json({ success: true, id, conversation: c.id });
     }
     const origineDe = req => (/^https?:\/\//.test(siteUrl) && !/localhost/.test(req.get('host') || '') ? 'https://' : req.protocol + '://') + req.get('host');
+
+    // Accueil « Ça discute sur le forum » : derniers messages des salons Discord affiches
+    // (jamais les groupes de nation ni les messages prives).
+    app.get('/api/forum/derniers', route(async (req, res) => {
+        const salons = new Map(salonsActifs().map(s => [s.id, s]));
+        if (!JETON || !salons.size) return res.json({ messages: [] });
+        const sujets = new Map(db.prepare(`SELECT id, salon_id, titre FROM forum_sujets WHERE supprime = 0 AND salon_id IN (${[...salons.keys()].map(() => '?').join(',')})`).all(...salons.keys()).map(s => [s.id, s]));
+        const lieux = [...salons.keys(), ...sujets.keys()];
+        const liste = db.prepare(`SELECT id, conv_id, auteur, contenu, pieces FROM forum_messages WHERE supprime = 0 AND conv_id IN (${lieux.map(() => '?').join(',')})
+            ORDER BY CAST(id AS INTEGER) DESC LIMIT ?`).all(...lieux, Math.min(10, Math.max(1, parseInt(req.query.limite, 10) || 4)));
+        const propre = t => String(t || '').replace(/<a?:(\w+):\d+>/g, ':$1:').replace(/<@[!&]?\d+>/g, '@…').replace(/<#\d+>/g, '#salon')
+            .replace(/https?:\/\/\S+/g, '[lien]').replace(/[*_~`>|]{1,3}/g, '').replace(/\s+/g, ' ').trim();
+        res.json({
+            messages: liste.map(m => {
+                const sujet = sujets.get(m.conv_id), salon = salons.get(sujet ? sujet.salon_id : m.conv_id);
+                const texte = propre(m.contenu);
+                return { auteur: m.auteur, texte: texte.length > 140 ? texte.slice(0, 137) + '…' : (texte || (m.pieces ? 'Image ou fichier' : '')),
+                    lieu: sujet ? sujet.titre : salon.nom, salon: salon.nom, lien: sujet ? 'sujet/' + sujet.id : 'salon/' + salon.id, date: heureDe(m.id) };
+            })
+        });
+    }));
 
     // chercher un coach a qui ecrire
     app.get('/api/forum/coachs', route(async (req, res) => {
