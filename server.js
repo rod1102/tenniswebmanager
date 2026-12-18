@@ -9984,6 +9984,45 @@ app.get('/api/bot/tournois', routeBot(function (req) {
     return { total: tournois.length, tournois };
 }));
 
+// Meilleures affiches du prochain tour, tous tournois en cours confondus (2026-12-18,
+// demande utilisateur) : classees par moyenne des niveaux de jeu des deux joueurs,
+// la meme valeur que celle utilisee par le moteur au depart du match (joueur d'un
+// coach : niveau normal sur la surface + mise d'energie ; bot : niveau du tableau).
+// Seul l'ORDRE est expose, jamais les niveaux. ?circuit=ATP|WTA, ?limite=4 (20 max).
+app.get('/api/bot/affiches', routeBot(function (req) {
+    const circuit = circuitBot(req.query.circuit);
+    if (!circuit) return { erreur: 'circuit doit valoir ATP ou WTA.' };
+    const semaine = semaineActuelleBot();
+    const liste = memoLourd('bot-affiches-' + circuit + '-' + semaine, 60000, function () {
+        const coachs = new Map(), affiches = [];
+        const lirePlayer = db.prepare('SELECT * FROM players WHERE id = ?');
+        const tournois = db.prepare("SELECT * FROM tournois WHERE circuit = ? AND statut = 'a_venir' AND semaine <= ? AND COALESCE(format, '') != 'poules'").all(circuit, semaine);
+        tournois.forEach(function (t) {
+            const vivants = db.prepare('SELECT * FROM tournoi_joueurs WHERE tournoi_id = ? AND tour_elimine IS NULL ORDER BY position_tableau').all(t.id);
+            if (vivants.length < 2) return;
+            const tour = ROUND_LABELS[vivants.length] || (vivants.length + 'e de finale');
+            const niveau = function (j) {
+                if (!j.est_reel || !j.player_id) return j.niveau;
+                const p = lirePlayer.get(j.player_id);
+                return p ? niveauNormal(p, t.surface, (j.energie_misee || 0) * 5) : j.niveau;
+            };
+            const joueur = function (j) {
+                return joueurBot({ x_nom: j.nom, x_nat: j.nationalite, x_reel: j.est_reel, x_player: j.player_id, x_rival: j.rival_id }, 'x_', coachs);
+            };
+            for (let i = 0; i + 1 < vivants.length; i += 2) {
+                const a = vivants[i], b = vivants[i + 1];
+                if (a.nom === 'BYE' || b.nom === 'BYE') continue;
+                affiches.push({ moyenne: (niveau(a) + niveau(b)) / 2,
+                    tournoi: { id: t.id, nom: t.nom, categorie: t.categorie, surface: t.surface }, tour,
+                    joueur1: joueur(a), joueur2: joueur(b) });
+            }
+        });
+        affiches.sort(function (x, y) { return y.moyenne - x.moyenne; });
+        return affiches.map(function (x) { return { tournoi: x.tournoi, tour: x.tour, joueur1: x.joueur1, joueur2: x.joueur2 }; });
+    });
+    return { circuit, total: liste.length, affiches: liste.slice(0, entierBot(req.query.limite, 4, 1, 20)) };
+}));
+
 // Classement complet. ?type=live (defaut, 52 semaines glissantes) ou race ; ?limite=100
 app.get('/api/bot/classement/:circuit', routeBot(function (req) {
     const circuit = circuitBot(req.params.circuit);

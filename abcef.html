@@ -42,7 +42,7 @@ main{padding-block:34px 56px}section+section{margin-top:44px}
 .actus{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}.actus img{aspect-ratio:4/3;object-fit:cover;border-radius:14px;width:100%}.rien{aspect-ratio:4/3;border-radius:14px;background:#1c5fb8;display:grid;place-items:center}.rien img{width:90px!important;aspect-ratio:auto!important}.actus h3{margin:12px 0 6px;font-size:22px;text-wrap:balance}.actus p{font-size:15px;color:var(--doux)}
 .anc{margin-top:22px;border-top:1px solid var(--trait)}.anc a{display:flex;gap:16px;padding:11px 0;border-bottom:1px solid var(--trait)}.anc b{flex:0 0 130px;color:var(--doux);font-weight:600}
 .wim{background:var(--w,#1c5fb8);border-radius:20px;padding:24px}.wim .tete p{font-size:15px}
-.aff{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.aff li{background:#081220d9;border-radius:12px;padding:12px 14px;display:grid;gap:8px;font-weight:600;font-size:15px;line-height:1.3}.aff div{display:flex;gap:9px;align-items:start}.aff small{display:block;font-weight:400;font-size:13.5px;color:#c3cfdd}.aff div+div{border-top:1px solid #ffffff2b;padding-top:8px}
+.aff{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.aff li{background:#081220d9;border-radius:12px;padding:12px 14px;display:grid;gap:8px;font-weight:600;font-size:15px;line-height:1.3}.aff div{display:flex;gap:9px;align-items:start}.aff small{display:block;font-weight:400;font-size:13.5px;color:#c3cfdd}.aff div+div{border-top:1px solid #ffffff2b;padding-top:8px}.aff .ou{margin:0;display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:#c3cfdd;text-transform:uppercase;letter-spacing:.04em}.aff .ou .sur{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
 .fl{width:22px;height:16px;object-fit:cover;border-radius:2px;flex:none;margin-top:3px}
 .tours{display:grid;grid-template-columns:1fr 1fr;gap:20px}.tours .pave img{height:34px;background:#fff;border-radius:8px;padding:5px 12px}.tours h3{margin:18px 0 4px;font-size:20px;color:var(--doux)}
 .tours li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--trait)}.tours li span:nth-child(2){flex:1;line-height:1.3}.tours li small{display:block;color:var(--doux);font-size:14px}.sur{width:12px;height:30px;border-radius:4px;flex:none;background:var(--c)}.tours li b{font:700 20px/1 var(--t);white-space:nowrap}
@@ -70,7 +70,7 @@ footer{background:#060d18;padding-block:26px;font-size:15px;color:var(--doux)}fo
 </div></div></header>
 <main class="in"><div id="avent-bandeau" class="col-scope c" hidden></div><div class="deux"><div>
 <section><div class="tete"><h2>Les actus du circuit</h2><a href="presse.html">Toute la presse</a></div><div class="actus" id="actus"></div><ul class="anc" id="anc"></ul></section>
-<section class="wim" id="wim" hidden><div class="tete"><div><h2 id="wt"></h2><p>Les prochaines affiches à suivre en direct.</p></div><div class="seg" id="qf" role="group" aria-label="Tableau"><button id="qa" aria-pressed="true">ATP</button><button id="qw" aria-pressed="false">WTA</button></div></div><ul class="aff" id="aff"></ul></section>
+<section class="wim" id="wim" hidden><div class="tete"><div><h2 id="wt"></h2><p>Les matchs les plus relevés du prochain tour, tous tournois confondus.</p></div><div class="seg" id="qf" role="group" aria-label="Tableau"><button id="qa" aria-pressed="true">ATP</button><button id="qw" aria-pressed="false">WTA</button></div></div><ul class="aff" id="aff"></ul></section>
 <section><div class="tete"><h2>Les tournois</h2><a href="tournois.html">Tout le calendrier</a></div><div class="tours" id="tours"></div></section>
 <section><div class="tete"><h2>La saison 1 en vidéo</h2></div><video controls playsinline preload="none" poster="videos/twm-recap-saison1.jpg"><source src="videos/twm-recap-saison1.mp4" type="video/mp4"></video></section>
 </div><aside>
@@ -127,18 +127,16 @@ Promise.all([api('semaine'),api('bot/tournois?statut=en_cours'),api('bot/tournoi
  $('tours').innerHTML=['ATP','WTA'].map(c=>{const f=l=>l.filter(t=>t.circuit===c),a=f(cours),b=f(suite).slice(0,4);return `<div class="pave"><img src="logo-${c.toLowerCase()}.svg" alt="${c}"><h3>En cours</h3><ul>${a.map(t=>li(t,etat(t))).join('')||'<li>Aucun tournoi cette semaine</li>'}</ul><h3>À venir</h3><ul>${b.map(t=>li(t,t.saison===ph.numeroSaison&&sem.saisonLancee?date(t.semaine):'semaine '+t.semaine)).join('')||'<li>Pas encore de tournoi ouvert</li>'}</ul></div>`}).join('');
  const manche=[[5,'Le 1er tour se joue'],[14,'Les quarts de finale se jouent'],[38,'Les demi-finales se jouent'],[49,'La finale se joue']].find(m=>m[0]>=pos);
  if(manche)$('coupes').textContent=`${manche[1]} en semaine ${manche[0]}. Retrouve les tableaux des deux compétitions par équipes.`;
- affiches(ec.tournois);
+ affiches();
 }).catch(()=>rate('tours','Impossible de charger les tournois.'));
 
-// Affiches du prochain tour du plus gros tournoi de chaque circuit, des les quarts :
-// les vainqueurs du dernier tour joue, dans l'ordre du tableau, se rencontrent deux a deux.
-const affiches=async l=>{const P=['slam','1000','500','250'],TOUR={8:['8e de finale','place aux quarts'],4:['1/4 finale','place aux demies'],2:['1/2 finale','place à la finale']},o={};
- await Promise.all(['ATP','WTA'].map(async c=>{
-  for(const t of l.filter(t=>t.circuit===c&&P.includes(t.categorie)).sort((a,b)=>P.indexOf(a.categorie)-P.indexOf(b.categorie))){
-   const {matchs}=await api('bot/matchs?parPage=8&tournoi='+t.id);const tour=matchs[0]?.tour,g=matchs.filter(m=>m.tour===tour).sort((a,b)=>a.id-b.id).map(m=>m['joueur'+m.vainqueur]);
-   if(TOUR[g.length]?.[0]===tour){o[c]={t,titre:TOUR[g.length][1],g};break}}}));
+// Meilleures affiches du prochain tour, tous tournois confondus : les matchs dont la
+// moyenne des niveaux de jeu des deux joueurs est la plus haute (classes par le serveur).
+const affiches=async()=>{const o={};
+ await Promise.all(['ATP','WTA'].map(async c=>{try{const d=await api('bot/affiches?limite=4&circuit='+c);if(d.affiches.length)o[c]=d.affiches}catch{}}));
  const dispo=['ATP','WTA'].filter(c=>o[c]);if(!dispo.length)return;
- const voir=c=>{const x=o[c];$('wt').textContent=x.t.nom+' : '+x.titre;$('wim').style.setProperty('--w',FOND[x.t.surface]);$('aff').innerHTML=x.g.filter((_,i)=>i%2===0).map((j,i)=>`<li>${[j,x.g[2*i+1]].map(j=>`<div>${fl(j.drapeau)}<span>${esc(nom(j.nom))}<small>${esc(j.coach||'')}</small></span></div>`).join('')}</li>`).join('')};
+ const voir=c=>{const l=o[c];$('wt').textContent='Les meilleures affiches '+c;$('wim').style.setProperty('--w',FOND[l[0].tournoi.surface]);
+  $('aff').innerHTML=l.map(m=>`<li><p class="ou"><span class="sur" style="--c:${C[m.tournoi.surface]}"></span>${esc(m.tournoi.nom)} · ${esc(m.tour)}</p>${[m.joueur1,m.joueur2].map(j=>`<div>${fl(j.drapeau)}<span>${esc(nom(j.nom))}<small>${esc(j.coach||'')}</small></span></div>`).join('')}</li>`).join('')};
  $('qf').hidden=dispo.length<2;seg(['qa','qw'],k=>voir(k?'WTA':'ATP'));voir(dispo[0]);$('wim').hidden=false};
 
 // Version visiteur ou coach connecte
