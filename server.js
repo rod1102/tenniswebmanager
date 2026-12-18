@@ -9993,8 +9993,11 @@ app.get('/api/bot/classement/:circuit', routeBot(function (req) {
     const semaine = semaineActuelleBot();
     const min = type === 'race' ? semaine - ((semaine - 1) % LONGUEUR_SAISON) + 1 : semaine - FENETRE_LIVE;
     const liste = memoLourd('bot-classement-' + circuit + '-' + type + '-' + semaine, 60000, function () {
-        return calculerClassementGlobal(circuit, min, semaine).map(function (c, i) {
-            return { rang: i + 1, id: c.cle, nom: c.nom, nationalite: c.nationalite, drapeau: c.drapeau, points: c.points, coach: c.userId ? nomCoach(c.userId) : null };
+        // evolution = places gagnees (+) ou perdues (-) depuis la semaine precedente,
+        // meme calcul que la page Classements ; null si pas de points avant ou maintenant
+        const brut = calculerClassementGlobal(circuit, min, semaine);
+        return enrichirClassementEvolution(circuit, brut, min, type === 'race' ? min : min - 1, semaine, type === 'live').map(function (c, i) {
+            return { rang: i + 1, id: c.cle, nom: c.nom, nationalite: c.nationalite, drapeau: c.drapeau, points: c.points, evolution: c.evolutionRang, nouveau: !!c.nouveauClasse, coach: c.userId ? nomCoach(c.userId) : null };
         });
     });
     return { circuit, type, saison: phaseAffichee(semaine).numeroSaison, semaine: positionSemaineAffichee(semaine), total: liste.length,
