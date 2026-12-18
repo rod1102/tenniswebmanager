@@ -98,7 +98,7 @@ html.co .rf-sem>*{display:none}
 .rf-lat-haut{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-left:8px}
 .rf-lat-logo{flex:none}.rf-lat-logo img{height:48px;width:auto;display:block}
 .rf-lat-sem{margin:0;min-width:0;display:grid;gap:1px;font:500 12px/1.3 'Drapeaux TWM','IBM Plex Sans',sans-serif;color:var(--doux)}
-.rf-lat-sem b{color:var(--txt);font-weight:700;font-size:13px}.rf-lat-sem b+b{color:var(--lime);font-size:12px}
+.rf-lat-sem b{color:var(--txt);font-weight:700;font-size:14px}.rf-lat-sem b+b{color:var(--lime)}
 .rf-lat-sem span{margin-top:3px}
 .rf-lat-coach{display:flex;align-items:center;gap:11px;padding:10px;border-radius:14px;background:var(--bloc);margin-bottom:10px}
 .rf-lat-coach:hover{background:var(--bloc2)}
