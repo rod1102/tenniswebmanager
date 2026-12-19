@@ -214,6 +214,10 @@
         const grille = $('.planning-grid', zone);
         if (!grille || grille.dataset.rf) return;
         grille.dataset.rf = '1';
+        // ordres pas encore enregistres, gardes pendant le rechargement apres une inscription
+        const enAttente = zone.rfOrdresEnAttente || {};
+        zone.rfOrdresEnAttente = null;
+        $$('select.planning-select', grille).forEach(s => { if (s.dataset.semaine in enAttente) s.value = enAttente[s.dataset.semaine]; });
         const ORDRES = [['repos', 'Repos'], ['generique', 'Générique'], ['surface_dur', 'Dur'], ['surface_terre', 'Terre'], ['surface_herbe', 'Herbe'], ['coaching_mental', 'Mental']];
         const surfaceDe = t => /Terre battue/.test(t) ? 'terre' : /Herbe/.test(t) ? 'herbe' : /\bDur\b/.test(t) ? 'dur' : '';
         const frise = el('rf-ps-frise');
@@ -237,15 +241,19 @@
             $$('.planning-week-hint', carte).forEach(h => {
                 const a = $('a.planning-tournoi-lien', h);
                 const txt = h.textContent;
-                if (!a && /^\s*2ᵉ semaine de|Inscription automatique/.test(txt)) { notes.append(h); return; }
+                if (!a && /^\s*2ᵉ semaine de|Inscription automatique/.test(txt)) { h.textContent = txt.replace('Retire le cœur depuis Tournois', 'Décoche « Inscription auto »'); notes.append(h); return; }
                 const sf = surfaceDe(txt);
                 const reste = a ? txt.replace(a.textContent, '').split('·').map(x => x.trim()).filter(Boolean) : [];
                 const cat = reste.filter(x => !/^(Dur|Terre battue|Herbe)/.test(x)).join(' · ');
                 const deux = /2ᵉ sem/.test(txt) ? '<em>2ᵉ sem.</em>' : '';
-                const chip = document.createElement(a ? 'a' : 'span');
+                const chip = document.createElement('div');
                 chip.className = 'rf-ps-t' + (sf ? ' s-' + sf : ' s-cd');
-                if (a) chip.href = a.href;
-                chip.innerHTML = a ? `<b>${a.textContent}</b><small>${cat}${deux}</small>` : `<b>${txt.trim()}</b>`;
+                chip.innerHTML = a ? `<a href="${a.href}"><b>${a.textContent}</b></a><small>${cat}${deux}</small>` : `<b>${txt.trim()}</b>`;
+                // case d'inscription : seulement sur la semaine de DEPART du tournoi
+                if (a && !deux) {
+                    const q = new URL(a.href).searchParams;
+                    chip.dataset.cal = q.get('calendrierId'); chip.dataset.sem = q.get('semaine'); chip.dataset.pid = q.get('playerId');
+                }
                 if (verrou && a && verrou.textContent.includes(a.textContent)) surfaceVerrou = sf;
                 tournois.append(chip);
             });
@@ -306,6 +314,64 @@
         // « Remplir d'un coup » change les listes sans événement : on resynchronise après
         if (bulk) bulk.addEventListener('click', () => setTimeout(synchro, 0));
         synchro();
+        casesInscription(zone, frise);
+    }
+    // Inscription directe depuis la frise (2026-12-19) : dans les 5 prochaines semaines
+    // = vraie inscription ; au-dela = coeur « inscription automatique » a l'ouverture.
+    async function casesInscription(zone, frise) {
+        const chips = $$('.rf-ps-t[data-cal]', frise);
+        if (!chips.length) return;
+        const pid = chips[0].dataset.pid;
+        let cal;
+        try { cal = await (await fetch('/api/tournois/calendrier/' + pid)).json(); } catch (e) { return; }
+        const parCle = {};
+        (cal.tournois || []).forEach(t => { if (!t.estCoupe) parCle[t.id + '|' + t.semaine] = t; });
+        const appel = async (url, corps) => {
+            const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(d.error || 'Action impossible.');
+        };
+        // semaines ou le joueur est deja inscrit : pas de case sur les autres tournois
+        const semInscrit = new Set((cal.tournois || []).filter(t => t.inscrit).map(t => String(t.semaine)));
+        chips.forEach(chip => {
+            const t = parCle[chip.dataset.cal + '|' + chip.dataset.sem];
+            if (!t || (!t.inscrit && semInscrit.has(String(t.semaine)))) return;
+            let etat, texte;
+            if (t.inscrit) { etat = 'inscrit'; texte = t.inscriptionFermee ? (t.inscritConfirme ? 'Inscrit · tableau tiré' : 'Liste d\'attente · tableau tiré') : (t.inscritConfirme ? 'Inscrit' : 'Inscrit (liste d\'attente)'); }
+            else if (t.favori) { etat = 'favori'; texte = 'Inscription auto'; }
+            else if (t.inscriptionFermee) return; // tableau deja tire, trop tard
+            else if (t.ouvert) { etat = 'libre'; texte = 'S\'inscrire'; }
+            else { etat = 'programmer'; texte = 'Inscription auto'; }
+            const coche = etat === 'inscrit' || etat === 'favori';
+            const bouton = document.createElement('button');
+            bouton.type = 'button';
+            bouton.className = 'rf-ps-coche' + (coche ? ' on' : '');
+            bouton.setAttribute('aria-pressed', coche);
+            bouton.innerHTML = `<i></i>${texte}`;
+            bouton.title = etat === 'programmer' || etat === 'favori'
+                ? 'Inscriptions pas encore ouvertes : ton joueur sera inscrit automatiquement à leur ouverture (5 semaines avant).'
+                : etat === 'libre' ? 'Inscription immédiate à ce tournoi.' : 'Décocher pour se désinscrire.';
+            if (etat === 'inscrit' && t.inscriptionFermee) bouton.disabled = true;
+            bouton.addEventListener('click', async () => {
+                try {
+                    if (etat === 'inscrit') {
+                        if (!t.tournoiId) throw new Error('Désinscription impossible ici : passe par la page Tournois.');
+                        if (!confirm('Se désinscrire de ' + t.nom + ' ?')) return;
+                    }
+                    bouton.disabled = true;
+                    if (etat === 'inscrit') await appel('/api/tournois/desinscription', { playerId: Number(pid), tournoiId: t.tournoiId });
+                    else if (etat === 'libre') await appel('/api/tournois/inscription', { playerId: Number(pid), calendrierId: t.id, semaine: t.semaine });
+                    else await appel('/api/tournois/favori', { playerId: Number(pid), calendrierId: t.id, semaine: t.semaine });
+                } catch (e) { alert(e.message); bouton.disabled = false; return; }
+                // on recharge la planification (la semaine se verrouille / se libere)
+                // sans perdre les ordres pas encore enregistres
+                const attente = {};
+                $$('select.planning-select', zone).forEach(s => { if (s.value !== (s.getAttribute('data-initial') || '')) attente[s.dataset.semaine] = s.value; });
+                zone.rfOrdresEnAttente = attente;
+                if (typeof window.afficherJoueurCourant === 'function') window.afficherJoueurCourant(); else location.reload();
+            });
+            chip.append(bouton);
+        });
     }
     function semaine(zone) {
         const p = zone.firstElementChild;

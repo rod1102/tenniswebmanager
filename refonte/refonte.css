@@ -405,3 +405,12 @@ a.rf-ps-t:hover b{text-decoration:underline}
 .rf-ps-ligne{grid-template-columns:minmax(0,1fr);gap:10px}
 .rf-ps-sem{display:flex;align-items:baseline;gap:8px}
 .rf-ps-pastilles button{padding:9px 11px}}
+/* case d'inscription sur les tournois de la frise (2026-12-19) */
+.rf-ps-t a{color:inherit;text-decoration:none}.rf-ps-t a:hover b{text-decoration:underline}
+.rf-ps-coche{display:inline-flex;align-items:center;gap:7px;margin-top:6px;justify-self:start;padding:5px 10px 5px 7px;border:0;border-radius:999px;background:#0000003d;color:#fff;font:600 12.5px/1 "IBM Plex Sans",sans-serif;cursor:pointer}
+.rf-ps-coche i{width:15px;height:15px;border-radius:4px;border:2px solid #ffffffd0;display:grid;place-items:center;flex:none}
+.rf-ps-coche.on{background:#fff;color:#0b1a2c}
+.rf-ps-coche.on i{background:var(--lime,#d7f00a);border-color:#0b1a2c}
+.rf-ps-coche.on i::after{content:"";width:4px;height:8px;border:solid #0b1a2c;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.rf-ps-coche:hover:not(:disabled){background:#00000066}.rf-ps-coche.on:hover:not(:disabled){background:#e9eef4}
+.rf-ps-coche:disabled{opacity:.75;cursor:default}
