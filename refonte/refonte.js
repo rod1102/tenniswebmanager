@@ -416,6 +416,10 @@
                 if (!d) { if (ancien) ancien.remove(); c.classList.remove('rf-tete-avec-drap'); return; }
                 const f = ancien || el('rf-tete-drap');
                 f.style.backgroundImage = `url(https://flagcdn.com/w640/${d.code}.png)`;
+                // proportions reelles du drapeau (Qatar 28:11, Suisse carre...) : jamais recadre
+                const img = new Image();
+                img.onload = () => { if (!img.naturalWidth) return; f.style.aspectRatio = img.naturalWidth + ' / ' + img.naturalHeight; f.classList.toggle('rf-drap-long', img.naturalWidth / img.naturalHeight > 1.9); };
+                img.src = `https://flagcdn.com/w640/${d.code}.png`;
                 if (!ancien) c.prepend(f);
                 c.classList.add('rf-tete-avec-drap'); // pas de dessin du court sous le drapeau
             }));
