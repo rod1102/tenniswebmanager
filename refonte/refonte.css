@@ -315,3 +315,7 @@ body.rf{display:flex;flex-direction:column;min-height:100vh}.rf>:is(.rf-haut,.da
 .rf .rf-hero.drapeau .rf-rangs div{background:#0a1628d9;box-shadow:0 4px 18px #0006}
 .rf .rf-hero.drapeau :is(.player-avatar-photo,.fiche-adversaire-photo){background:#1b2f4a}
 @media(max-width:760px){.rf .rf-hero.drapeau::before{aspect-ratio:auto;width:62%;opacity:.55}.rf .rf-hero.drapeau::after{background:linear-gradient(90deg,#0a1628 45%,#0a162866 100%)}}
+
+/* fleches d'evolution sous les classements de l'en-tete joueur (2026-12-19) */
+.rf-rangs .rf-evo{display:block;font-style:normal;font-weight:700;font-size:13px;margin:4px 0 2px}
+.rf-evo.up{color:#7fdc9c}.rf-evo.down{color:#ff8d84}.rf-evo.nv{color:var(--lime)}.rf-evo.eq{color:#b4c1d0}

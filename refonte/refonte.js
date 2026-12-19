@@ -63,6 +63,25 @@
         if (m) hero.style.setProperty('--dr', `url(https://flagcdn.com/w640/${m[1]}.png)`);
         else hero.style.removeProperty('--dr');
     };
+    // Fleches d'evolution sous les classements Live / Race de l'en-tete (2026-12-19), memes
+    // valeurs que les classements (places gagnees ou perdues depuis la semaine derniere).
+    const classementsBot = {};
+    const lireClassement = (c, t) => (classementsBot[c + t] ??= fetch(`/api/bot/classement/${c}?type=${t}`).then(r => r.json()).then(d => d.classement || []).catch(() => []));
+    const flecheHtml = j => !j ? '' : j.evolution > 0 ? `<i class="rf-evo up" title="${j.evolution} place(s) gagnée(s) depuis la semaine dernière">▲ +${j.evolution}</i>`
+        : j.evolution < 0 ? `<i class="rf-evo down" title="${-j.evolution} place(s) perdue(s) depuis la semaine dernière">▼ ${j.evolution}</i>`
+        : j.nouveau ? '<i class="rf-evo nv">NEW</i>' : '<i class="rf-evo eq" title="Même place que la semaine dernière">=</i>';
+    async function flechesRangs(rangs, cle, circuits) {
+        for (const t of ['live', 'race']) {
+            let j;
+            for (const c of circuits) { j = (await lireClassement(c, t)).find(x => x.id === cle); if (j) break; }
+            const bloc = [...rangs.children].find(d => (d.querySelector('span') || {}).textContent === (t === 'live' ? 'Live' : 'Race'));
+            if (!bloc) continue;
+            bloc.querySelector('.rf-evo')?.remove();
+            if (j) bloc.querySelector('b').insertAdjacentHTML('afterend', flecheHtml(j));
+        }
+    }
+    let mesJoueursRf;
+    const sansAcc = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
     // ----- fiche de mes joueurs : la longue carte devient un hero, 4 jauges et des blocs -----
     function ranger(carte) {
         if (carte.dataset.rf) return;
@@ -93,6 +112,12 @@
         ].map(([n, v, m, c, s]) => `<div>${jauge(v, m, c)}<span><b>${n}</b><small>${s}</small></span></div>`).join(''));
         $('#rf-hero').replaceChildren(hero, jauges);
         drapeauHero(hero);
+        const nomHero = sansAcc((hero.querySelector('.player-summary-name') || {}).textContent);
+        if (uid) (mesJoueursRf ??= fetch('/api/joueurs/' + uid).then(r => r.json()).then(d => d.players || []).catch(() => [])).then(l => {
+            const p = l.find(x => sansAcc(x.prenom + ' ' + x.nom) === nomHero);
+            const r = hero.querySelector('.rf-rangs');
+            if (p && r) flechesRangs(r, 'joueur:' + p.id, [p.type === 'joueuse' ? 'WTA' : 'ATP']);
+        });
 
         const niveaux = $('#rf-niveaux'), capitaine = tete.find(n => n.id === 'capitaine-zone');
         niveaux.replaceChildren();
@@ -195,7 +220,11 @@
                     .map(k => `<div><b>${L[k].replace(/<[^>]*>/g, '').match(/\d+/)[0]}</b><span>${k.replace('Classement ', '')}</span></div>`).join('');
                 if (faits.dataset.v !== f) { faits.dataset.v = f; faits.innerHTML = f; }
                 drapeauHero(hero);
-                if (rangs.dataset.v !== r) { rangs.dataset.v = r; rangs.innerHTML = r; }
+                if (rangs.dataset.v !== r) {
+                    rangs.dataset.v = r; rangs.innerHTML = r;
+                    const q = new URLSearchParams(location.search), id = q.get('id');
+                    if (/^\d+$/.test(id || '')) flechesRangs(rangs, (q.get('type') === 'rival' ? 'rival:' : 'joueur:') + id, ['ATP', 'WTA']);
+                }
             });
         }
         if (page === 'coach') { // fiche d'un autre coach : lui ecrire en message prive sur le forum
