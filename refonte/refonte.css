@@ -463,7 +463,7 @@ a.rf-ps-t:hover b{text-decoration:underline}
 .rf-mm-l .j1{text-align:right}.rf-mm-l .j2{text-align:left}
 /* drapeaux en fond des lignes de match, en degrade depuis chaque bord (2026-12-19) */
 .rf-mm-l{position:relative;overflow:hidden;isolation:isolate}
-.rf-mm-fl{position:absolute;top:0;bottom:0;width:30%;z-index:-1;background-size:cover;background-position:center;opacity:.5;pointer-events:none}
+.rf-mm-fl{position:absolute;top:0;bottom:0;width:min(15%,140px);z-index:-1;background-size:cover;background-position:center;opacity:.5;pointer-events:none}
 .rf-mm-fl.g{left:0;-webkit-mask-image:linear-gradient(90deg,#000,transparent);mask-image:linear-gradient(90deg,#000,transparent)}
 .rf-mm-fl.d{right:0;-webkit-mask-image:linear-gradient(270deg,#000,transparent);mask-image:linear-gradient(270deg,#000,transparent)}
 .rf-mm-l .j{text-shadow:0 1px 3px #000a}
