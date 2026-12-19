@@ -322,7 +322,7 @@ function estRoutePublique(req) {
         if (['/api/semaine', '/api/public/tournois-en-cours', '/api/public/classement', '/api/annuaire/coachs',
             '/api/presse', '/api/presse/options-liens', '/api/statistiques/confrontations',
             '/api/statistiques/almanach', '/api/statistiques/records', '/api/statistiques/pantheon',
-            '/api/annonce', '/api/interne/snapshot-db', '/api/cosmetiques/equipes'].includes(req.path)) {
+            '/api/annonce', '/api/interne/snapshot-db', '/api/cosmetiques/equipes', '/api/public/tournois-drapeaux'].includes(req.path)) {
             return true;
         }
         if (req.path.startsWith('/api/annuaire/joueurs/')) return true;
@@ -8364,6 +8364,14 @@ function compterInscritsReelsParTournoi(debut, finAnnee) {
     `).all(debut, finAnnee).forEach(function (r) { parCle.set(r.calendrier_id + '-' + r.semaine, r.n); });
     return parCle;
 }
+
+// Drapeau du pays de chaque tournoi, par nom (bandeaux de tournoi de /abcef/, 2026-12-19).
+app.get('/api/public/tournois-drapeaux', (req, res) => {
+    const drapeaux = {};
+    CALENDRIER_TOURNOIS.forEach(function (t) { const c = drapeau(t.pays); if (c) drapeaux[t.nom] = { code: c, pays: t.pays }; });
+    res.set('Cache-Control', 'public, max-age=3600');
+    res.json({ success: true, drapeaux });
+});
 
 app.get('/api/tournois/calendrier/:playerId', (req, res) => {
     try {

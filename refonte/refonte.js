@@ -396,6 +396,26 @@
         br.before(nav);
         voir(Math.max(0, depart));
     }
+    // Petit drapeau du pays a cote du nom, dans tous les bandeaux de tournoi (2026-12-19)
+    function drapeauxTournois() {
+        let table = null, prevu = false;
+        const SURF = '.tournoi-card-dur,.tournoi-card-dur-indoor,.tournoi-card-terre,.tournoi-card-herbe,.rf-tete.surface';
+        const poser = () => {
+            prevu = false;
+            const cibles = $$('.tournoi-card-name, .rf-tete.surface .dashboard-title').filter(n => !$('.rf-drap-t', n) && n.closest(SURF) && n.textContent.trim());
+            if (!cibles.length) return;
+            (table ??= fetch('/api/public/tournois-drapeaux').then(r => r.json()).then(d => d.drapeaux || {}).catch(() => ({}))).then(t => cibles.forEach(n => {
+                const d = t[n.textContent.trim()];
+                if (!d || $('.rf-drap-t', n)) return;
+                const img = document.createElement('img');
+                img.className = 'rf-drap-t'; img.alt = ''; img.title = d.pays; img.loading = 'lazy';
+                img.src = `https://flagcdn.com/w80/${d.code}.png`;
+                n.append(img);
+            }));
+        };
+        poser();
+        new MutationObserver(() => { if (!prevu) { prevu = true; requestAnimationFrame(poser); } }).observe(document.body, { childList: true, subtree: true });
+    }
     // « Planifier la saison » en frise (2026-12-19) : une ligne par semaine (numéro, ordre en
     // pastilles, tournois de la semaine aux couleurs de leur surface), blocs de 4 semaines
     // calés sur les regains d'énergie, bilan en haut, barre d'enregistrement fixe en bas.
@@ -651,6 +671,7 @@
                 });
             }
         }
+        drapeauxTournois();
         if (page === 'matchs') pageMatchs(inner);
         if (page === 'planification-saison') {
             const zone = $('#saison-container');

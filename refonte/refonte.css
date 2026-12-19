@@ -543,3 +543,5 @@ a.rf-ps-t:hover b{text-decoration:underline}
 }
 /* onglet Tableau : toute la largeur disponible pour voir un maximum de tours */
 @media(min-width:761px){.rf .bracket .bracket-match:has(.rf-tb-sets) .bracket-check{display:none}.rf .bracket .bracket-match-row{padding-left:27px}.rf .bracket .rf-tb-fl{width:30px}}
+/* drapeau du pays du tournoi, discret, a cote du nom (2026-12-19) */
+.rf-drap-t{display:inline-block;height:.62em;min-height:13px;max-height:26px;width:auto;aspect-ratio:4/3;object-fit:cover;margin-left:.4em;vertical-align:.08em;border-radius:3px;box-shadow:0 0 0 1.5px #ffffff73}
