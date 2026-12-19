@@ -396,24 +396,23 @@
         br.before(nav);
         voir(Math.max(0, depart));
     }
-    // Drapeau du pays fondu dans le fond de chaque bandeau de tournoi (2026-12-19)
-    function drapeauxTournois() {
-        let table = null, prevu = false;
-        const SURF = '.tournoi-card-dur,.tournoi-card-dur-indoor,.tournoi-card-terre,.tournoi-card-herbe,.rf-tete.surface';
+    // Fiche tournoi : drapeau du pays fondu dans l'en-tete (2026-12-19)
+    function drapeauTournoi(tete) {
+        let fait = false;
         const poser = () => {
-            prevu = false;
-            const cibles = $$('.tournoi-card-name, .rf-tete.surface .dashboard-title').map(n => [n, n.closest(SURF)]).filter(([n, c]) => c && n.textContent.trim() && c.dataset.drapNom !== n.textContent.trim());
-            if (!cibles.length) return;
-            (table ??= fetch('/api/public/tournois-drapeaux').then(r => r.json()).then(d => d.drapeaux || {}).catch(() => ({}))).then(t => cibles.forEach(([n, c]) => {
-                const nom = n.textContent.trim(), d = t[nom];
-                c.dataset.drapNom = nom;
-                if (!d) { c.classList.remove('rf-avec-drap'); return; }
-                c.style.setProperty('--drap', `url(https://flagcdn.com/w320/${d.code}.png)`);
-                c.classList.add('rf-avec-drap');
-            }));
+            const h = $('.dashboard-title', tete), nom = h && h.textContent.trim();
+            if (fait || !nom || !tete.classList.contains('surface')) return;
+            fait = true;
+            fetch('/api/public/tournois-drapeaux').then(r => r.json()).then(d => {
+                const x = (d.drapeaux || {})[nom];
+                if (!x) { fait = false; return; }
+                const f = el('rf-tete-drap');
+                f.style.backgroundImage = `url(https://flagcdn.com/w640/${x.code}.png)`;
+                tete.prepend(f);
+            }).catch(() => { fait = false; });
         };
         poser();
-        new MutationObserver(() => { if (!prevu) { prevu = true; requestAnimationFrame(poser); } }).observe(document.body, { childList: true, subtree: true });
+        new MutationObserver(poser).observe(tete, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     }
     // « Planifier la saison » en frise (2026-12-19) : une ligne par semaine (numéro, ordre en
     // pastilles, tournois de la semaine aux couleurs de leur surface), blocs de 4 semaines
@@ -670,7 +669,6 @@
                 });
             }
         }
-        drapeauxTournois();
         if (page === 'matchs') pageMatchs(inner);
         if (page === 'planification-saison') {
             const zone = $('#saison-container');
@@ -707,6 +705,7 @@
             }
         }
         if (page === 'tournoi-detail') {
+            drapeauTournoi(tete);
             const tab = $('#tab-tableau');
             if (tab) suivre(tab, () => tableauTournoi(tab));
             const info = $('#tab-info');
