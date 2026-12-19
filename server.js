@@ -8313,6 +8313,8 @@ app.get('/api/tournois/historique/:playerId', (req, res) => {
         const deroulesKineTournoi = db.prepare('SELECT matchs.evenements FROM matchs JOIN tournois ON tournois.id = matchs.tournoi_id WHERE tournois.calendrier_id = ? AND tournois.semaine = ? AND matchs.player_id = ? AND matchs.kine_intervenu = 1');
         historique.forEach(function (h) {
             h.positionSemaine = positionSemaineAffichee(h.semaine);
+            // saison affichee (2026-12-19) : resultats et matchs reunis par saison dans l'historique
+            h.numeroSaison = phaseAffichee(h.semaine).numeroSaison;
             h.kineIntervenu = !!h.kine_intervenu;
             // Total des alertes sur tout le tournoi (une icone Kine par alerte, 2026-11-13).
             h.kineAlertes = h.kine_intervenu

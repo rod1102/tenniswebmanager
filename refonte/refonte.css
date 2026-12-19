@@ -340,14 +340,17 @@ body.rf{display:flex;flex-direction:column;min-height:100vh}.rf>:is(.rf-haut,.da
 .rf-hm-saison{background:var(--bloc2);color:var(--txt);border:1px solid var(--trait);border-radius:10px;padding:8px 10px;font:600 14px 'IBM Plex Sans',sans-serif}
 .rf-hm-tout{background:none;border:0;color:var(--lime);font:700 14px 'IBM Plex Sans',sans-serif;cursor:pointer;padding:8px 4px}
 .rf-hm-tournoi{background:var(--bloc);border-radius:18px;overflow:hidden}
-.rf-hm-tournoi>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:14px 18px;background:var(--bloc2)}
+.rf-hm-tournoi>summary{list-style:none;cursor:pointer;display:flex;flex-direction:row;align-items:center;gap:12px;padding:14px 18px;background-color:var(--bloc2);border-radius:0}
+.rf .rf-hm-tournoi>summary.tournoi-card{border-radius:0;padding:14px 18px;flex-direction:row;align-items:center}
+.rf-hm-tournoi>summary .tournoi-card-name{font:900 24px/1.15 var(--t);color:#fff;text-decoration:none}
+.rf-hm-tournoi>summary .tournoi-card-name:hover{text-decoration:underline}
+.rf-hm-tournoi>summary small{display:block;color:#fff;opacity:.92;font-size:14px;margin-top:2px}
+.rf-hm-total{margin:0;color:var(--doux)}.rf-hm-total b{color:var(--txt);font-size:18px}
+.rf-hm-vide{padding:12px 18px;margin:0}
 .rf-hm-tournoi>summary::-webkit-details-marker{display:none}
 .rf-hm-tournoi>summary>span{flex:1;min-width:0;display:grid}
-.rf-hm-tournoi>summary b{font:900 24px/1.15 var(--t);color:var(--txt)}
-.rf-hm-tournoi>summary small{color:var(--doux);font-size:14px}
-.rf-hm-tournoi>summary::after{content:"";width:10px;height:10px;border:solid var(--lime);border-width:0 2.5px 2.5px 0;transform:rotate(-135deg);margin-top:6px;flex:none}
+.rf-hm-tournoi>summary::after{content:"";width:10px;height:10px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(-135deg);margin-top:6px;flex:none}
 .rf-hm-tournoi:not([open])>summary::after{transform:rotate(45deg);margin-top:-4px}
-.rf-hm-lien{color:var(--lime);font-weight:700;font-size:14px}
 .rf-hm-tournoi ul{list-style:none;margin:0;padding:4px 18px 10px}
 .rf-hm-tournoi li{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr) auto;gap:4px 14px;align-items:baseline;padding:11px 0;border-top:1px solid var(--trait)}
 .rf-hm-tournoi li:first-child{border-top:0}

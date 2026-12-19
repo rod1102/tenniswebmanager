@@ -148,15 +148,27 @@
         const echap = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
         const nomComplet = n => { const x = String(n || '').trim().split(/\s+/); return x.length < 2 ? (n || '') : x[0] + ' ' + x.slice(1).join(' ').toUpperCase(); };
         const SURF = { dur: 'Dur', terre: 'Terre battue', herbe: 'Herbe' };
-        fetch('/api/adversaire/reel/' + pid + (saison ? '?saison=' + saison : '')).then(r => r.json()).then(d => {
-            const matchs = d.derniersMatchs || [];
+        Promise.all([
+            fetch('/api/adversaire/reel/' + pid + (saison ? '?saison=' + saison : '')).then(r => r.json()),
+            fetch('/api/tournois/historique/' + pid).then(r => r.json()).catch(() => ({}))
+        ]).then(([d, h]) => {
+            // un bloc par tournoi : resultat (tour atteint, points) + ses matchs (2026-12-19)
             const groupes = [];
-            matchs.forEach(m => {
-                const k = (m.tournoiId || m.tournoiNom) + '-' + m.semaine;
+            const cle = (cal, sem, nom) => (cal || nom) + '-' + sem;
+            (d.derniersMatchs || []).forEach(m => {
+                const k = cle(m.tournoiCalendrierId, m.semaine, m.tournoiNom);
                 let g = groupes.find(x => x.k === k);
-                if (!g) groupes.push(g = { k, l: [] });
+                if (!g) groupes.push(g = { k, sem: m.semaine, pos: m.positionSemaine || m.semaine, nom: m.tournoiNom || 'Match', cal: m.tournoiCalendrierId, surface: m.surface, l: [] });
                 g.l.push(m);
             });
+            (h.historique || []).filter(r => r.numeroSaison === d.saisonAffichee).forEach(r => {
+                const k = cle(r.calendrier_id, r.semaine, r.nom);
+                let g = groupes.find(x => x.k === k);
+                if (!g) groupes.push(g = { k, sem: r.semaine, pos: r.positionSemaine, nom: r.nom, cal: r.calendrier_id, surface: r.surface, l: [] });
+                g.res = r;
+            });
+            groupes.sort((x, y) => y.sem - x.sem);
+            const total = groupes.reduce((t, g) => t + ((g.res && g.res.points_gagnes) || 0), 0);
             const saisons = d.saisonsDisponibles || [];
             const choix = saisons.length > 1 ? `<select class="rf-hm-saison" aria-label="Saison">${saisons.map(x => `<option value="${x}"${x === d.saisonAffichee ? ' selected' : ''}>Saison ${x}</option>`).join('')}</select>` : '';
             const lienAdv = m => {
@@ -166,12 +178,20 @@
                 return nom || '—';
             };
             const blocs = groupes.map(g => {
-                const m0 = g.l[0], v = g.l.filter(m => m.victoire).length;
-                const lienT = m0.tournoiCalendrierId ? `tournoi-detail.html?calendrierId=${encodeURIComponent(m0.tournoiCalendrierId)}&semaine=${m0.semaine}&playerId=${pid}&onglet=tableau` : '';
+                const v = g.l.filter(m => m.victoire).length;
+                const r = g.res;
+                const indoor = r ? r.indoor : false;
+                const classe = g.surface ? 'tournoi-card tournoi-card-' + g.surface + (g.surface === 'dur' && indoor ? '-indoor' : '') : 'tournoi-card';
+                const lienT = g.cal ? `tournoi-detail.html?calendrierId=${encodeURIComponent(g.cal)}&semaine=${g.sem}&playerId=${pid}&onglet=tableau` : '';
+                const resultat = r ? (r.tour_elimine === 'Vainqueur' ? 'Vainqueur' : 'Éliminé : ' + echap(r.tour_elimine)) + ' · ' + (r.points_gagnes || 0) + ' points' : (g.cal ? 'En cours' : '');
+                const kine = r && r.kineIntervenu ? '<span class="status-badge kine-badge">Kiné</span>'.repeat(Math.max(1, r.kineAlertes || 1)) : '';
+                const infos = [`Semaine ${g.pos}`, resultat, g.l.length ? `${v} V – ${g.l.length - v} D` : ''].filter(Boolean).join(' · ');
                 const lignes = g.l.map(m => `<li class="${m.victoire ? 'v' : 'd'}"><b>${m.victoire ? 'Victoire' : 'Défaite'} ${echap(m.score)}</b><span>${lienAdv(m)}${m.adversaireClassement ? ` <small>#${m.adversaireClassement}</small>` : ''}${m.adversaireCoach ? ` <small>(${echap(m.adversaireCoach)})</small>` : ''}</span><em>${echap(m.numeroTour || '')}</em></li>`).join('');
-                return `<details class="rf-hm-tournoi" open><summary><span><b>${echap(m0.tournoiNom || 'Match')}</b><small>Semaine ${m0.positionSemaine || m0.semaine} · ${SURF[m0.surface] || ''} · ${v} V – ${g.l.length - v} D</small></span>${lienT ? `<a href="${lienT}" class="rf-hm-lien">Tableau</a>` : ''}</summary><ul>${lignes}</ul></details>`;
+                const nom = lienT ? `<a class="tournoi-card-name" href="${lienT}">${echap(g.nom)}</a>` : `<span class="tournoi-card-name">${echap(g.nom)}</span>`;
+                return `<details class="rf-hm-tournoi" open><summary class="${classe}"><span>${nom} ${kine}<small>${infos}</small></span></summary>${lignes ? `<ul>${lignes}</ul>` : '<p class="match-hint rf-hm-vide">Aucun match joué (forfait ou exempté).</p>'}</details>`;
             }).join('');
             zone.innerHTML = `<div class="rf-hm-tete"><h2>Historique des matchs</h2>${choix}${groupes.length > 1 ? '<button type="button" class="rf-hm-tout">Tout replier</button>' : ''}</div>`
+                + (groupes.length ? `<p class="rf-hm-total">Total des points gagnés${saisons.length > 1 ? ' sur la saison' : ''} : <b>${total}</b></p>` : '')
                 + (blocs || '<p class="match-hint">Aucun match joué pour le moment.</p>')
                 + `<p class="rf-hm-pied"><a href="adversaire.html?type=reel&id=${pid}&onglet=matchs">Téletexte et statistiques de chaque match sur la fiche du joueur →</a></p>`;
             const sel = zone.querySelector('.rf-hm-saison');
@@ -238,6 +258,8 @@
             const repliables = [...inner.querySelectorAll('.section-repliable')];
             const histo = el('rf-histo-matchs');
             panneaux.historique.append(histo, ...repliables.flatMap(b => [b, document.getElementById(b.dataset.cible)]));
+            // « Résultats en tournoi » : fusionne dans l'historique des matchs (2026-12-19)
+            repliables.filter(b => b.dataset.cible === 'historique-container').forEach(b => { b.hidden = true; document.getElementById(b.dataset.cible).hidden = true; });
             if (lien) lien.parentNode.hidden = true; // remplace par la liste des matchs juste au-dessus
             const typePerso = new URLSearchParams(location.search).get('type') === 'joueuse' ? 'joueuse' : 'joueur';
             if (uid) (mesJoueursRf ??= fetch('/api/joueurs/' + uid).then(r => r.json()).then(d => d.players || []).catch(() => [])).then(l => {
@@ -249,7 +271,7 @@
                 ONGLETS.forEach(([x]) => { panneaux[x].hidden = x !== k; });
                 nav.querySelectorAll('.tab-btn').forEach(b => { const ok = b.dataset.onglet === k; b.classList.toggle('active', ok); b.setAttribute('aria-selected', ok); });
                 // historique : resultats et journal deplies d'office
-                if (k === 'historique') repliables.forEach(b => { if (b.getAttribute('aria-expanded') === 'false') b.click(); });
+                if (k === 'historique') repliables.forEach(b => { if (!b.hidden && b.getAttribute('aria-expanded') === 'false') b.click(); });
                 try { sessionStorage.setItem('rf-onglet-joueur', k); } catch (e) {}
             };
             nav.addEventListener('click', e => { const b = e.target.closest('[data-onglet]'); if (b) { montrer(b.dataset.onglet); history.replaceState(null, '', '#' + b.dataset.onglet); } });
