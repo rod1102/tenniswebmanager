@@ -10,6 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=20261127b">
+    <style>.classement-recherche{display:block;width:100%;max-width:420px;box-sizing:border-box;margin:0 0 14px;padding:10px 12px;font:inherit;font-size:16px;border:1.5px solid #c9d2dc;border-radius:10px}</style>
 </head>
 <body>
     <div class="dashboard-page">
@@ -51,6 +52,8 @@
             <div class="tabs-nav" id="tabs-nav-type"></div>
 
             <div class="tab-panel">
+                <!-- recherche par nom (2026-12-19) : filtre les lignes affichees, les rangs restent ceux du classement -->
+                <input type="search" id="classement-recherche" class="classement-recherche" placeholder="Rechercher un nom (joueur, coach, nation)…" aria-label="Rechercher un nom dans le classement" autocomplete="off">
                 <div id="classement-table-wrap" class="classement-table-wrap">
                 <table class="classement-table">
                     <thead id="classement-thead">
@@ -279,6 +282,7 @@
             }
 
             corps.innerHTML = liste.map(function (n, i) { return ligneNationHtml(n, i + 1); }).join('');
+            filtrerClassement();
         }
 
         function afficherClassement() {
@@ -310,7 +314,28 @@
             }
 
             corps.innerHTML = liste.map(function (j, i) { return detaillee ? ligneDetailleeHtml(j, i + 1) : ligneHtml(j, i + 1); }).join('');
+            filtrerClassement();
         }
+
+        // Recherche par nom : sans tenir compte des accents ni des majuscules
+        const sansAccent = function (t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
+        function filtrerClassement() {
+            const champ = document.getElementById('classement-recherche');
+            const corps = document.getElementById('classement-body');
+            if (!champ || !corps) return;
+            const q = sansAccent(champ.value.trim());
+            const vide = corps.querySelector('.classement-aucun');
+            if (vide) vide.remove();
+            let n = 0;
+            corps.querySelectorAll('tr').forEach(function (tr) {
+                if (tr.querySelector('.match-hint')) return;
+                const ok = !q || sansAccent(tr.textContent).includes(q);
+                tr.hidden = !ok;
+                if (ok) n++;
+            });
+            if (q && n === 0) corps.insertAdjacentHTML('beforeend', '<tr class="classement-aucun"><td colspan="9" class="match-hint">Aucun nom ne correspond à « ' + champ.value.trim().replace(/[&<>"]/g, '') + ' ».</td></tr>');
+        }
+        document.getElementById('classement-recherche').addEventListener('input', filtrerClassement);
 
         async function chargerClassement() {
             const response = await fetch('/api/classement/' + userId);
