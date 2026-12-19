@@ -87,6 +87,16 @@
         const niveaux = $('#rf-niveaux'), capitaine = tete.find(n => n.id === 'capitaine-zone');
         niveaux.replaceChildren();
         blocs.slice(1).forEach(l => { const s = el('rf-bloc'); s.append(...l); (l.some(n => n.matches('.surface-grid')) ? niveaux : carte).append(s); });
+        // simple et double reunis (2026-12-19) : les 3 surfaces cote a cote, et dans chaque
+        // carte le simple a cote du double (niveau + points importants)
+        const grilles = [...niveaux.querySelectorAll('.surface-grid')];
+        if (grilles.length === 2) {
+            const lire = (g, k) => { const c = g.querySelector('.surface-card.' + k); const v = c ? [...c.querySelectorAll('.stat-row-mini span:last-child')].map(x => x.textContent.trim()) : []; return { n: v[0] || '—', m: v[1] || '—' }; };
+            const col = (t, x) => `<div class="rf-sd"><small>${t}</small><b>${x.n}</b><span>Points importants <strong>${x.m}</strong></span></div>`;
+            const cartes = [['dur', 'Dur'], ['terre', 'Terre battue'], ['herbe', 'Herbe']]
+                .map(([k, t]) => `<div class="surface-card ${k} rf-surf"><div class="surface-name">${t}</div><div class="rf-sd2">${col('Simple', lire(grilles[0], k))}${col('Double', lire(grilles[1], k))}</div></div>`).join('');
+            niveaux.replaceChildren(el('rf-bloc rf-niveaux-reunis', `<div class="stats-header">Niveau de jeu par surface</div><p class="match-hint rf-niv-note">« Niveau » = points ordinaires. « Points importants » = balle de break/set/match, tie-break, jeu décisif. Le double ne compte pour l'instant qu'en Coupe Davis / BJK Cup.</p><div class="rf-surfaces">${cartes}</div>`));
+        }
         // ce qui est deja montre ailleurs (lignes d'etat civil, barres d'etat) reste dans la page, cache
         const reste = el('');
         reste.hidden = true;

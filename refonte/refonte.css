@@ -296,3 +296,14 @@ body.rf{display:flex;flex-direction:column;min-height:100vh}.rf>:is(.rf-haut,.da
 .rf-onglet-historique .section-repliable+div{margin-bottom:22px}
 @media(max-width:1240px){.rf-onglet-profil #player-card-container .player-summary{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){.rf-onglet-profil #player-card-container .player-summary{grid-template-columns:1fr}.rf-onglet-semaine .xp-pool-panel .stats-grid{grid-template-columns:1fr 1fr!important}}
+
+/* Niveau par surface : simple et double reunis, surfaces cote a cote (2026-12-19) */
+.rf-niv-note{text-align:left!important;padding:0 0 12px!important}
+.rf-surfaces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.rf .rf-surf{padding:14px 16px!important;display:flex;flex-direction:column;gap:10px}
+.rf-sd2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rf-sd{background:#0000002e;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.rf-sd small{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+.rf-sd b{font:900 32px/1.05 var(--t)}
+.rf-sd span{font-size:12.5px;opacity:.9}.rf-sd span strong{display:block;font-size:15px;opacity:1}
+@media(max-width:900px){.rf-surfaces{grid-template-columns:minmax(0,1fr)}}
