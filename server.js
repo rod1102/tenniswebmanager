@@ -7023,7 +7023,10 @@ function enrichirClassementEvolution(circuit, liste, semaineMin, semaineMinPrece
         });
         return rangs;
     };
-    const precedent = calculerClassementGlobal(circuit, semaineMinPrecedente, semaineActuelle - 1);
+    // semainePhoto = semaine precedente (2026-12-19) : un tournoi de 2 semaines est date de sa
+    // semaine de DEBUT ; sans cela, Wimbledon termine cette semaine comptait deja dans le
+    // classement 'precedent', qui etait identique a l'actuel -> aucune fleche apres un GC/M1000 96.
+    const precedent = calculerClassementGlobal(circuit, semaineMinPrecedente, semaineActuelle - 1, semaineActuelle - 1);
     const pointsPrec = new Map(precedent.map(function (e) { return [e.cle, e.points]; }));
     const rangsPrec = rangOlympique(precedent);
     const rangsActuels = rangOlympique(liste);
