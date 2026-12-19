@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Application mobile — Tennis Web Manager</title>
+<meta name="description" content="Joue à Tennis Web Manager sur ton téléphone : appli Android à télécharger (APK) et web app à installer sur iPhone ou à ouvrir sur ordinateur.">
+<link rel="canonical" href="https://www.tenniswebmanager.com/application.html">
+<link rel="icon" type="image/png" href="logo-icone.png">
+<link rel="apple-touch-icon" href="logo-icone.png">
+<!-- Page permanente des liens de l'appli (2026-12-19, demande de l'utilisateur) :
+     revelee par la case 25 du calendrier de l'Avent, puis accessible a tout moment.
+     /telecharger-apk (server.js) redirige vers le dernier APK publie. -->
+<style>
+  body { margin: 0; background: #0A1628; color: #C5CDD6; font: 16px/1.6 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { color: #F5F7FA; font-size: 30px; line-height: 1.2; margin: 8px 0 6px; }
+  h2 { color: #D4F000; font-size: 15px; text-transform: uppercase; letter-spacing: 1.5px; margin: 0 0 10px; }
+  a { color: #D4F000; }
+  .muted { color: #8B98A5; font-size: 14px; }
+  .retour { display: inline-block; margin-bottom: 8px; font-size: 14px; }
+  .bloc { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; padding: 20px; margin-top: 20px; }
+  .bouton { display: inline-block; margin: 4px 0 12px; padding: 12px 22px; border-radius: 999px; background: #D4F000; color: #0A1628; font-weight: 700; text-decoration: none; letter-spacing: .04em; text-transform: uppercase; font-size: 14px; }
+  .bouton.second { background: transparent; color: #F5F7FA; border: 1.5px solid rgba(255,255,255,0.3); }
+  ol { padding-left: 20px; margin: 6px 0 0; }
+  li { margin: 4px 0; }
+  code { color: #F5F7FA; }
+</style>
+</head>
+<body>
+<main>
+  <a class="retour" href="index.html">← Tennis Web Manager</a>
+  <h1>Tennis Web Manager sur ton téléphone</h1>
+  <p class="muted">La même partie que sur le site : connecte-toi avec ton compte habituel, tout est synchronisé.</p>
+
+  <section class="bloc">
+    <h2>Android</h2>
+    <a class="bouton" href="/telecharger-apk">Télécharger l'appli (APK)</a>
+    <ol>
+      <li>Ouvre le fichier téléchargé (<code>tennis-web-manager.apk</code>).</li>
+      <li>Si le téléphone le demande, autorise l'installation d'applications depuis ton navigateur (l'appli n'est pas sur le Play Store).</li>
+      <li>Ouvre l'appli et connecte-toi. Les mises à jour arrivent ensuite toutes seules.</li>
+    </ol>
+  </section>
+
+  <section class="bloc">
+    <h2>iPhone et iPad</h2>
+    <a class="bouton" href="/appli/">Ouvrir la web app</a>
+    <ol>
+      <li>Ouvre ce lien dans <strong>Safari</strong>.</li>
+      <li>Touche le bouton Partager, puis « Sur l'écran d'accueil ».</li>
+      <li>Lance Tennis Web Manager depuis son icône, comme une vraie appli.</li>
+    </ol>
+  </section>
+
+  <section class="bloc">
+    <h2>Ordinateur</h2>
+    <a class="bouton second" href="/appli/">Ouvrir la web app</a>
+    <p class="muted" style="margin:0;">La web app marche aussi dans le navigateur d'un ordinateur, à côté du site habituel.</p>
+  </section>
+</main>
+</body>
+</html>

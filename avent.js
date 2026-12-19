@@ -79,6 +79,10 @@ function visuelCase(c) {
 function actionsCase(c) {
     if (c.type === 'pochette') return c.cartes && c.cartes.length ? '<button class="sbtn plein" type="button" data-act="revoir">Revoir mes cartes</button><a class="sbtn" href="collection.html">Ma collection</a>' : '<a class="sbtn plein" href="collection.html">Ma collection</a>';
     if (c.type === 'cadre' || c.type === 'emoji' || c.type === 'fiche') return '<button class="sbtn plein" type="button" data-act="equiper">' + { cadre: 'Activer sur ma fiche', emoji: 'Afficher à côté de mon pseudo', fiche: 'Activer sur la fiche de mes joueurs' }[c.type] + '</button>';
+    // Case 25 (2026-12-19) : liens de l'appli (APK + web app), puis le fond d'ecran.
+    if (c.type === 'appli') return (c.liens || []).map(function (l, i) {
+        return '<a class="sbtn' + (i === 0 ? ' plein' : '') + '" href="' + escA(l.url) + '"' + (l.url.indexOf('/appli/') === 0 ? ' target="_blank" rel="noopener"' : '') + '>' + escA(l.texte) + '</a>';
+    }).join('') + (c.fichiers ? '<a class="sbtn" href="' + escA(c.fichiers.telephone) + '" download>Fond téléphone</a><a class="sbtn" href="' + escA(c.fichiers.ordinateur) + '" download>Fond ordinateur</a>' : '');
     if ((c.type === 'fond' || c.type === 'appli') && c.fichiers) return '<a class="sbtn plein" href="' + escA(c.fichiers.telephone) + '" download>Fond téléphone</a><a class="sbtn" href="' + escA(c.fichiers.ordinateur) + '" download>Fond ordinateur</a>';
     if (c.type === 'badge') return '<button class="sbtn plein" type="button" data-act="equiper-fiche">Activer la fiche festive</button>';
     return '';

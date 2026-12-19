@@ -61,7 +61,13 @@ const CASES = {
     22: { type: 'badge', code: 'badge:avent2026', codes: ['badge:avent2026', 'fiche:festive'], titre: 'Badge « Avent 2026 » + fond de fiche festif', texte: 'Rangé dans « Événements », hors records ; la fiche s\'illumine de guirlandes.' },
     23: { type: 'teaser', code: 'teaser:3', titre: 'Teaser n°3', texte: '', part: 94, jMoins: 2 },
     24: { type: 'pochette', taille: 10, super: true, titre: 'Super pack de 10 cartes', texte: "Le double d'une pochette, avec au moins une épique garantie." },
-    25: { type: 'appli', code: 'fond:appli', fichiers: FOND('appli', 'Édition application'), titre: "Révélation de l'application mobile", texte: "Tennis Web Manager arrive sur ton téléphone. La case débloque aussi le fond d'écran « Édition application »." }
+    25: { type: 'appli', code: 'fond:appli', fichiers: FOND('appli', 'Édition application'), titre: "Révélation de l'application mobile", texte: "Tennis Web Manager arrive sur ton téléphone : l'appli Android à installer (APK) et la web app pour iPhone et ordinateur. Les deux liens restent disponibles à tout moment sur www.tenniswebmanager.com/application.html. La case débloque aussi le fond d'écran « Édition application ».",
+        // Liens publics (2026-12-19) : aussi sur application.html, en permanence.
+        liens: [
+            { texte: "Télécharger l'appli Android (APK)", url: '/telecharger-apk' },
+            { texte: 'Ouvrir la web app (iPhone, ordinateur)', url: '/appli/' },
+            { texte: "Mode d'emploi", url: '/application.html' }
+        ] }
 };
 
 // Decembre = heure d'hiver a Paris (UTC+1) : la case N s'ouvre le N a 09:00 UTC.
@@ -311,7 +317,7 @@ module.exports = function installerCollectionAvent(app, db, outils) {
             else etat = 'a_venir';
             const c = { jour: j, type: def.type, etat: etat, ouverture: debutCase(j).toISOString() };
             // Le contenu d'une case n'est devoile qu'une fois ouverte (ou ratee : titre seul).
-            if (etat === 'ouverte' || etat === 'ratee') { c.titre = def.titre; c.texte = def.texte; }
+            if (etat === 'ouverte' || etat === 'ratee') { c.titre = def.titre; c.texte = def.texte; if (def.liens) c.liens = def.liens; }
             if (etat === 'ouverte') {
                 if (def.fichiers) c.fichiers = def.fichiers;
                 if (def.type === 'teaser') { c.part = def.part; c.jMoins = def.jMoins; }

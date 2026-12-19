@@ -231,6 +231,15 @@ app.get('/avent/fonds/:fichier', function (req, res) {
 // l'ecran d'accueil de l'iPhone sans App Store, utilisable hors connexion. Dossier construit
 // dans le depot de l'appli (npm run construire-web) puis copie dans appli-web-dist/.
 app.use('/appli', require('./appli-web/routeur')({ dossier: path.join(__dirname, 'appli-web-dist') }));
+// Telechargement de l'appli Android (2026-12-19, case 25 du calendrier de l'Avent + page
+// application.html) : une adresse FIXE du site, valable en permanence. Les liens de build
+// Expo expirent au bout de 14 jours : l'APK est donc depose comme fichier d'une « Release »
+// GitHub du depot du site, et .../releases/latest/download/... suit toujours la plus recente.
+// Nouvel APK : creer une nouvelle Release avec un fichier du meme nom (ou regler APK_URL).
+const APK_URL_DEFAUT = 'https://github.com/rod1102/tenniswebmanager/releases/latest/download/tennis-web-manager.apk';
+app.get('/telecharger-apk', function (req, res) {
+    res.set('Cache-Control', 'no-store').redirect(302, process.env.APK_URL || APK_URL_DEFAUT);
+});
 app.use('/moments', express.static(path.join(__dirname, 'moments')), function (req, res) {
     res.set('Cache-Control', 'no-store').status(404).end();
 });
