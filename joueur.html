@@ -279,6 +279,13 @@
             });
         }
 
+        // Pastille de couleur avec la surface d'un tournoi (Dur / Terre battue / Herbe, violet si indoor)
+        function puceSurface(surface, indoor) {
+            const S = { dur: ['Dur', '#1c5fb8'], terre: ['Terre battue', '#b3491f'], herbe: ['Herbe', '#2f7a3a'] }[surface];
+            if (!S) return '';
+            return ` <span class="puce-surface" style="display:inline-block; vertical-align:middle; background:${indoor ? '#5b2a9e' : S[1]}; color:#fff; font:700 12px/1 'IBM Plex Sans',sans-serif; letter-spacing:.03em; padding:5px 9px; border-radius:20px; white-space:nowrap; text-decoration:none;">${S[0]}${indoor ? ' (indoor)' : ''}</span>`;
+        }
+
         async function chargerSemaineInfo(player) {
             const container = document.getElementById('semaine-info-container');
             const response = await fetch('/api/joueur/semaine-info/' + player.id + '?userId=' + userId);
@@ -292,7 +299,9 @@
             function texteSemaine(info) {
                 if (!info.tournoi) return info.libelle;
                 const t = info.tournoi;
-                return `Tournoi : <a class="lien-semaine-info" href="tournoi-detail.html?calendrierId=${t.calendrierId}&semaine=${t.semaine}&playerId=${player.id}&onglet=tableau">${t.nom}</a>`;
+                // pastille de surface a cote du nom (2026-12-19)
+                const puce = puceSurface(t.surface, t.indoor);
+                return `Tournoi : <a class="lien-semaine-info" href="tournoi-detail.html?calendrierId=${t.calendrierId}&semaine=${t.semaine}&playerId=${player.id}&onglet=tableau">${t.nom}</a>${puce}`;
             }
             container.innerHTML = `
                 <span class="match-hint">Semaine en cours : ${texteSemaine(data.semaineActuelle)} · Semaine prochaine : ${texteSemaine(data.semaineProchaine)}</span>
@@ -435,7 +444,7 @@
                     weeksHtml += `
                         <div class="planning-week-card planning-week-tournoi">
                             <label>${labelSemaine}</label>
-                            <div class="planning-tournoi-lock">Tournoi : <a class="planning-tournoi-lien" href="tournoi-detail.html?calendrierId=${tournoisExistants[s].calendrier_id}&semaine=${s}&playerId=${player.id}&onglet=tableau">${tournoisExistants[s].nom}</a></div>
+                            <div class="planning-tournoi-lock">Tournoi : <a class="planning-tournoi-lien" href="tournoi-detail.html?calendrierId=${tournoisExistants[s].calendrier_id}&semaine=${s}&playerId=${player.id}&onglet=tableau">${tournoisExistants[s].nom}</a>${puceSurface(tournoisExistants[s].surface, tournoisExistants[s].indoor)}</div>
                         </div>
                     `;
                     continue;

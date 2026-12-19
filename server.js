@@ -4057,6 +4057,11 @@ app.get('/api/planification/:playerId', (req, res) => {
             phases[s] = Object.assign({}, p, { finDeSaison: p.type === 'tournoi' && p.positionSemaine === LONGUEUR_SAISON - 2 });
         }
 
+        // Surface du tournoi (pastille affichee a cote du nom dans la programmation)
+        tournois.forEach(function (t) {
+            const c = CALENDRIER_TOURNOIS.find(function (x) { return x.id === t.calendrier_id; });
+            if (c) { t.surface = c.surface; t.indoor = !!c.indoor; }
+        });
         res.json({ success: true, semaine_actuelle: etat.semaine_actuelle, debut, fin, ordres, tournois, tournoisConditionnels, coupes, phases });
     } catch (err) {
         console.error(err);
@@ -4222,7 +4227,12 @@ app.get('/api/joueur/semaine-info/:playerId', (req, res) => {
             // `tournoi` (calendrierId/semaine de debut/nom) permet a joueur.html de
             // rendre le nom cliquable vers la fiche du tournoi (2026-11-11).
             const tournoi = tournoiCouvrantSemaine(playerId, semaine);
-            if (tournoi) return { libelle: 'Tournoi : ' + tournoi.nom, tournoi: { calendrierId: tournoi.calendrier_id, semaine: tournoi.semaine, nom: tournoi.nom } };
+            // surface (+ indoor) du tournoi, affichee a cote de son nom (2026-12-19)
+            const surfaceDe = function (calendrierId) {
+                const c = CALENDRIER_TOURNOIS.find(function (x) { return x.id === calendrierId; });
+                return c ? { surface: c.surface, indoor: !!c.indoor } : {};
+            };
+            if (tournoi) return { libelle: 'Tournoi : ' + tournoi.nom, tournoi: Object.assign({ calendrierId: tournoi.calendrier_id, semaine: tournoi.semaine, nom: tournoi.nom }, surfaceDe(tournoi.calendrier_id)) };
 
             const phase = phaseDeSemaine(semaine);
             if (phase.type === 'presaison') return { libelle: 'Pré-saison' };
@@ -4248,7 +4258,7 @@ app.get('/api/joueur/semaine-info/:playerId', (req, res) => {
                     `).get(playerId, journal.tournoi_nom, semaine);
                     return {
                         libelle: 'Tournoi : ' + journal.tournoi_nom,
-                        tournoi: edition ? { calendrierId: edition.calendrier_id, semaine: edition.semaine, nom: journal.tournoi_nom } : null
+                        tournoi: edition ? Object.assign({ calendrierId: edition.calendrier_id, semaine: edition.semaine, nom: journal.tournoi_nom }, surfaceDe(edition.calendrier_id)) : null
                     };
                 }
                 return { libelle: LABELS_ACTION_COURTS[journal.action_prevue] || journal.action_prevue };
