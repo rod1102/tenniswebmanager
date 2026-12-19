@@ -130,7 +130,10 @@
             const col = (t, x) => `<div class="rf-sd"><small>${t}</small><b>${x.n}</b><span>Points importants <strong>${x.m}</strong></span></div>`;
             const cartes = [['dur', 'Dur'], ['terre', 'Terre battue'], ['herbe', 'Herbe']]
                 .map(([k, t]) => `<div class="surface-card ${k} rf-surf"><div class="surface-name">${t}</div><div class="rf-sd2">${col('Simple', lire(grilles[0], k))}${col('Double', lire(grilles[1], k))}</div></div>`).join('');
-            niveaux.replaceChildren(el('rf-bloc rf-niveaux-reunis', `<div class="stats-header">Niveau de jeu par surface</div><p class="match-hint rf-niv-note">« Niveau » = points ordinaires. « Points importants » = balle de break/set/match, tie-break, jeu décisif. Le double ne compte pour l'instant qu'en Coupe Davis / BJK Cup.</p><div class="rf-surfaces">${cartes}</div>`));
+            const reunis = el('rf-bloc rf-niveaux-reunis', `<div class="stats-header">Niveau de jeu par surface</div><p class="match-hint rf-niv-note">« Niveau » = points ordinaires. « Points importants » = balle de break/set/match, tie-break, jeu décisif. Le double ne compte pour l'instant qu'en Coupe Davis / BJK Cup.</p><div class="rf-surfaces">${cartes}</div>`);
+            // place demandee (2026-12-19) : juste au-dessus des dispositions
+            const dispo = [...carte.children].find(n => n.matches('.rf-bloc') && /disposition/i.test((n.querySelector('.stats-header') || {}).textContent || ''));
+            if (dispo) { niveaux.replaceChildren(); dispo.before(reunis); } else niveaux.replaceChildren(reunis);
         }
         // ce qui est deja montre ailleurs (lignes d'etat civil, barres d'etat) reste dans la page, cache
         const reste = el('');
@@ -138,6 +141,49 @@
         reste.append(...[...tete, ...etat].filter(n => n.parentNode === carte && n !== capitaine));
         carte.append(reste);
         if (capitaine) carte.append(capitaine);
+    }
+    // Historique des matchs d'un joueur (onglet Historique de « Mes joueurs », 2026-12-19) :
+    // saison au choix, matchs ranges par tournoi, chaque tournoi se replie d'un clic.
+    function historiqueMatchs(zone, pid, saison) {
+        const echap = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+        const nomComplet = n => { const x = String(n || '').trim().split(/\s+/); return x.length < 2 ? (n || '') : x[0] + ' ' + x.slice(1).join(' ').toUpperCase(); };
+        const SURF = { dur: 'Dur', terre: 'Terre battue', herbe: 'Herbe' };
+        fetch('/api/adversaire/reel/' + pid + (saison ? '?saison=' + saison : '')).then(r => r.json()).then(d => {
+            const matchs = d.derniersMatchs || [];
+            const groupes = [];
+            matchs.forEach(m => {
+                const k = (m.tournoiId || m.tournoiNom) + '-' + m.semaine;
+                let g = groupes.find(x => x.k === k);
+                if (!g) groupes.push(g = { k, l: [] });
+                g.l.push(m);
+            });
+            const saisons = d.saisonsDisponibles || [];
+            const choix = saisons.length > 1 ? `<select class="rf-hm-saison" aria-label="Saison">${saisons.map(x => `<option value="${x}"${x === d.saisonAffichee ? ' selected' : ''}>Saison ${x}</option>`).join('')}</select>` : '';
+            const lienAdv = m => {
+                const nom = echap(nomComplet(m.adversaireNom));
+                if (m.adversairePlayerId) return `<a href="adversaire.html?type=reel&id=${m.adversairePlayerId}">${nom}</a>`;
+                if (m.adversaireRivalId) return `<a href="adversaire.html?type=rival&id=${m.adversaireRivalId}">${nom}</a>`;
+                return nom || '—';
+            };
+            const blocs = groupes.map(g => {
+                const m0 = g.l[0], v = g.l.filter(m => m.victoire).length;
+                const lienT = m0.tournoiCalendrierId ? `tournoi-detail.html?calendrierId=${encodeURIComponent(m0.tournoiCalendrierId)}&semaine=${m0.semaine}&playerId=${pid}&onglet=tableau` : '';
+                const lignes = g.l.map(m => `<li class="${m.victoire ? 'v' : 'd'}"><b>${m.victoire ? 'Victoire' : 'Défaite'} ${echap(m.score)}</b><span>${lienAdv(m)}${m.adversaireClassement ? ` <small>#${m.adversaireClassement}</small>` : ''}${m.adversaireCoach ? ` <small>(${echap(m.adversaireCoach)})</small>` : ''}</span><em>${echap(m.numeroTour || '')}</em></li>`).join('');
+                return `<details class="rf-hm-tournoi" open><summary><span><b>${echap(m0.tournoiNom || 'Match')}</b><small>Semaine ${m0.positionSemaine || m0.semaine} · ${SURF[m0.surface] || ''} · ${v} V – ${g.l.length - v} D</small></span>${lienT ? `<a href="${lienT}" class="rf-hm-lien">Tableau</a>` : ''}</summary><ul>${lignes}</ul></details>`;
+            }).join('');
+            zone.innerHTML = `<div class="rf-hm-tete"><h2>Historique des matchs</h2>${choix}${groupes.length > 1 ? '<button type="button" class="rf-hm-tout">Tout replier</button>' : ''}</div>`
+                + (blocs || '<p class="match-hint">Aucun match joué pour le moment.</p>')
+                + `<p class="rf-hm-pied"><a href="adversaire.html?type=reel&id=${pid}&onglet=matchs">Téletexte et statistiques de chaque match sur la fiche du joueur →</a></p>`;
+            const sel = zone.querySelector('.rf-hm-saison');
+            if (sel) sel.addEventListener('change', () => historiqueMatchs(zone, pid, sel.value));
+            const tout = zone.querySelector('.rf-hm-tout');
+            if (tout) tout.addEventListener('click', () => {
+                const d2 = [...zone.querySelectorAll('.rf-hm-tournoi')];
+                const ouvrir = d2.every(x => !x.open);
+                d2.forEach(x => { x.open = ouvrir; });
+                tout.textContent = ouvrir ? 'Tout replier' : 'Tout déplier';
+            });
+        }).catch(() => { zone.innerHTML = '<p class="match-hint">Historique des matchs indisponible pour le moment.</p>'; });
     }
     function semaine(zone) {
         const p = zone.firstElementChild;
@@ -190,7 +236,14 @@
             panneaux.profil.append(carte, niv);
             const lien = $('#historique-matchs-link');
             const repliables = [...inner.querySelectorAll('.section-repliable')];
-            panneaux.historique.append(...repliables.flatMap(b => [b, document.getElementById(b.dataset.cible)]), lien ? lien.parentNode : el(''));
+            const histo = el('rf-histo-matchs');
+            panneaux.historique.append(histo, ...repliables.flatMap(b => [b, document.getElementById(b.dataset.cible)]));
+            if (lien) lien.parentNode.hidden = true; // remplace par la liste des matchs juste au-dessus
+            const typePerso = new URLSearchParams(location.search).get('type') === 'joueuse' ? 'joueuse' : 'joueur';
+            if (uid) (mesJoueursRf ??= fetch('/api/joueurs/' + uid).then(r => r.json()).then(d => d.players || []).catch(() => [])).then(l => {
+                const moi = l.find(x => x.type === typePerso);
+                if (moi) historiqueMatchs(histo, moi.id);
+            });
             const montrer = k => {
                 if (!panneaux[k]) k = 'semaine';
                 ONGLETS.forEach(([x]) => { panneaux[x].hidden = x !== k; });
