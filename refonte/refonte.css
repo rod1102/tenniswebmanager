@@ -472,3 +472,10 @@ a.rf-ps-t:hover b{text-decoration:underline}
 /* le texte ne passe jamais sur les drapeaux : marges de la largeur des drapeaux */
 .rf-hm-tournoi.rf-mm-t .rf-mm-l{padding-left:calc(min(15%,140px) + 10px);padding-right:calc(min(15%,140px) + 10px)}
 @media(max-width:640px){.rf-mm-fl{width:40px}.rf-hm-tournoi.rf-mm-t .rf-mm-l{padding-left:46px;padding-right:46px}}
+/* tour a droite, drapeau de droite juste a sa gauche (2026-12-19) */
+.rf-hm-tournoi.rf-mm-t .rf-mm-l{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding-left:calc(min(15%,140px) + 10px);padding-right:calc(min(15%,140px) + 76px)}
+.rf-mm-fl.d{right:66px}
+.rf-hm-tournoi.rf-mm-t .rf-mm-l em{display:block;position:absolute;right:28px;top:50%;transform:translateY(-50%);text-align:right}
+.rf-hm-tournoi.rf-mm-t .rf-mm-l i{position:absolute;right:12px;top:calc(50% - 6px);margin:0}
+.rf-hm-tournoi.rf-mm-t .rf-mm-ligne.ouvert .rf-mm-l i{top:calc(50% - 2px)}
+@media(max-width:640px){.rf-hm-tournoi.rf-mm-t .rf-mm-l{padding-left:46px;padding-right:112px}}

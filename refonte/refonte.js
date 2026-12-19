@@ -281,6 +281,7 @@
             blocs.dataset.cle = circuit + liste.length;
             blocs.replaceChildren();
             if (!liste.length) { blocs.innerHTML = `<p class="match-hint">Aucun autre tournoi ${circuit} joué cette semaine.</p>`; return; }
+            const court = t => String(t || '').replace(/^(\d+)e de finale$/, '$1è').replace(/^(\d\/\d) finale$/, '$1');
             const nomDe = (n, pid, rid) => { const h = lienVersAdversaireMatch(formaterNomComplet(n), pid, rid); return pid ? h : `<span class="rf-mm-bot">${h}</span>`; }; // bots en bleu
             liste.forEach(t => {
                 const tours = [...new Set(t.matchs.map(m => m.numero_tour))].sort((a, b) => rangTour(a) - rangTour(b));
@@ -290,7 +291,7 @@
                 const d = document.createElement('details');
                 d.className = 'rf-hm-tournoi rf-mm-t'; d.open = true;
                 d.innerHTML = `<summary class="tournoi-card tournoi-card-${t.surface}"><span><a class="tournoi-card-name" href="tournoi-detail.html?calendrierId=${t.calendrierId}&semaine=${t.semaine}&playerId=${t.playerId}&onglet=tableau">${t.nom}</a><small>${t.circuit} · Semaine ${t.positionSemaine} · ${LABELS_SURFACE[t.surface] || ''} · ${t.matchs.length} match${t.matchs.length > 1 ? 's' : ''}${reels ? ` · ${reels} avec un joueur de coach` : ''}</small></span></summary>`
-                    + (tours.length > 1 ? `<div class="rf-mm-tours">${tours.map(x => `<button type="button" data-tour="${x}">${x}</button>`).join('')}</div>` : '')
+                    + (tours.length > 1 ? `<div class="rf-mm-tours">${tours.map(x => `<button type="button" data-tour="${x}">${court(x)}</button>`).join('')}</div>` : '')
                     + '<ul class="rf-mm-liste"></ul>';
                 const ul = $('ul', d);
                 // joueurs de coachs en premier, puis l'ordre du tableau
@@ -304,7 +305,7 @@
                     const echapC = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
                     const coach = (pid, ps) => pid && ps ? `<b class="rf-mm-coach">${echapC(ps)}</b>` : '';
                     const fond = (c, cote) => c ? `<span class="rf-mm-fl ${cote}" style="background-image:url(https://flagcdn.com/w320/${c}.png)"></span>` : '';
-                    li.innerHTML = `<div class="rf-mm-l" role="button" tabindex="0">${fond(m.joueur1_drapeau, 'g')}${m.joueur2_nom ? fond(m.joueur2_drapeau, 'd') : ''}<span class="j j1">${coach(m.joueur1_player_id, m.joueur1_coach)}${nomDe(m.joueur1_nom, m.joueur1_player_id, m.joueur1_rival_id)}${rang(m.joueur1_classement)}</span><span class="vs">–</span><span class="j j2">${m.joueur2_nom ? nomDe(m.joueur2_nom, m.joueur2_player_id, m.joueur2_rival_id) + rang(m.joueur2_classement) + coach(m.joueur2_player_id, m.joueur2_coach) : '—'}</span><em>${m.numero_tour}</em><i></i></div><div class="rf-mm-detail" hidden></div>`;
+                    li.innerHTML = `<div class="rf-mm-l" role="button" tabindex="0">${fond(m.joueur1_drapeau, 'g')}${m.joueur2_nom ? fond(m.joueur2_drapeau, 'd') : ''}<span class="j j1">${coach(m.joueur1_player_id, m.joueur1_coach)}${nomDe(m.joueur1_nom, m.joueur1_player_id, m.joueur1_rival_id)}${rang(m.joueur1_classement)}</span><span class="vs">–</span><span class="j j2">${m.joueur2_nom ? nomDe(m.joueur2_nom, m.joueur2_player_id, m.joueur2_rival_id) + rang(m.joueur2_classement) + coach(m.joueur2_player_id, m.joueur2_coach) : '—'}</span><em>${court(m.numero_tour)}</em><i></i></div><div class="rf-mm-detail" hidden></div>`;
                     const ligne = $('.rf-mm-l', li), detail = $('.rf-mm-detail', li);
                     const basculer = e => {
                         if (e.target.closest('a')) return;
