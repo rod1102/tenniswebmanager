@@ -12464,10 +12464,15 @@ app.get('/api/matchs/semaine/:userId', (req, res) => {
                 SELECT tournoi_matchs.id, tournoi_matchs.numero_tour, tournoi_matchs.ordre, tournoi_matchs.score,
                        tournoi_matchs.evenements, tournoi_matchs.match_id, tournoi_matchs.match_id_j2,
                        j1.nom AS joueur1_nom, j1.nationalite AS joueur1_nationalite, j1.player_id AS joueur1_player_id, j1.rival_id AS joueur1_rival_id,
-                       j2.nom AS joueur2_nom, j2.nationalite AS joueur2_nationalite, j2.player_id AS joueur2_player_id, j2.rival_id AS joueur2_rival_id
+                       j2.nom AS joueur2_nom, j2.nationalite AS joueur2_nationalite, j2.player_id AS joueur2_player_id, j2.rival_id AS joueur2_rival_id,
+                       u1.pseudo AS joueur1_coach, u2.pseudo AS joueur2_coach
                 FROM tournoi_matchs
                 JOIN tournoi_joueurs AS j1 ON j1.id = tournoi_matchs.joueur1_id
                 LEFT JOIN tournoi_joueurs AS j2 ON j2.id = tournoi_matchs.joueur2_id
+                LEFT JOIN players AS p1 ON p1.id = j1.player_id
+                LEFT JOIN users AS u1 ON u1.id = p1.user_id
+                LEFT JOIN players AS p2 ON p2.id = j2.player_id
+                LEFT JOIN users AS u2 ON u2.id = p2.user_id
                 LEFT JOIN matchs AS m1 ON m1.id = tournoi_matchs.match_id
                 LEFT JOIN matchs AS m2 ON m2.id = tournoi_matchs.match_id_j2
                 WHERE tournoi_matchs.tournoi_id = ?

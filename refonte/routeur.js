@@ -20,7 +20,7 @@ const DISCORD = 'https://discord.gg/G4NrCJQaxC';
 const MENU = [
     // 1er groupe : titre cache dans le menu de gauche (ce sont les pages de tous les jours)
     ['Mon équipe', [['Accueil', './', 'accueil'], ['Mes joueurs', 'joueur', 'joueurs'], ['Planifier la saison', 'planification-saison', 'plan'],
-        ['Mes matchs', 'matchs', 'matchs']]],
+        ['Résultats', 'matchs', 'matchs']]],
     ['Le circuit', [['Calendrier', 'tournois', 'tournois'], ['Classements', 'classements', 'podium'],
         ['Coupe Davis et BJK Cup', 'coupe-tableau', 'coupe'], ['Capitanat', 'capitanat', 'drapeau'], ['Statistiques', 'statistiques', 'stats']]],
     ['Communauté', [['Forum', 'forum', 'forum'], ['Presse', 'presse', 'journal'], ['Pronostics', 'pronostics', 'medaille'], ['Annuaire', 'annuaire', 'livre'],

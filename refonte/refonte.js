@@ -215,7 +215,7 @@
         if (!vueListe || !mien || !autres || !tabs) return;
         const lire = f => { try { return f(); } catch (e) { return undefined; } };
         const titre = $('#page-title');
-        if (titre) suivre(titre, () => { if (titre.textContent !== 'Mes matchs') titre.textContent = 'Mes matchs'; });
+        if (titre) suivre(titre, () => { if (titre.textContent !== 'Résultats') titre.textContent = 'Résultats'; });
 
         const moi = el('rf-mm-moi', '<h2>Mes joueurs cette semaine</h2><div class="rf-mm-cartes"></div>');
         const tous = el('rf-mm-tous', '<div class="rf-mm-tete"><h2>Tous les matchs de la semaine</h2><input type="search" class="rf-mm-cherche" placeholder="Chercher un joueur…" aria-label="Chercher un joueur"></div><div class="rf-mm-blocs"></div>');
@@ -299,10 +299,12 @@
                     const reel = !!(m.joueur1_player_id || m.joueur2_player_id);
                     li.className = 'rf-mm-ligne' + (reel ? ' reel' : '');
                     li.dataset.tour = m.numero_tour;
-                    li.dataset.texte = (m.joueur1_nom + ' ' + (m.joueur2_nom || '')).toLowerCase();
+                    li.dataset.texte = [m.joueur1_nom, m.joueur2_nom, m.joueur1_coach, m.joueur2_coach].filter(Boolean).join(' ').toLowerCase();
                     const rang = r => r ? `<small>${r}</small>` : '';
-                    const coach = pid => pid ? '<b class="rf-mm-coach">Coach</b>' : '';
-                    li.innerHTML = `<div class="rf-mm-l" role="button" tabindex="0"><span class="j">${flagImg(m.joueur1_drapeau)} ${nomDe(m.joueur1_nom, m.joueur1_player_id, m.joueur1_rival_id)}${rang(m.joueur1_classement)}${coach(m.joueur1_player_id)}</span><span class="vs">–</span><span class="j">${m.joueur2_nom ? flagImg(m.joueur2_drapeau) + ' ' + nomDe(m.joueur2_nom, m.joueur2_player_id, m.joueur2_rival_id) + rang(m.joueur2_classement) + coach(m.joueur2_player_id) : '—'}</span><em>${m.numero_tour}</em><i></i></div><div class="rf-mm-detail" hidden></div>`;
+                    const echapC = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+                    const coach = (pid, ps) => pid && ps ? `<b class="rf-mm-coach">${echapC(ps)}</b>` : '';
+                    const fond = (c, cote) => c ? `<span class="rf-mm-fl ${cote}" style="background-image:url(https://flagcdn.com/w320/${c}.png)"></span>` : '';
+                    li.innerHTML = `<div class="rf-mm-l" role="button" tabindex="0">${fond(m.joueur1_drapeau, 'g')}${m.joueur2_nom ? fond(m.joueur2_drapeau, 'd') : ''}<span class="j j1">${coach(m.joueur1_player_id, m.joueur1_coach)}${nomDe(m.joueur1_nom, m.joueur1_player_id, m.joueur1_rival_id)}${rang(m.joueur1_classement)}</span><span class="vs">–</span><span class="j j2">${m.joueur2_nom ? nomDe(m.joueur2_nom, m.joueur2_player_id, m.joueur2_rival_id) + rang(m.joueur2_classement) + coach(m.joueur2_player_id, m.joueur2_coach) : '—'}</span><em>${m.numero_tour}</em><i></i></div><div class="rf-mm-detail" hidden></div>`;
                     const ligne = $('.rf-mm-l', li), detail = $('.rf-mm-detail', li);
                     const basculer = e => {
                         if (e.target.closest('a')) return;
