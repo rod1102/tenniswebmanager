@@ -543,5 +543,5 @@ a.rf-ps-t:hover b{text-decoration:underline}
 }
 /* onglet Tableau : toute la largeur disponible pour voir un maximum de tours */
 @media(min-width:761px){.rf .bracket .bracket-match:has(.rf-tb-sets) .bracket-check{display:none}.rf .bracket .bracket-match-row{padding-left:27px}.rf .bracket .rf-tb-fl{width:30px}}
-/* drapeau du pays du tournoi, discret, a cote du nom (2026-12-19) */
-.rf-drap-t{display:inline-block;height:.62em;min-height:13px;max-height:26px;width:auto;aspect-ratio:4/3;object-fit:cover;margin-left:.4em;vertical-align:.08em;border-radius:3px;box-shadow:0 0 0 1.5px #ffffff73}
+/* drapeau du pays fondu dans le fond du bandeau, sous le dessin du court (2026-12-19) */
+.rf :is(.tournoi-card-dur,.tournoi-card-dur-indoor,.tournoi-card-terre,.tournoi-card-herbe,.rf-tete.surface).rf-avec-drap{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 120' fill='none' stroke='%23fff' stroke-opacity='.2' stroke-width='2'%3E%3Cpath d='M1 1h238v118H1zM1 16h238M1 104h238M58 16v88M182 16v88M58 60h124M120 1v118'/%3E%3C/svg%3E"),linear-gradient(90deg,var(--s) 45%,color-mix(in srgb,var(--s) 80%,transparent) 72%,color-mix(in srgb,var(--s) 68%,transparent)),var(--drap);background-repeat:no-repeat;background-position:right -70px center,0 0,right center;background-size:auto 100%,100% 100%,auto 100%}

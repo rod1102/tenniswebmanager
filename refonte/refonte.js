@@ -396,21 +396,20 @@
         br.before(nav);
         voir(Math.max(0, depart));
     }
-    // Petit drapeau du pays a cote du nom, dans tous les bandeaux de tournoi (2026-12-19)
+    // Drapeau du pays fondu dans le fond de chaque bandeau de tournoi (2026-12-19)
     function drapeauxTournois() {
         let table = null, prevu = false;
         const SURF = '.tournoi-card-dur,.tournoi-card-dur-indoor,.tournoi-card-terre,.tournoi-card-herbe,.rf-tete.surface';
         const poser = () => {
             prevu = false;
-            const cibles = $$('.tournoi-card-name, .rf-tete.surface .dashboard-title').filter(n => !$('.rf-drap-t', n) && n.closest(SURF) && n.textContent.trim());
+            const cibles = $$('.tournoi-card-name, .rf-tete.surface .dashboard-title').map(n => [n, n.closest(SURF)]).filter(([n, c]) => c && n.textContent.trim() && c.dataset.drapNom !== n.textContent.trim());
             if (!cibles.length) return;
-            (table ??= fetch('/api/public/tournois-drapeaux').then(r => r.json()).then(d => d.drapeaux || {}).catch(() => ({}))).then(t => cibles.forEach(n => {
-                const d = t[n.textContent.trim()];
-                if (!d || $('.rf-drap-t', n)) return;
-                const img = document.createElement('img');
-                img.className = 'rf-drap-t'; img.alt = ''; img.title = d.pays; img.loading = 'lazy';
-                img.src = `https://flagcdn.com/w80/${d.code}.png`;
-                n.append(img);
+            (table ??= fetch('/api/public/tournois-drapeaux').then(r => r.json()).then(d => d.drapeaux || {}).catch(() => ({}))).then(t => cibles.forEach(([n, c]) => {
+                const nom = n.textContent.trim(), d = t[nom];
+                c.dataset.drapNom = nom;
+                if (!d) { c.classList.remove('rf-avec-drap'); return; }
+                c.style.setProperty('--drap', `url(https://flagcdn.com/w320/${d.code}.png)`);
+                c.classList.add('rf-avec-drap');
             }));
         };
         poser();
