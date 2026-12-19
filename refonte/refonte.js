@@ -72,8 +72,12 @@
         id.append(...etat.filter(n => n.matches('.kine-status')), ...tete.filter(n => n.matches('.avatar-actions')));
         const rang = t => { const v = val(t); return `<div><b${/^\d+$/.test(v) ? '' : ' class="long"'}>${v}</b><span>${t.replace('Classement ', '')}</span></div>`; };
         hero.append(id, el('rf-rangs', rang('Classement Live') + rang('Classement Race')));
+        // couleur de la forme (2026-12-19) : vert fonce a 100, jaune-vert de 80 a 99,99,
+        // orange de 60 a 79,99, rouge en dessous de 60
+        const forme = bar('Forme');
+        const couleurForme = forme >= 100 ? '#1e9e48' : forme >= 80 ? '#d4f000' : forme >= 60 ? '#ff8a1f' : '#e5484d';
         const jauges = el('rf-jauges', [
-            ['Forme', bar('Forme'), 100, '#d4f000', 'sur 100'],
+            ['Forme', forme, 100, couleurForme, 'sur 100'],
             ['Mental', bar('Mental courant'), bar('Mental max'), '#b79bff', 'maximum ' + nombre(bar('Mental max'))],
             ['Énergie', bar('Énergie'), 100, '#62b0ff', 'sur 100'],
             ['Usure', bar('Usure'), 100, '#ff9a62', 'sur 100']
