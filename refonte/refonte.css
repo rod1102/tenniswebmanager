@@ -469,3 +469,6 @@ a.rf-ps-t:hover b{text-decoration:underline}
 .rf-mm-l .j{text-shadow:0 1px 3px #000a}
 .rf-hm-tournoi.rf-mm-t li span{grid-column:auto;grid-row:auto}
 .rf-mm-l .j .rf-mm-bot,.rf-mm-l .j .rf-mm-bot a{color:#3e6b99}
+/* le texte ne passe jamais sur les drapeaux : marges de la largeur des drapeaux */
+.rf-hm-tournoi.rf-mm-t .rf-mm-l{padding-left:calc(min(15%,140px) + 10px);padding-right:calc(min(15%,140px) + 10px)}
+@media(max-width:640px){.rf-mm-fl{width:40px}.rf-hm-tournoi.rf-mm-t .rf-mm-l{padding-left:46px;padding-right:46px}}
