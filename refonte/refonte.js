@@ -54,6 +54,15 @@
     // 2 chiffres apres la virgule (sauf pour un nombre entier, ex. l'energie)
     const nombre = v => Number(v).toLocaleString('fr-FR', Number.isInteger(Number(v)) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+    // En-tete d'un joueur : drapeau de son pays en fond (2026-12-19, remplace le dessin de
+    // terrain), affiche ENTIER sur la droite et fondu vers la gauche dans le bleu nuit.
+    const drapeauHero = hero => {
+        const img = hero.querySelector('img.flag-icon');
+        const m = img && /flagcdn\.com\/[^/]+\/([a-z-]+)\.png/.exec(img.src);
+        hero.classList.toggle('drapeau', !!m);
+        if (m) hero.style.setProperty('--dr', `url(https://flagcdn.com/w640/${m[1]}.png)`);
+        else hero.style.removeProperty('--dr');
+    };
     // ----- fiche de mes joueurs : la longue carte devient un hero, 4 jauges et des blocs -----
     function ranger(carte) {
         if (carte.dataset.rf) return;
@@ -83,6 +92,7 @@
             ['Usure', bar('Usure'), 100, '#ff9a62', 'sur 100']
         ].map(([n, v, m, c, s]) => `<div>${jauge(v, m, c)}<span><b>${n}</b><small>${s}</small></span></div>`).join(''));
         $('#rf-hero').replaceChildren(hero, jauges);
+        drapeauHero(hero);
 
         const niveaux = $('#rf-niveaux'), capitaine = tete.find(n => n.id === 'capitaine-zone');
         niveaux.replaceChildren();
@@ -184,6 +194,7 @@
                 const r = Object.keys(L).filter(k => /^Classement/.test(k) && /\d/.test(L[k])).slice(0, 2)
                     .map(k => `<div><b>${L[k].replace(/<[^>]*>/g, '').match(/\d+/)[0]}</b><span>${k.replace('Classement ', '')}</span></div>`).join('');
                 if (faits.dataset.v !== f) { faits.dataset.v = f; faits.innerHTML = f; }
+                drapeauHero(hero);
                 if (rangs.dataset.v !== r) { rangs.dataset.v = r; rangs.innerHTML = r; }
             });
         }

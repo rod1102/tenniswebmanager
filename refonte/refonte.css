@@ -307,3 +307,11 @@ body.rf{display:flex;flex-direction:column;min-height:100vh}.rf>:is(.rf-haut,.da
 .rf-sd b{font:900 32px/1.05 var(--t)}
 .rf-sd span{font-size:12.5px;opacity:.9}.rf-sd span strong{display:block;font-size:15px;opacity:1}
 @media(max-width:900px){.rf-surfaces{grid-template-columns:minmax(0,1fr)}}
+
+/* En-tete joueur : drapeau du pays en fond au lieu du terrain (2026-12-19) */
+.rf .rf-hero.drapeau{isolation:isolate;background:#0a1628}
+.rf .rf-hero.drapeau::before{content:"";position:absolute;z-index:-2;top:0;right:0;bottom:0;aspect-ratio:3/2;background:var(--dr) center/cover no-repeat;opacity:.8;-webkit-mask-image:linear-gradient(90deg,transparent,#000 55%);mask-image:linear-gradient(90deg,transparent,#000 55%)}
+.rf .rf-hero.drapeau::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#0a1628 40%,#0a162800 75%)}
+.rf .rf-hero.drapeau .rf-rangs div{background:#0a1628d9;box-shadow:0 4px 18px #0006}
+.rf .rf-hero.drapeau :is(.player-avatar-photo,.fiche-adversaire-photo){background:#1b2f4a}
+@media(max-width:760px){.rf .rf-hero.drapeau::before{aspect-ratio:auto;width:62%;opacity:.55}.rf .rf-hero.drapeau::after{background:linear-gradient(90deg,#0a1628 45%,#0a162866 100%)}}
