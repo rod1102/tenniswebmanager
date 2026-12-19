@@ -248,6 +248,34 @@ function estFichierPublic(chemin) {
     if (/^\/[\w-]+\.(html|css|png|jpe?g|svg|ico|webp|txt|xml)$/.test(p)) return true;
     return /^\/refonte\/(cadre|refonte|forum|semaine)\.(css|js)$/.test(p) || p === '/refonte/drapeaux.woff2' || /^\/videos\/[\w-]+\.(mp4|webm|jpe?g|png)$/.test(p);
 }
+// Releve des lenteurs (2026-12-19, pages jugees lentes par l'utilisateur) : toute requete
+// de plus de 500 ms est notee dans le journal ([lent]), avec le nombre de requetes en
+// cours a ce moment-la ; et un blocage du serveur de plus de 300 ms ([bloque]) aussi —
+// better-sqlite3 etant synchrone, un gros calcul fait attendre TOUTES les pages.
+let requetesEnCours = 0;
+app.use(function (req, res, next) {
+    const debut = process.hrtime.bigint();
+    requetesEnCours++;
+    let fini = false;
+    const fin = () => {
+        if (fini) return;
+        fini = true;
+        requetesEnCours--;
+        const ms = Number(process.hrtime.bigint() - debut) / 1e6;
+        if (ms > 500) console.log(`[lent] ${req.method} ${req.path} ${Math.round(ms)} ms (${res.statusCode}, ${requetesEnCours} autres en cours)`);
+    };
+    res.on('finish', fin);
+    res.on('close', fin);
+    next();
+});
+{
+    let attendu = Date.now() + 1000;
+    setInterval(() => {
+        const retard = Date.now() - attendu;
+        if (retard > 300) console.log(`[bloque] serveur occupe ${retard} ms`);
+        attendu = Date.now() + 1000;
+    }, 1000).unref();
+}
 const statiqueSite = express.static(__dirname);
 app.use(function (req, res, next) {
     return estFichierPublic(req.path) ? statiqueSite(req, res, next) : next();
