@@ -343,6 +343,58 @@
         cherche.addEventListener('input', filtrer);
         suivre(autres, rendreTous);
     }
+    // Tableau d'un tournoi (2026-12-19) : meme style que « Resultats » - drapeaux en
+    // degrade, sets en colonnes facon tableau de score, tetes de serie en pastilles,
+    // tours abreges ; sur mobile, un tour a la fois avec des pastilles pour changer.
+    function tableauTournoi(p) {
+        const br = $('.bracket', p);
+        if (!br || br.dataset.rf) return;
+        br.dataset.rf = '1';
+        const court = t => String(t || '').replace(/^(\d+)e de finale$/, '$1è').replace(/^(\d\/\d) finale$/, '$1').replace(/^Demi-finale$/, '1/2');
+        const codeDrapeau = n => { const img = n && $('img.flag-icon', n); const m = img && /flagcdn\.com\/[^/]+\/([a-z-]+)\.png/.exec(img.src); return m ? m[1] : ''; };
+        const rounds = $$('.bracket-round', br);
+        // drapeau du vainqueur, lu avant de transformer les lignes
+        const derniere = rounds.filter(r => !r.classList.contains('bracket-round-vainqueur')).pop();
+        const ligneChampion = derniere && $$('.bracket-match-row', derniere).find(r => $('.bracket-vainqueur', r));
+        const drapeauChampion = codeDrapeau(ligneChampion);
+        rounds.forEach(r => { const t = $('.bracket-round-title', r); if (t) t.textContent = court(t.textContent.trim()); });
+        $$('.bracket-match', br).forEach(match => {
+            if (match.classList.contains('bracket-match-final')) return;
+            const rows = $$('.bracket-match-row', match);
+            const sc = $('.bracket-score', match);
+            let sets = null;
+            if (sc && rows.length === 2) {
+                const parsed = sc.textContent.split(',').map(x => /^(\d+)-(\d+)(?:\s*\(\d+\))?$/.exec(x.trim()));
+                if (parsed.length && parsed.every(Boolean)) sets = parsed;
+            }
+            rows.forEach((row, i) => {
+                const code = codeDrapeau(row);
+                if (code) { $('img.flag-icon', row).remove(); row.insertAdjacentHTML('afterbegin', `<span class="rf-tb-fl" style="background-image:url(https://flagcdn.com/w160/${code}.png)"></span>`); }
+                const seed = $('.bracket-seed', row);
+                if (seed) { seed.textContent = seed.textContent.replace(/[[\]]/g, '').trim(); seed.hidden = !seed.textContent; }
+                if (sets) row.append(el('rf-tb-sets', sets.map(s => { const a = +s[1], b = +s[2], moi = i ? b : a, lui = i ? a : b; return `<span${moi > lui ? ' class="g"' : ''}>${moi}</span>`; }).join('')));
+            });
+            if (sc && sets) { sc.classList.add('rf-tb-lien'); sc.style.width = (sets.length * 20 + 18) + 'px'; }
+            else if (sc) sc.classList.add('rf-tb-brut');
+            if ($('.bracket-moi', match)) match.classList.add('rf-tb-moi');
+        });
+        const fin = $('.bracket-match-final', br);
+        if (fin) {
+            fin.insertAdjacentHTML('afterbegin', (drapeauChampion ? `<span class="rf-tb-fl" style="background-image:url(https://flagcdn.com/w320/${drapeauChampion}.png)"></span>` : '')
+                + '<svg class="rf-tb-coupe" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0V4zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8 20h8M9 17h6"/></svg>');
+        }
+        // mobile : un tour a la fois
+        const nav = el('rf-tb-tours', rounds.map((r, i) => `<button type="button" data-i="${i}">${($('.bracket-round-title', r) || {}).textContent || i + 1}</button>`).join(''));
+        const voir = i => {
+            rounds.forEach((r, j) => r.classList.toggle('rf-on', j === i));
+            $$('button', nav).forEach(b => b.classList.toggle('on', +b.dataset.i === i));
+        };
+        nav.addEventListener('click', e => { const b = e.target.closest('button'); if (b) voir(+b.dataset.i); });
+        let depart = rounds.map(r => !!$('.bracket-moi', r)).lastIndexOf(true);
+        if (depart < 0) depart = rounds.map(r => !!$('.bracket-score', r)).lastIndexOf(true);
+        br.before(nav);
+        voir(Math.max(0, depart));
+    }
     // « Planifier la saison » en frise (2026-12-19) : une ligne par semaine (numéro, ordre en
     // pastilles, tournois de la semaine aux couleurs de leur surface), blocs de 4 semaines
     // calés sur les regains d'énergie, bilan en haut, barre d'enregistrement fixe en bas.
@@ -634,6 +686,8 @@
             }
         }
         if (page === 'tournoi-detail') {
+            const tab = $('#tab-tableau');
+            if (tab) suivre(tab, () => tableauTournoi(tab));
             const info = $('#tab-info');
             const poser = () => {
                 const n = $('[class*="tournoi-card-dur"],[class*="tournoi-card-terre"],[class*="tournoi-card-herbe"]', info);

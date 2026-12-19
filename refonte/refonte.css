@@ -479,3 +479,45 @@ a.rf-ps-t:hover b{text-decoration:underline}
 .rf-hm-tournoi.rf-mm-t .rf-mm-l i{position:absolute;right:12px;top:calc(50% - 6px);margin:0}
 .rf-hm-tournoi.rf-mm-t .rf-mm-ligne.ouvert .rf-mm-l i{top:calc(50% - 2px)}
 @media(max-width:640px){.rf-hm-tournoi.rf-mm-t .rf-mm-l{padding-left:46px;padding-right:112px}}
+/* Tableau des tournois (2026-12-19) : style « Resultats » */
+.rf .bracket-round{min-width:262px}
+.rf .bracket-round-title{display:block;width:fit-content;margin:0 auto 12px;padding:8px 16px;border-radius:999px;background:var(--bloc2);font:700 15px/1 'IBM Plex Sans',sans-serif;color:var(--txt)}
+.rf .bracket .bracket-match:not(.bracket-match-final){position:relative;overflow:hidden;padding:0;border-radius:12px;background:var(--bloc);font-size:14.5px}
+.rf .bracket .bracket-match-row{position:relative;isolation:isolate;display:flex;align-items:center;gap:8px;min-height:36px;padding:6px 10px 6px 44px;color:var(--doux);border-color:var(--trait)!important}
+.rf .bracket .bracket-match-row.bracket-tbd-label{padding-left:12px}
+.rf-tb-fl{position:absolute;left:0;top:0;bottom:0;width:52px;z-index:-1;background-size:cover;background-position:center;opacity:.6;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,#000 25%,transparent);mask-image:linear-gradient(90deg,#000 25%,transparent)}
+.rf .bracket .bracket-joueur{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.rf .bracket .bracket-joueur a{color:inherit}
+.rf .bracket .bracket-vainqueur{color:var(--txt);font-weight:700}
+.rf .bracket .bracket-bot{color:#3e6b99;font-style:normal}
+.rf .bracket .bracket-moi{color:var(--lime);font-weight:700}
+.rf .bracket .bracket-rang{font-size:12.5px;color:var(--doux);font-weight:500}
+.rf .bracket .bracket-seed{flex:none;font:700 11.5px/1 'IBM Plex Sans',sans-serif;color:var(--txt);background:#ffffff1f;padding:4px 6px;border-radius:6px}
+.rf .bracket .bracket-check{color:var(--vert);margin-left:5px}
+.rf-tb-sets{display:flex;gap:2px;flex:none}
+.rf-tb-sets span{width:18px;text-align:center;font:500 14.5px/1 'IBM Plex Sans',sans-serif;font-variant-numeric:tabular-nums;color:var(--doux)}
+.rf-tb-sets span.g{color:var(--txt);font-weight:800}
+.rf .bracket .rf-tb-lien{position:absolute;top:0;right:0;bottom:0;margin:0;padding:0;font-size:0;color:transparent;background:transparent;border:0;border-left:1px solid transparent;text-decoration:none;cursor:pointer}
+.rf .bracket .rf-tb-lien:hover,.rf .bracket .rf-tb-lien:focus-visible{background:#d4f00017;border-left-color:#d4f00055}
+.rf .bracket .rf-tb-brut{display:block;margin:0;padding:4px 12px 8px 44px;font-size:13px}
+.rf .bracket .rf-tb-moi{box-shadow:inset 0 0 0 1.5px var(--lime)}
+.rf .bracket .bracket-parcours .bracket-match{background:#2c3a12}
+.rf .bracket .bracket-round:not(.bracket-round-vainqueur) .bracket-match-wrap::after{background:#ffffff33}
+.rf .bracket .bracket-parcours::after{background:var(--lime)!important}
+.rf .bracket .bracket-match-final{position:relative;overflow:hidden;isolation:isolate;display:grid;justify-items:start;gap:6px;padding:16px 16px 16px 18px;border:0;border-radius:16px;background:var(--lime);text-align:left}
+.rf .bracket .bracket-match-final .rf-tb-fl{width:45%;left:auto;right:0;opacity:.45;-webkit-mask-image:linear-gradient(270deg,#000 20%,transparent);mask-image:linear-gradient(270deg,#000 20%,transparent)}
+.rf .bracket .bracket-match-final .bracket-joueur{font:900 24px/1.1 var(--t);white-space:normal;color:#0a1628}
+.rf-tb-coupe{width:30px;height:30px;fill:none;stroke:#0a1628;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rf-tb-tours{display:none}
+@media(max-width:760px){
+ .rf-tb-tours{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:8px;z-index:6;padding:8px;margin-bottom:10px;border-radius:16px;background:#0a1628e6;backdrop-filter:blur(6px)}
+ .rf-tb-tours button{border:0;border-radius:999px;background:var(--bloc2);color:var(--txt);font:600 14px/1 'IBM Plex Sans',sans-serif;padding:9px 13px;cursor:pointer}
+ .rf-tb-tours button.on{background:var(--lime);color:#0a1628}
+ .rf .bracket{display:block;overflow:visible}
+ .rf .bracket .bracket-round:not(.rf-on){display:none}
+ .rf .bracket .bracket-round{min-width:0;width:100%;display:grid;gap:8px}
+ .rf .bracket .bracket-round-title{display:none}
+ .rf .bracket .bracket-match-wrap{padding:0}
+ .rf .bracket .bracket-match-wrap::after{display:none}
+ .rf .bracket-barre-haut{display:none}
+}
