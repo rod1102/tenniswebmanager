@@ -319,3 +319,13 @@ body.rf{display:flex;flex-direction:column;min-height:100vh}.rf>:is(.rf-haut,.da
 /* fleches d'evolution sous les classements de l'en-tete joueur (2026-12-19) */
 .rf-rangs .rf-evo{display:block;font-style:normal;font-weight:700;font-size:13px;margin:4px 0 2px}
 .rf-evo.up{color:#7fdc9c}.rf-evo.down{color:#ff8d84}.rf-evo.nv{color:var(--lime)}.rf-evo.eq{color:#b4c1d0}
+
+/* Ma semaine (2026-12-19) : bande « cette semaine / semaine prochaine » plus douce que le
+   jaune fluo, puis XP, style de jeu et mise, et la programmation en dernier */
+.rf .rf-semaine{background:var(--bloc2);color:var(--txt);border-left:5px solid var(--lime);gap:0}
+.rf .rf-semaine>div{padding:2px 22px}.rf .rf-semaine>div+div{border-left:1px solid var(--trait)}
+.rf .rf-semaine small{color:var(--doux);font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.rf .rf-semaine b{color:var(--txt)}.rf .rf-semaine a{color:var(--lime)}
+.rf-zone-xp{display:grid;gap:18px}.rf-zone-xp:empty{display:none}
+.rf-onglet-semaine #planning-container>.stats-header:first-child{margin-top:30px}
+@media(max-width:760px){.rf .rf-semaine>div+div{border-left:0;border-top:1px solid var(--trait);padding-top:12px;margin-top:10px}}

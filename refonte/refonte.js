@@ -176,7 +176,17 @@
             nav.setAttribute('role', 'tablist');
             nav.innerHTML = ONGLETS.map(([k, t]) => `<button type="button" class="tab-btn" role="tab" data-onglet="${k}">${t}</button>`).join('');
             info.before(hero, nav, panneaux.semaine, panneaux.profil, panneaux.historique);
-            panneaux.semaine.append(info, $('#planning-container'), titreStyle, style);
+            // ordre demande (2026-12-19) : cette semaine / semaine prochaine, XP en reserve
+            // (et dispositions a placer), style de jeu et mise d'energie, puis les 5 semaines
+            const planning = $('#planning-container'), zoneXp = el('rf-zone-xp');
+            panneaux.semaine.append(info, zoneXp, titreStyle, style, planning);
+            suivre(planning, () => {
+                const grille = planning.querySelector('.planning-grid');
+                if (!grille || grille.dataset.rf) return;
+                grille.dataset.rf = '1';
+                // nouveau rendu de la planification : ses panneaux XP / dispositions remontent
+                zoneXp.replaceChildren(...[...planning.children].filter(n => n.matches('.xp-pool-panel')));
+            });
             panneaux.profil.append(carte, niv);
             const lien = $('#historique-matchs-link');
             const repliables = [...inner.querySelectorAll('.section-repliable')];
