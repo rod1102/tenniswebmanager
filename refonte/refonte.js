@@ -370,11 +370,12 @@
             rows.forEach((row, i) => {
                 const code = codeDrapeau(row);
                 if (code) { $('img.flag-icon', row).remove(); row.insertAdjacentHTML('afterbegin', `<span class="rf-tb-fl" style="background-image:url(https://flagcdn.com/w160/${code}.png)"></span>`); }
+                const jr = $('.bracket-joueur', row); if (jr) jr.title = jr.textContent.trim(); // nom complet au survol s'il est coupe
                 const seed = $('.bracket-seed', row);
                 if (seed) { seed.textContent = seed.textContent.replace(/[[\]]/g, '').trim(); seed.hidden = !seed.textContent; }
                 if (sets) row.append(el('rf-tb-sets', sets.map(s => { const a = +s[1], b = +s[2], moi = i ? b : a, lui = i ? a : b; return `<span${moi > lui ? ' class="g"' : ''}>${moi}</span>`; }).join('')));
             });
-            if (sc && sets) { sc.classList.add('rf-tb-lien'); sc.style.width = (sets.length * 20 + 18) + 'px'; }
+            if (sc && sets) { sc.classList.add('rf-tb-lien'); sc.style.width = (sets.length * (matchMedia('(min-width:761px)').matches ? 15 : 20) + 16) + 'px'; }
             else if (sc) sc.classList.add('rf-tb-brut');
             if ($('.bracket-moi', match)) match.classList.add('rf-tb-moi');
         });

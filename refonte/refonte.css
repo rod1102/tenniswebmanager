@@ -521,3 +521,25 @@ a.rf-ps-t:hover b{text-decoration:underline}
  .rf .bracket .bracket-match-wrap::after{display:none}
  .rf .bracket-barre-haut{display:none}
 }
+/* tableau resserre : presque tout visible d'un coup, comme le tableau d'origine (2026-12-19) */
+@media(min-width:761px){
+ .rf .bracket .bracket-round{min-width:0;width:208px}
+ .rf .bracket .bracket-round-vainqueur{width:180px}
+ .rf .bracket .bracket-match:not(.bracket-match-final){font-size:12px}
+ .rf .bracket .bracket-round-title{margin-bottom:8px;padding:5px 11px;font-size:12.5px}
+ .rf .bracket .bracket-match-wrap{padding:3px 14px 3px 0}
+ .rf .bracket .bracket-round:not(.bracket-round-vainqueur) .bracket-match-wrap::after{width:14px}
+ .rf .bracket .bracket-match:not(.bracket-match-final){font-size:12.5px;border-radius:9px}
+ .rf .bracket .bracket-match-row{min-height:0;gap:5px;padding:4px 7px 4px 30px}
+ .rf .bracket .bracket-match-row:not(:has(.rf-tb-fl)){padding-left:9px}
+ .rf .bracket .rf-tb-fl{width:34px}
+ .rf .bracket .bracket-rang{font-size:11px}
+ .rf .bracket .bracket-seed{font-size:10px;padding:2px 4px;border-radius:4px}
+ .rf .bracket .rf-tb-sets span{width:13px;font-size:12.5px}
+ .rf .bracket .rf-tb-brut{padding:2px 9px 5px 30px;font-size:11.5px}
+ .rf .bracket .bracket-match-final{padding:10px 12px;gap:4px;border-radius:12px}
+ .rf .bracket .bracket-match-final .bracket-joueur{font-size:18px}
+ .rf .bracket .rf-tb-coupe{width:22px;height:22px}
+}
+/* onglet Tableau : toute la largeur disponible pour voir un maximum de tours */
+@media(min-width:761px){.rf .bracket .bracket-match:has(.rf-tb-sets) .bracket-check{display:none}.rf .bracket .bracket-match-row{padding-left:27px}.rf .bracket .rf-tb-fl{width:30px}}
