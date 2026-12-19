@@ -361,3 +361,47 @@ body.rf{display:flex;flex-direction:column;min-height:100vh}.rf>:is(.rf-haut,.da
 .rf-hm-tournoi li em{font-style:normal;color:var(--doux);font-size:14px;text-align:right}
 @media(max-width:640px){.rf-hm-tournoi li{grid-template-columns:1fr auto}.rf-hm-tournoi li span{grid-column:1/-1;grid-row:2}}
 .rf-hm-pied{margin:0;font-size:14px}.rf-hm-pied a{color:var(--lime)}
+/* Planifier la saison en frise (2026-12-19) */
+.rf .s-dur{--s:var(--dur)}.rf .s-terre{--s:var(--terre)}.rf .s-herbe{--s:var(--herbe)}
+.rf-ps-bilan{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 16px}
+.rf-ps-bilan>div{background:var(--bloc);border-radius:16px;padding:12px 16px;display:grid;border-top:4px solid var(--c,var(--trait))}
+.rf-ps-bilan b{font:900 32px/1 var(--t);color:var(--txt)}.rf-ps-bilan span{color:var(--doux);font-size:14px}
+.rf-ps-bilan .b-t{--c:var(--lime)}.rf-ps-bilan .b-e{--c:#62b0ff}.rf-ps-bilan .b-r{--c:#9aa8b8}.rf-ps-bilan .b-m{--c:#b79bff}.rf-ps-bilan .b-v{--c:#ff8a1f}
+.rf-ps-frise{display:grid;gap:22px;margin-top:18px}
+.rf-ps-bloc{display:grid;gap:8px}
+.rf-ps-bloc-tete{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:0 4px}
+.rf-ps-bloc-tete b{font:900 24px/1.1 var(--t);color:var(--txt)}
+.rf-ps-pe{background:#d4f00024;color:var(--lime);border-radius:20px;padding:4px 12px;font-weight:700;font-size:13px}
+.rf-ps-ligne{display:grid;grid-template-columns:80px minmax(0,auto) minmax(0,1fr);gap:14px 18px;align-items:center;background:var(--bloc);border-radius:16px;padding:12px 16px;border-left:5px solid transparent}
+.rf-ps-ligne.rf-ps-vide{border-left-color:#ff8a1f}
+.rf-ps-ligne.rf-ps-modif{border-left-color:var(--lime)}
+.rf-ps-sem{display:grid}.rf-ps-sem b{font:900 30px/1 var(--t);color:var(--txt)}.rf-ps-sem small{color:var(--doux);font-size:12px}
+.rf-ps-pastilles{display:flex;flex-wrap:wrap;gap:6px}
+.rf-ps-pastilles button{border:0;cursor:pointer;background:var(--bloc2);color:var(--txt);font:600 13.5px/1 "IBM Plex Sans",sans-serif;padding:9px 11px;border-radius:20px;min-height:36px}
+.rf-ps-pastilles button:hover{background:#26405f}
+.rf-ps-pastilles button.on{background:var(--lime);color:#0a1628}
+.rf-ps-pastilles .o-surface_dur.on{background:var(--dur);color:#fff}.rf-ps-pastilles .o-surface_terre.on{background:var(--terre);color:#fff}
+.rf-ps-pastilles .o-surface_herbe.on{background:var(--herbe);color:#fff}.rf-ps-pastilles .o-coaching_mental.on{background:#7b5cd6;color:#fff}
+.rf-ps-pastilles .o-repos.on{background:#c9d3de;color:#0a1628}
+.rf-ps-verrou{background:var(--s,var(--bloc2))}
+.rf-ps-verrou .planning-tournoi-lock{font:900 22px/1.2 var(--t);color:#fff;margin:0}
+.rf-ps-verrou .planning-tournoi-lock a{color:#fff}
+.rf-ps-verrou .rf-ps-sem small{color:#ffffffcc}
+.rf-ps-notes .planning-week-hint{font-size:13px;color:var(--doux);margin-top:8px}
+.rf-ps-verrou .rf-ps-notes .planning-week-hint{color:#ffffffd9}
+.rf-ps-tournois{display:flex;flex-wrap:wrap;gap:6px}
+.rf-ps-t{display:grid;gap:1px;padding:6px 11px;border-radius:10px;background:var(--s,var(--bloc2));color:#fff;text-decoration:none;max-width:100%}
+.rf-ps-t b{font-size:14px;line-height:1.25}.rf-ps-t small{font-size:12px;opacity:.88}.rf-ps-t em{font-style:normal;margin-left:6px;font-weight:700}
+a.rf-ps-t:hover b{text-decoration:underline}
+.rf-ps-verrou .rf-ps-t{box-shadow:0 0 0 1.5px #ffffffa6}
+.rf-ps-barre{position:sticky;bottom:12px;z-index:30;display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px;background:#0a1628f2;border:1px solid var(--trait);border-radius:16px;padding:12px 16px;box-shadow:0 10px 30px #0008}
+.rf-ps-barre>span{flex:1;color:var(--doux);font-weight:600}
+.rf-ps-barre.a-faire>span{color:var(--lime)}
+.rf-ps-barre .match-hint{flex:1 0 100%;order:3;margin:0!important;text-align:left!important}
+.rf-ps-barre .match-hint:empty{display:none}
+@media(max-width:1023px){.rf-ps-barre{bottom:calc(70px + env(safe-area-inset-bottom))}}
+@media(max-width:760px){
+.rf-ps-bilan{gap:6px}.rf-ps-bilan>div{padding:8px 8px 9px;border-radius:12px}.rf-ps-bilan b{font-size:24px}.rf-ps-bilan span{font-size:11px;line-height:1.2}
+.rf-ps-ligne{grid-template-columns:minmax(0,1fr);gap:10px}
+.rf-ps-sem{display:flex;align-items:baseline;gap:8px}
+.rf-ps-pastilles button{padding:9px 11px}}

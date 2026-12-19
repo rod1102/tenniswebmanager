@@ -205,6 +205,108 @@
             });
         }).catch(() => { zone.innerHTML = '<p class="match-hint">Historique des matchs indisponible pour le moment.</p>'; });
     }
+    // « Planifier la saison » en frise (2026-12-19) : une ligne par semaine (numéro, ordre en
+    // pastilles, tournois de la semaine aux couleurs de leur surface), blocs de 4 semaines
+    // calés sur les regains d'énergie, bilan en haut, barre d'enregistrement fixe en bas.
+    // Les <select> d'origine restent dans la page (cachés) : l'enregistrement du site
+    // continue de les lire tels quels.
+    function frisePlanification(zone) {
+        const grille = $('.planning-grid', zone);
+        if (!grille || grille.dataset.rf) return;
+        grille.dataset.rf = '1';
+        const ORDRES = [['repos', 'Repos'], ['generique', 'Générique'], ['surface_dur', 'Dur'], ['surface_terre', 'Terre'], ['surface_herbe', 'Herbe'], ['coaching_mental', 'Mental']];
+        const surfaceDe = t => /Terre battue/.test(t) ? 'terre' : /Herbe/.test(t) ? 'herbe' : /\bDur\b/.test(t) ? 'dur' : '';
+        const frise = el('rf-ps-frise');
+        let bloc = null;
+        const lignes = [];
+        [...grille.children].forEach(carte => {
+            const lab = ($('label', carte) || {}).textContent || '';
+            const m = lab.match(/Semaine\s+(\d+)\s*\(Saison\s+(\d+)\)/);
+            const pos = m ? Number(m[1]) : null;
+            const regain = pos != null && pos >= 5 && (pos - 5) % 4 === 0;
+            if (!bloc || regain) {
+                bloc = el('rf-ps-bloc');
+                bloc.innerHTML = `<div class="rf-ps-bloc-tete"><b></b>${regain ? '<span class="rf-ps-pe">+5 énergie au début du bloc</span>' : ''}</div>`;
+                bloc.debut = pos;
+                frise.append(bloc);
+            }
+            bloc.fin = pos;
+            const select = $('select.planning-select', carte), verrou = $('.planning-tournoi-lock', carte);
+            const tournois = el('rf-ps-tournois'), notes = el('rf-ps-notes');
+            let surfaceVerrou = '';
+            $$('.planning-week-hint', carte).forEach(h => {
+                const a = $('a.planning-tournoi-lien', h);
+                const txt = h.textContent;
+                if (!a && /^\s*2ᵉ semaine de|Inscription automatique/.test(txt)) { notes.append(h); return; }
+                const sf = surfaceDe(txt);
+                const reste = a ? txt.replace(a.textContent, '').split('·').map(x => x.trim()).filter(Boolean) : [];
+                const cat = reste.filter(x => !/^(Dur|Terre battue|Herbe)/.test(x)).join(' · ');
+                const deux = /2ᵉ sem/.test(txt) ? '<em>2ᵉ sem.</em>' : '';
+                const chip = document.createElement(a ? 'a' : 'span');
+                chip.className = 'rf-ps-t' + (sf ? ' s-' + sf : ' s-cd');
+                if (a) chip.href = a.href;
+                chip.innerHTML = a ? `<b>${a.textContent}</b><small>${cat}${deux}</small>` : `<b>${txt.trim()}</b>`;
+                if (verrou && a && verrou.textContent.includes(a.textContent)) surfaceVerrou = sf;
+                tournois.append(chip);
+            });
+            const ligne = el('rf-ps-ligne');
+            const sem = el('rf-ps-sem', m ? `<b>S${pos}</b><small>Saison ${m[2]}</small>` : `<b>${lab}</b>`);
+            const ordre = el('rf-ps-ordre');
+            if (verrou) {
+                ligne.classList.add('rf-ps-verrou');
+                if (surfaceVerrou) ligne.classList.add('s-' + surfaceVerrou);
+                ordre.append(verrou);
+            } else if (select) {
+                const pastilles = el('rf-ps-pastilles', ORDRES.map(([v, t]) => `<button type="button" data-v="${v}" class="o-${v}">${t}</button>`).join(''));
+                pastilles.addEventListener('click', e => {
+                    const b = e.target.closest('button');
+                    if (!b) return;
+                    select.value = select.value === b.dataset.v ? '' : b.dataset.v; // 2e clic = non défini
+                    synchro();
+                });
+                select.hidden = true;
+                ordre.append(pastilles, select);
+                ligne.pastilles = pastilles; ligne.select = select;
+            }
+            if (notes.childElementCount) ordre.append(notes);
+            ligne.append(sem, ordre, tournois);
+            bloc.append(ligne);
+            lignes.push(ligne);
+        });
+        $$('.rf-ps-bloc', frise).forEach(b => { $('.rf-ps-bloc-tete b', b).textContent = b.debut == null ? '' : b.debut === b.fin ? `Semaine ${b.debut}` : `Semaines ${b.debut} à ${b.fin}`; });
+        grille.hidden = true;
+        grille.after(frise);
+
+        // bilan de la saison, en haut
+        const bilan = el('rf-ps-bilan');
+        const bulk = $('.planning-bulk', zone);
+        (bulk || grille).before(bilan);
+        // barre d'enregistrement fixe en bas (le bouton d'origine fait l'enregistrement)
+        const btn = $('#enregistrer-saison', zone), fb = $('#saison-feedback', zone);
+        const barre = el('rf-ps-barre', '<span></span><button type="button" class="cta cta-primary">Enregistrer la planification</button>');
+        if (btn) { btn.parentNode.hidden = true; barre.querySelector('button').addEventListener('click', () => { btn.click(); setTimeout(synchro, 300); }); }
+        if (fb) barre.prepend(fb);
+        frise.after(barre);
+        function synchro() {
+            let modifs = 0;
+            const n = { tournoi: 0, entrainement: 0, repos: 0, mental: 0, vide: 0 };
+            lignes.forEach(l => {
+                if (!l.select) { if (l.classList.contains('rf-ps-verrou')) n.tournoi++; return; }
+                const v = l.select.value;
+                $$('button', l.pastilles).forEach(b => b.classList.toggle('on', b.dataset.v === v));
+                l.classList.toggle('rf-ps-vide', v === '');
+                if (v !== (l.select.getAttribute('data-initial') || '')) { modifs++; l.classList.add('rf-ps-modif'); } else l.classList.remove('rf-ps-modif');
+                if (v === '') n.vide++; else if (v === 'repos') n.repos++; else if (v === 'coaching_mental') n.mental++; else n.entrainement++;
+            });
+            bilan.innerHTML = [['Tournois', n.tournoi, 't'], ['Entraînements', n.entrainement, 'e'], ['Repos', n.repos, 'r'], ['Coaching mental', n.mental, 'm'], ['Non définies', n.vide, 'v']]
+                .map(([t, x, c]) => `<div class="b-${c}"><b>${x}</b><span>${t}</span></div>`).join('');
+            barre.querySelector('span:not(.match-hint)').textContent = modifs ? `${modifs} changement${modifs > 1 ? 's' : ''} non enregistré${modifs > 1 ? 's' : ''}` : 'Tout est enregistré';
+            barre.classList.toggle('a-faire', modifs > 0);
+        }
+        // « Remplir d'un coup » change les listes sans événement : on resynchronise après
+        if (bulk) bulk.addEventListener('click', () => setTimeout(synchro, 0));
+        synchro();
+    }
     function semaine(zone) {
         const p = zone.firstElementChild;
         if (!p || $('.rf-semaine', zone)) return;
@@ -291,6 +393,10 @@
                     setTimeout(() => info.scrollIntoView({ behavior: 'smooth', block: 'start' }), 400);
                 });
             }
+        }
+        if (page === 'planification-saison') {
+            const zone = $('#saison-container');
+            if (zone) suivre(zone, () => frisePlanification(zone));
         }
         if (page === 'adversaire') {
             const hero = el('rf-hero'), id = el(''), faits = el('rf-faits'), rangs = el('rf-rangs'), infos = $('#tab-infos');
