@@ -51,8 +51,14 @@ module.exports = function creerRouteurAppliWeb({ dossier }) {
   // (routeur.use plutôt que get('*') : compatible Express 4 et 5)
   routeur.use((req, res, next) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return next();
-    // un fichier manquant (ex. ancien .js) doit répondre 404, pas index.html
-    if (/\.[a-z0-9]{2,5}$/i.test(req.path)) return next();
+    // un fichier manquant (ex. ancien .js) doit répondre 404, pas index.html — et un 404
+    // JAMAIS gardé en cache : sinon un téléphone qui demande un nouveau fichier pendant les
+    // quelques secondes de bascule d'une mise en ligne garde « introuvable » 4 h (Cloudflare
+    // ajoute max-age=14400 aux réponses sans Cache-Control) — vécu le 2026-12-19 sur iPhone.
+    if (/\.[a-z0-9]{2,5}$/i.test(req.path)) {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(404).type('text/plain').send('Fichier introuvable');
+    }
     const index = path.join(racine, 'index.html');
     if (!fs.existsSync(index)) return res.status(503).send('Web app pas encore publiée.');
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
