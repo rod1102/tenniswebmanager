@@ -545,4 +545,6 @@ a.rf-ps-t:hover b{text-decoration:underline}
 @media(min-width:761px){.rf .bracket .bracket-match:has(.rf-tb-sets) .bracket-check{display:none}.rf .bracket .bracket-match-row{padding-left:27px}.rf .bracket .rf-tb-fl{width:30px}}
 /* fiche tournoi : drapeau du pays fondu dans l'en-tete, dans la teinte de la surface (2026-12-19) */
 .rf .rf-tete.surface{isolation:isolate;position:relative;overflow:hidden}
-.rf-tete-drap{position:absolute;top:0;right:0;bottom:0;width:min(46%,520px);z-index:-1;pointer-events:none;background-size:cover;background-position:center;mix-blend-mode:luminosity;opacity:.38;-webkit-mask-image:linear-gradient(90deg,transparent,#000 70%);mask-image:linear-gradient(90deg,transparent,#000 70%);border-radius:inherit}
+.rf-tete-drap{position:absolute;top:0;right:0;bottom:0;aspect-ratio:3/2;max-width:62%;z-index:-1;pointer-events:none;background-size:cover;background-position:right center;opacity:.72;-webkit-mask-image:linear-gradient(90deg,transparent,#000 24%);mask-image:linear-gradient(90deg,transparent,#000 24%)}
+@media(max-width:760px){.rf-tete-drap{bottom:auto;height:52%;max-width:70%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 24%),linear-gradient(0deg,transparent,#000 35%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 24%),linear-gradient(0deg,transparent,#000 35%);mask-composite:intersect}}
+.rf .rf-tete.surface.rf-tete-avec-drap{background-image:none}

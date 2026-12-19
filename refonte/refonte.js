@@ -409,6 +409,7 @@
                 const f = el('rf-tete-drap');
                 f.style.backgroundImage = `url(https://flagcdn.com/w640/${x.code}.png)`;
                 tete.prepend(f);
+                tete.classList.add('rf-tete-avec-drap'); // pas de dessin du court sous le drapeau
             }).catch(() => { fait = false; });
         };
         poser();
