@@ -20,6 +20,10 @@
         .then(function (r) { return r.json(); })
         .then(function (data) {
             if (!data || !data.phase || data.phase.type !== 'tournoi') return;
+            // Exception ponctuelle (2026-12-19, demande de l'utilisateur) : Wimbledon termine,
+            // couleur de base remise des la 2e semaine (semaine absolue 82) pour travailler sur
+            // la nouvelle direction artistique. Sans effet sur les Grands Chelems suivants.
+            if (data.semaine_actuelle === 82) return;
             var pos = data.phase.positionSemaine;
             for (var i = 0; i < FENETRES.length; i++) {
                 if (FENETRES[i].semaines.indexOf(pos) !== -1) {

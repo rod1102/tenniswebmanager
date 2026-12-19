@@ -112,7 +112,7 @@ function transformer(racine, page, v) {
     let html = fs.readFileSync(path.join(racine, page === 'accueil' ? 'abcef.html' : page === 'forum' || page === 'ma-semaine' ? 'refonte/' + page + '.html' : page + '.html'), 'utf8');
     const css = f => `<link rel="stylesheet" href="refonte/${f}?v=${v}">`;
     // teinte des Grands Chelems : theme-saison.js sur toutes les pages de la proposition (l'accueil et le forum ne l'avaient pas)
-    const theme = html.includes('theme-saison.js') ? '' : '<script src="theme-saison.js"></script>';
+    const theme = html.includes('theme-saison.js') ? '' : '<script src="theme-saison.js?v=20261219"></script>';
     const scripts = `${onglets(page)}${theme}<script src="refonte/refonte.js?v=${v}"></script>`;
     const finCorps = /<\/body>(?![\s\S]*<\/body>)/;
     if (page === 'accueil') {
