@@ -447,7 +447,7 @@ a.rf-ps-t:hover b{text-decoration:underline}
 .rf-mm-l em{font-style:normal;color:var(--doux);font-size:13px}
 .rf-mm-l i{width:8px;height:8px;border:solid var(--doux);border-width:0 2px 2px 0;transform:rotate(45deg);margin-top:-4px}
 .rf-mm-ligne.ouvert .rf-mm-l i{transform:rotate(-135deg);margin-top:4px}
-.rf-mm-ligne.reel .rf-mm-l{box-shadow:inset 3px 0 0 var(--lime)}
+.rf-mm-coach{margin-left:6px;background:var(--lime);color:#0a1628;font:800 10.5px/1 'IBM Plex Sans',sans-serif;padding:3px 6px;border-radius:999px;vertical-align:2px;text-transform:uppercase;letter-spacing:.03em}
 .rf-mm-detail{padding:4px 0 10px}
 .rf-mm-detail .match-card-head{display:none}.rf-mm-detail .match-card-actions{margin-top:0}
 .rf-mm-detail .match-card{background:transparent;padding:0 8px}

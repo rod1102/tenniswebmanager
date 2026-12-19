@@ -301,7 +301,8 @@
                     li.dataset.tour = m.numero_tour;
                     li.dataset.texte = (m.joueur1_nom + ' ' + (m.joueur2_nom || '')).toLowerCase();
                     const rang = r => r ? `<small>${r}</small>` : '';
-                    li.innerHTML = `<div class="rf-mm-l" role="button" tabindex="0"><span class="j">${flagImg(m.joueur1_drapeau)} ${nomDe(m.joueur1_nom, m.joueur1_player_id, m.joueur1_rival_id)}${rang(m.joueur1_classement)}</span><span class="vs">–</span><span class="j">${m.joueur2_nom ? flagImg(m.joueur2_drapeau) + ' ' + nomDe(m.joueur2_nom, m.joueur2_player_id, m.joueur2_rival_id) + rang(m.joueur2_classement) : '—'}</span><em>${m.numero_tour}</em><i></i></div><div class="rf-mm-detail" hidden></div>`;
+                    const coach = pid => pid ? '<b class="rf-mm-coach">Coach</b>' : '';
+                    li.innerHTML = `<div class="rf-mm-l" role="button" tabindex="0"><span class="j">${flagImg(m.joueur1_drapeau)} ${nomDe(m.joueur1_nom, m.joueur1_player_id, m.joueur1_rival_id)}${rang(m.joueur1_classement)}${coach(m.joueur1_player_id)}</span><span class="vs">–</span><span class="j">${m.joueur2_nom ? flagImg(m.joueur2_drapeau) + ' ' + nomDe(m.joueur2_nom, m.joueur2_player_id, m.joueur2_rival_id) + rang(m.joueur2_classement) + coach(m.joueur2_player_id) : '—'}</span><em>${m.numero_tour}</em><i></i></div><div class="rf-mm-detail" hidden></div>`;
                     const ligne = $('.rf-mm-l', li), detail = $('.rf-mm-detail', li);
                     const basculer = e => {
                         if (e.target.closest('a')) return;
