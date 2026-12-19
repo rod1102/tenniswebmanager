@@ -281,7 +281,7 @@
             blocs.dataset.cle = circuit + liste.length;
             blocs.replaceChildren();
             if (!liste.length) { blocs.innerHTML = `<p class="match-hint">Aucun autre tournoi ${circuit} joué cette semaine.</p>`; return; }
-            const nomDe = (n, pid, rid) => lienVersAdversaireMatch(formaterNomComplet(n), pid, rid);
+            const nomDe = (n, pid, rid) => { const h = lienVersAdversaireMatch(formaterNomComplet(n), pid, rid); return pid ? h : `<span class="rf-mm-bot">${h}</span>`; }; // bots en bleu
             liste.forEach(t => {
                 const tours = [...new Set(t.matchs.map(m => m.numero_tour))].sort((a, b) => rangTour(a) - rangTour(b));
                 const k = t.tournoiId;
