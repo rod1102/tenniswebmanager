@@ -546,5 +546,7 @@ a.rf-ps-t:hover b{text-decoration:underline}
 /* fiche tournoi : drapeau du pays fondu dans l'en-tete, dans la teinte de la surface (2026-12-19) */
 .rf .rf-tete.surface{isolation:isolate;position:relative;overflow:hidden}
 .rf-tete-drap{position:absolute;top:0;right:0;bottom:0;aspect-ratio:3/2;max-width:62%;z-index:-1;pointer-events:none;background-size:cover;background-position:right center;opacity:.72;-webkit-mask-image:linear-gradient(90deg,transparent,#000 24%);mask-image:linear-gradient(90deg,transparent,#000 24%)}
-@media(max-width:760px){.rf-tete-drap{bottom:auto;height:52%;max-width:70%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 24%),linear-gradient(0deg,transparent,#000 35%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 24%),linear-gradient(0deg,transparent,#000 35%);mask-composite:intersect}}
-.rf .rf-tete.surface.rf-tete-avec-drap{background-image:none}
+@media(max-width:760px){.rf-tete>.rf-tete-drap{bottom:auto;height:52%;max-width:70%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 24%),linear-gradient(0deg,transparent,#000 35%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 24%),linear-gradient(0deg,transparent,#000 35%);mask-composite:intersect}}
+.rf :is(.tournoi-card-dur,.tournoi-card-dur-indoor,.tournoi-card-terre,.tournoi-card-herbe,.rf-tete.surface).rf-tete-avec-drap{background-image:none;position:relative;overflow:hidden;isolation:isolate}
+.rf .rf-tete-avec-drap:not(.rf-tete)>.rf-tete-drap{max-width:none}
+.rf .rf-tete-avec-drap :is(.tournoi-card-name,.tournoi-card-meta,small,.dashboard-title,.tournoi-resultat){text-shadow:0 1px 4px #000a}

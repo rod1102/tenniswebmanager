@@ -396,24 +396,32 @@
         br.before(nav);
         voir(Math.max(0, depart));
     }
-    // Fiche tournoi : drapeau du pays fondu dans l'en-tete (2026-12-19)
-    function drapeauTournoi(tete) {
-        let fait = false;
+    // Drapeau du pays fondu a droite des bandeaux de tournoi : en-tete de la fiche tournoi,
+    // cartes du Calendrier, blocs de Resultats (2026-12-19)
+    function drapeauxBandeaux() {
+        let table = null, prevu = false;
+        const CARTES = '.tournoi-card-dur,.tournoi-card-dur-indoor,.tournoi-card-terre,.tournoi-card-herbe';
         const poser = () => {
-            const h = $('.dashboard-title', tete), nom = h && h.textContent.trim();
-            if (fait || !nom || !tete.classList.contains('surface')) return;
-            fait = true;
-            fetch('/api/public/tournois-drapeaux').then(r => r.json()).then(d => {
-                const x = (d.drapeaux || {})[nom];
-                if (!x) { fait = false; return; }
-                const f = el('rf-tete-drap');
-                f.style.backgroundImage = `url(https://flagcdn.com/w640/${x.code}.png)`;
-                tete.prepend(f);
-                tete.classList.add('rf-tete-avec-drap'); // pas de dessin du court sous le drapeau
-            }).catch(() => { fait = false; });
+            prevu = false;
+            const cibles = [];
+            $$('.tournoi-card-name').forEach(n => { const c = n.closest(CARTES); if (c) cibles.push([n, c]); });
+            const tete = $('.rf-tete.surface'), h = tete && $('.dashboard-title', tete);
+            if (h) cibles.push([h, tete]);
+            const a = cibles.filter(([n, c]) => n.textContent.trim() && c.dataset.drapNom !== n.textContent.trim());
+            if (!a.length) return;
+            (table ??= fetch('/api/public/tournois-drapeaux').then(r => r.json()).then(d => d.drapeaux || {}).catch(() => ({}))).then(t => a.forEach(([n, c]) => {
+                const nom = n.textContent.trim(), d = t[nom];
+                c.dataset.drapNom = nom;
+                const ancien = $(':scope > .rf-tete-drap', c);
+                if (!d) { if (ancien) ancien.remove(); c.classList.remove('rf-tete-avec-drap'); return; }
+                const f = ancien || el('rf-tete-drap');
+                f.style.backgroundImage = `url(https://flagcdn.com/w640/${d.code}.png)`;
+                if (!ancien) c.prepend(f);
+                c.classList.add('rf-tete-avec-drap'); // pas de dessin du court sous le drapeau
+            }));
         };
         poser();
-        new MutationObserver(poser).observe(tete, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+        new MutationObserver(() => { if (!prevu) { prevu = true; requestAnimationFrame(poser); } }).observe(document.body, { childList: true, subtree: true });
     }
     // « Planifier la saison » en frise (2026-12-19) : une ligne par semaine (numéro, ordre en
     // pastilles, tournois de la semaine aux couleurs de leur surface), blocs de 4 semaines
@@ -670,6 +678,7 @@
                 });
             }
         }
+        if (['tournoi-detail', 'tournois', 'matchs'].includes(page)) drapeauxBandeaux();
         if (page === 'matchs') pageMatchs(inner);
         if (page === 'planification-saison') {
             const zone = $('#saison-container');
@@ -706,7 +715,6 @@
             }
         }
         if (page === 'tournoi-detail') {
-            drapeauTournoi(tete);
             const tab = $('#tab-tableau');
             if (tab) suivre(tab, () => tableauTournoi(tab));
             const info = $('#tab-info');
