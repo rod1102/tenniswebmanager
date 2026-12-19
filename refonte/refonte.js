@@ -205,6 +205,140 @@
             });
         }).catch(() => { zone.innerHTML = '<p class="match-hint">Historique des matchs indisponible pour le moment.</p>'; });
     }
+    // « Mes matchs » (2026-12-19) : en haut mes 2 joueurs cette semaine (sans resultat
+    // affiche, pour ne pas gacher le Live), puis tous les matchs de la semaine en liste
+    // compacte : un bloc par tournoi, choix du tour, recherche, un clic = Live/Teletexte/Stats.
+    // Reutilise les fonctions et les donnees deja chargees par matchs.html.
+    function pageMatchs(inner) {
+        const vueListe = $('#vue-liste'), mien = $('#match-list'), autres = $('#autres-matchs-list');
+        const tabs = $('#tabs-nav'), vues = $('#matchs-tabs-nav'), mx = $('#mx-filters');
+        if (!vueListe || !mien || !autres || !tabs) return;
+        const lire = f => { try { return f(); } catch (e) { return undefined; } };
+        const titre = $('#page-title');
+        if (titre) suivre(titre, () => { if (titre.textContent !== 'Mes matchs') titre.textContent = 'Mes matchs'; });
+
+        const moi = el('rf-mm-moi', '<h2>Mes joueurs cette semaine</h2><div class="rf-mm-cartes"></div>');
+        const tous = el('rf-mm-tous', '<div class="rf-mm-tete"><h2>Tous les matchs de la semaine</h2><input type="search" class="rf-mm-cherche" placeholder="Chercher un joueur…" aria-label="Chercher un joueur"></div><div class="rf-mm-blocs"></div>');
+        const ancienTitre = autres.previousElementSibling;
+        if (ancienTitre && ancienTitre.classList.contains('stats-header')) ancienTitre.hidden = true;
+        mien.hidden = true; autres.hidden = true;
+        vueListe.prepend(moi, tous);
+        const tete = $('.rf-mm-tete', tous), blocs = $('.rf-mm-blocs', tous), cherche = $('.rf-mm-cherche', tous);
+        // onglets ATP/WTA : dans « Tous les matchs » en liste, au-dessus des filtres en Multiplex
+        const placerOnglets = () => {
+            const multiplex = vues && $('.tab-btn.active', vues) && $('.tab-btn.active', vues).dataset.vue === 'multiplex';
+            if (multiplex && mx) mx.before(tabs); else $('h2', tete).after(tabs);
+        };
+        placerOnglets();
+        if (vues) vues.addEventListener('click', () => setTimeout(placerOnglets, 0));
+
+        // --- mes joueurs ---
+        let moiFait = false;
+        const rendreMoi = () => {
+            const cache = lire(() => matchsMiensCache);
+            if (moiFait || !cache || !mien.childElementCount) return;
+            moiFait = true;
+            const cartes = $('.rf-mm-cartes', moi);
+            (mesJoueursRf ??= fetch('/api/joueurs/' + uid).then(r => r.json()).then(d => d.players || []).catch(() => [])).then(liste => {
+                const persos = ['joueur', 'joueuse'].map(t => liste.find(p => p.type === t && (!p.statut || p.statut === 'valide'))).filter(Boolean);
+                persos.forEach(p => {
+                    const carte = el('rf-mm-carte');
+                    const nom = formaterNom(p.prenom, p.nom), circuit = p.type === 'joueur' ? 'ATP' : 'WTA';
+                    const groupes = grouperMatchs(cache.filter(m => m.type === p.type));
+                    if (!groupes.length) {
+                        carte.innerHTML = `<div class="rf-mm-carte-tete"><small>${circuit}</small><b>${nom}</b></div><p class="match-hint">Aucun match cette semaine.</p><a class="rf-mm-lien" href="joueur.html?type=${p.type}">Voir son programme →</a>`;
+                    } else {
+                        carte.innerHTML = `<div class="rf-mm-carte-tete"><small>${circuit}</small><b>${nom}</b></div>`;
+                        groupes.forEach(g => {
+                            const lien = g.tournoi_id
+                                ? `<a href="tournoi-detail.html?calendrierId=${g.tournoi_calendrier_id}&semaine=${g.semaine}&playerId=${p.id}&onglet=tableau">${g.tournoi_nom}</a>`
+                                : g.coupe_equipe_id ? `<a href="coupe.html?playerId=${p.id}&tieId=${g.coupe_equipe_id}">${g.coupe_nation_domicile} vs ${g.coupe_nation_exterieur}</a>` : '';
+                            const meta = g.tournoi_id ? `Semaine ${g.positionSemaine} · ${LABELS_SURFACE[g.surface] || ''}` : g.coupe_equipe_id ? `${g.coupe_manche} · ${LABELS_SURFACE[g.surface] || ''}` : '';
+                            if (lien) carte.append(el('tournoi-card tournoi-card-' + g.surface + ' rf-mm-bandeau', `<span class="tournoi-card-name">${lien}</span><small>${meta}</small>`));
+                            const zone = el('rf-mm-siens');
+                            g.matchs.forEach(m => zone.append(creerCarteMatch(m)));
+                            carte.append(zone);
+                        });
+                    }
+                    cartes.append(carte);
+                });
+                // lien direct vers un match (?id=) : on l'ouvre ici, la liste d'origine est cachee
+                const cible = lire(() => matchIdCible);
+                const c = cible && $(`.rf-mm-moi .match-card[data-match-id="${cible}"]`);
+                if (c) { c.classList.add('match-card-highlight'); c.scrollIntoView({ block: 'center' }); const b = $('.match-mode-btn[data-mode="resultat"]', c); if (b) b.click(); }
+            });
+        };
+        suivre(mien, rendreMoi);
+
+        // --- tous les matchs de la semaine ---
+        const tourChoisi = {};
+        const rendreTous = () => {
+            const cache = lire(() => tournoisAutresCache), type = lire(() => typeCourant);
+            if (!cache || !autres.childElementCount) return;
+            const circuit = type === 'joueuse' ? 'WTA' : 'ATP';
+            const liste = cache.filter(t => t.circuit === circuit);
+            if (blocs.dataset.cle === circuit + liste.length) return;
+            blocs.dataset.cle = circuit + liste.length;
+            blocs.replaceChildren();
+            if (!liste.length) { blocs.innerHTML = `<p class="match-hint">Aucun autre tournoi ${circuit} joué cette semaine.</p>`; return; }
+            const nomDe = (n, pid, rid) => lienVersAdversaireMatch(formaterNomComplet(n), pid, rid);
+            liste.forEach(t => {
+                const tours = [...new Set(t.matchs.map(m => m.numero_tour))].sort((a, b) => rangTour(a) - rangTour(b));
+                const k = t.tournoiId;
+                if (!tours.includes(tourChoisi[k])) tourChoisi[k] = tours[tours.length - 1];
+                const reels = t.matchs.filter(m => m.joueur1_player_id || m.joueur2_player_id).length;
+                const d = document.createElement('details');
+                d.className = 'rf-hm-tournoi rf-mm-t'; d.open = true;
+                d.innerHTML = `<summary class="tournoi-card tournoi-card-${t.surface}"><span><a class="tournoi-card-name" href="tournoi-detail.html?calendrierId=${t.calendrierId}&semaine=${t.semaine}&playerId=${t.playerId}&onglet=tableau">${t.nom}</a><small>${t.circuit} · Semaine ${t.positionSemaine} · ${LABELS_SURFACE[t.surface] || ''} · ${t.matchs.length} match${t.matchs.length > 1 ? 's' : ''}${reels ? ` · ${reels} avec un joueur de coach` : ''}</small></span></summary>`
+                    + (tours.length > 1 ? `<div class="rf-mm-tours">${tours.map(x => `<button type="button" data-tour="${x}">${x}</button>`).join('')}</div>` : '')
+                    + '<ul class="rf-mm-liste"></ul>';
+                const ul = $('ul', d);
+                // joueurs de coachs en premier, puis l'ordre du tableau
+                [...t.matchs].sort((a, b) => rangTour(a.numero_tour) - rangTour(b.numero_tour) || (!!(b.joueur1_player_id || b.joueur2_player_id) - !!(a.joueur1_player_id || a.joueur2_player_id)) || a.ordre - b.ordre).forEach(m => {
+                    const li = document.createElement('li');
+                    const reel = !!(m.joueur1_player_id || m.joueur2_player_id);
+                    li.className = 'rf-mm-ligne' + (reel ? ' reel' : '');
+                    li.dataset.tour = m.numero_tour;
+                    li.dataset.texte = (m.joueur1_nom + ' ' + (m.joueur2_nom || '')).toLowerCase();
+                    const rang = r => r ? `<small>${r}</small>` : '';
+                    li.innerHTML = `<div class="rf-mm-l" role="button" tabindex="0"><span class="j">${flagImg(m.joueur1_drapeau)} ${nomDe(m.joueur1_nom, m.joueur1_player_id, m.joueur1_rival_id)}${rang(m.joueur1_classement)}</span><span class="vs">–</span><span class="j">${m.joueur2_nom ? flagImg(m.joueur2_drapeau) + ' ' + nomDe(m.joueur2_nom, m.joueur2_player_id, m.joueur2_rival_id) + rang(m.joueur2_classement) : '—'}</span><em>${m.numero_tour}</em><i></i></div><div class="rf-mm-detail" hidden></div>`;
+                    const ligne = $('.rf-mm-l', li), detail = $('.rf-mm-detail', li);
+                    const basculer = e => {
+                        if (e.target.closest('a')) return;
+                        if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+                        e.preventDefault();
+                        if (!detail.childElementCount) detail.append(creerCarteBot(m, t));
+                        detail.hidden = !detail.hidden;
+                        li.classList.toggle('ouvert', !detail.hidden);
+                    };
+                    ligne.addEventListener('click', basculer);
+                    ligne.addEventListener('keydown', basculer);
+                    ul.append(li);
+                });
+                const boutons = $$('.rf-mm-tours button', d);
+                boutons.forEach(b => b.addEventListener('click', () => { tourChoisi[k] = b.dataset.tour; filtrer(); }));
+                d.rfTournoi = k;
+                blocs.append(d);
+            });
+            filtrer();
+        };
+        const filtrer = () => {
+            const q = cherche.value.trim().toLowerCase();
+            $$('.rf-mm-t', blocs).forEach(d => {
+                let n = 0;
+                $$('.rf-mm-ligne', d).forEach(li => {
+                    const ok = q ? li.dataset.texte.includes(q) : li.dataset.tour === tourChoisi[d.rfTournoi];
+                    li.hidden = !ok; if (ok) n++;
+                });
+                $$('.rf-mm-tours button', d).forEach(b => b.classList.toggle('on', !q && b.dataset.tour === tourChoisi[d.rfTournoi]));
+                const tr = $('.rf-mm-tours', d); if (tr) tr.hidden = !!q;
+                d.hidden = !!q && !n;
+                if (q && n) d.open = true;
+            });
+        };
+        cherche.addEventListener('input', filtrer);
+        suivre(autres, rendreTous);
+    }
     // « Planifier la saison » en frise (2026-12-19) : une ligne par semaine (numéro, ordre en
     // pastilles, tournois de la semaine aux couleurs de leur surface), blocs de 4 semaines
     // calés sur les regains d'énergie, bilan en haut, barre d'enregistrement fixe en bas.
@@ -460,6 +594,7 @@
                 });
             }
         }
+        if (page === 'matchs') pageMatchs(inner);
         if (page === 'planification-saison') {
             const zone = $('#saison-container');
             if (zone) suivre(zone, () => frisePlanification(zone));

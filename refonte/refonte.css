@@ -414,3 +414,51 @@ a.rf-ps-t:hover b{text-decoration:underline}
 .rf-ps-coche.on i::after{content:"";width:4px;height:8px;border:solid #0b1a2c;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
 .rf-ps-coche:hover:not(:disabled){background:#00000066}.rf-ps-coche.on:hover:not(:disabled){background:#e9eef4}
 .rf-ps-coche:disabled{opacity:.75;cursor:default}
+/* Mes matchs (2026-12-19) : mes 2 joueurs en haut, puis tous les matchs en liste compacte */
+.rf-mm-moi,.rf-mm-tous{display:grid;gap:14px;margin-bottom:28px}
+.rf-mm-moi h2,.rf-mm-tete h2{margin:0;font:900 30px/1.1 var(--t);color:var(--txt)}
+.rf-mm-cartes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.rf-mm-carte{background:var(--bloc);border-radius:20px;overflow:hidden;display:grid;align-content:start}
+.rf-mm-carte-tete{display:flex;align-items:baseline;gap:10px;padding:14px 18px 10px}
+.rf-mm-carte-tete small{background:var(--lime);color:#0a1628;font:800 12px/1 'IBM Plex Sans',sans-serif;padding:4px 8px;border-radius:999px}
+.rf-mm-carte-tete b{font:900 26px/1.1 var(--t);color:var(--txt)}
+.rf .rf-mm-bandeau{border-radius:0;padding:12px 18px;display:grid;gap:2px}
+.rf-mm-bandeau .tournoi-card-name a{color:#fff;font:900 22px/1.15 var(--t);text-decoration:none}.rf-mm-bandeau .tournoi-card-name a:hover{text-decoration:underline}
+.rf-mm-bandeau small{color:#fff;opacity:.92;font-size:14px}
+.rf-mm-siens{display:grid;gap:8px;padding:12px}
+.rf-mm-siens .match-card-avatar{display:none}
+.rf-mm-carte>.match-hint{margin:0;padding:4px 18px}.rf-mm-lien{color:var(--lime);font-weight:700;padding:8px 18px 16px;text-decoration:none}
+.rf-mm-tete{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.rf-mm-tete h2{margin-right:auto}
+.rf-mm-tete .tabs-nav{margin:0}
+.rf-mm-cherche{flex:0 1 260px;min-width:180px;background:var(--bloc2);color:var(--txt);border:1px solid var(--trait);border-radius:999px;padding:10px 16px;font:500 15px 'IBM Plex Sans',sans-serif}
+.rf-mm-blocs{display:grid;gap:14px}
+.rf-mm-tours{display:flex;gap:6px;flex-wrap:wrap;padding:12px 18px 2px}
+.rf-mm-tours button{border:0;border-radius:999px;background:var(--bloc2);color:var(--txt);font:600 13.5px/1 'IBM Plex Sans',sans-serif;padding:8px 12px;cursor:pointer}
+.rf-mm-tours button.on{background:var(--lime);color:#0a1628}
+.rf-mm-liste{list-style:none;margin:0;padding:6px 10px 10px}
+.rf-mm-ligne{border-top:1px solid var(--trait)}.rf-mm-ligne:first-child{border-top:0}
+.rf-mm-l{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto 14px;gap:10px;align-items:center;padding:11px 8px;border-radius:12px;cursor:pointer}
+.rf-mm-l:hover,.rf-mm-ligne.ouvert .rf-mm-l{background:var(--bloc2)}
+.rf-mm-l .j{min-width:0;font:600 15.5px/1.3 'Drapeaux TWM','IBM Plex Sans',sans-serif;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rf-mm-l .j:last-of-type{text-align:right}
+.rf-mm-l .j a{color:inherit}.rf-mm-l .j small{color:var(--doux);font-weight:500;font-size:12.5px;margin-left:6px}
+.rf-mm-l .vs{color:var(--doux)}
+.rf-mm-l em{font-style:normal;color:var(--doux);font-size:13px}
+.rf-mm-l i{width:8px;height:8px;border:solid var(--doux);border-width:0 2px 2px 0;transform:rotate(45deg);margin-top:-4px}
+.rf-mm-ligne.ouvert .rf-mm-l i{transform:rotate(-135deg);margin-top:4px}
+.rf-mm-ligne.reel .rf-mm-l{box-shadow:inset 3px 0 0 var(--lime)}
+.rf-mm-detail{padding:4px 0 10px}
+.rf-mm-detail .match-card-head{display:none}.rf-mm-detail .match-card-actions{margin-top:0}
+.rf-mm-detail .match-card{background:transparent;padding:0 8px}
+@media(max-width:640px){
+ .rf-mm-l{grid-template-columns:minmax(0,1fr) 14px;gap:2px 10px}
+ .rf-mm-l .j,.rf-mm-l .j:last-of-type{text-align:left;grid-column:1}
+ .rf-mm-l .vs,.rf-mm-l em{display:none}
+ .rf-mm-l i{grid-column:2;grid-row:1/3}
+ .rf-mm-cherche{flex:1 1 100%}
+}
+.rf-hm-tournoi.rf-mm-t ul.rf-mm-liste{padding:6px 10px 10px}
+.rf-hm-tournoi.rf-mm-t li.rf-mm-ligne{display:block;padding:0}
+.rf-hm-tournoi.rf-mm-t li.rf-mm-ligne[hidden]{display:none}
+.rf-mm-l .j:first-child{text-align:right}.rf-mm-l .j:last-of-type{text-align:left}
