@@ -278,3 +278,21 @@ body.rf{display:flex;flex-direction:column;min-height:100vh}.rf>:is(.rf-haut,.da
 }
 @media(max-width:640px){.rf .classement-detaille .classement-table{width:max-content;min-width:100%}.rf .classement-detaille .classement-table td.pts{white-space:nowrap}}
 #semaine-info-container{scroll-margin-top:84px}
+
+/* Mes joueurs en 3 onglets (2026-12-19) : Ma semaine / Profil / Historique */
+.rf-onglets-joueur{margin:4px 0 22px}
+.rf-onglet[hidden]{display:none!important}
+.rf-onglet-semaine .xp-pool-panel .stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px 16px}
+.rf-onglet-semaine .xp-pool-panel .form-group{display:flex!important;flex-direction:column;justify-content:flex-end;align-items:stretch!important;text-align:left!important;gap:6px;margin:0}
+.rf-onglet-semaine .xp-pool-panel .form-group input{width:100%!important;box-sizing:border-box;margin:0!important}
+.rf-onglet-semaine .xp-pool-panel label{font-size:14px;line-height:1.3;text-align:left!important;display:block}
+.rf-onglet-semaine .planning-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))!important}
+.rf-onglet-semaine > .stats-header{margin-top:26px}
+.rf-onglet-profil #player-card-container .player-summary{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+.rf-onglet-profil #player-card-container .player-summary > :is(#capitaine-zone,[hidden]){grid-column:1/-1}
+.rf-onglet-profil #player-card-container .player-summary > #capitaine-zone:empty{display:none}
+.rf-onglet-profil #rf-niveaux{grid-template-columns:minmax(0,1fr);margin-top:18px}
+.rf-onglet-historique .section-repliable{margin-top:0}
+.rf-onglet-historique .section-repliable+div{margin-bottom:22px}
+@media(max-width:1240px){.rf-onglet-profil #player-card-container .player-summary{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){.rf-onglet-profil #player-card-container .player-summary{grid-template-columns:1fr}.rf-onglet-semaine .xp-pool-panel .stats-grid{grid-template-columns:1fr 1fr!important}}

@@ -118,19 +118,42 @@
         if (b) { const p = b.parentNode; tete.append(b); if (p !== inner && !p.childElementCount) p.remove(); }
 
         if (page === 'joueur') {
-            const hero = el(''), deux = el('rf-deux'), g = el(''), d = el(''), niv = el('');
+            // 3 onglets sous l'en-tete et les jauges (2026-12-19, page jugee « fourre-tout ») :
+            // Ma semaine (ordres, XP, programmation, styles) / Profil (competences,
+            // dispositions, automatismes, niveaux par surface) / Historique.
+            const hero = el(''), niv = el(''), nav = el('tabs-nav rf-onglets-joueur');
             hero.id = 'rf-hero'; niv.id = 'rf-niveaux';
             const info = $('#semaine-info-container'), carte = $('#player-card-container'), style = $('#style-container');
             const titreStyle = style.previousElementSibling;
-            info.before(hero, deux);
-            deux.append(g, d);
-            g.append(info, $('#planning-container'), titreStyle, style, niv);
-            d.append(carte);
+            const ONGLETS = [['semaine', 'Ma semaine'], ['profil', 'Profil'], ['historique', 'Historique']];
+            const panneaux = {};
+            ONGLETS.forEach(([k]) => { panneaux[k] = el('rf-onglet rf-onglet-' + k); });
+            nav.setAttribute('role', 'tablist');
+            nav.innerHTML = ONGLETS.map(([k, t]) => `<button type="button" class="tab-btn" role="tab" data-onglet="${k}">${t}</button>`).join('');
+            info.before(hero, nav, panneaux.semaine, panneaux.profil, panneaux.historique);
+            panneaux.semaine.append(info, $('#planning-container'), titreStyle, style);
+            panneaux.profil.append(carte, niv);
+            const lien = $('#historique-matchs-link');
+            const repliables = [...inner.querySelectorAll('.section-repliable')];
+            panneaux.historique.append(...repliables.flatMap(b => [b, document.getElementById(b.dataset.cible)]), lien ? lien.parentNode : el(''));
+            const montrer = k => {
+                if (!panneaux[k]) k = 'semaine';
+                ONGLETS.forEach(([x]) => { panneaux[x].hidden = x !== k; });
+                nav.querySelectorAll('.tab-btn').forEach(b => { const ok = b.dataset.onglet === k; b.classList.toggle('active', ok); b.setAttribute('aria-selected', ok); });
+                // historique : resultats et journal deplies d'office
+                if (k === 'historique') repliables.forEach(b => { if (b.getAttribute('aria-expanded') === 'false') b.click(); });
+                try { sessionStorage.setItem('rf-onglet-joueur', k); } catch (e) {}
+            };
+            nav.addEventListener('click', e => { const b = e.target.closest('[data-onglet]'); if (b) { montrer(b.dataset.onglet); history.replaceState(null, '', '#' + b.dataset.onglet); } });
+            const voulu = location.hash.slice(1);
+            let depart = voulu === 'planifier' ? 'semaine' : panneaux[voulu] ? voulu : '';
+            if (!depart) { try { depart = sessionStorage.getItem('rf-onglet-joueur') || 'semaine'; } catch (e) { depart = 'semaine'; } }
+            montrer(depart);
             suivre(carte, () => { const c = $('.player-summary', carte); if (c) ranger(c); else { hero.replaceChildren(); niv.replaceChildren(); } });
             suivre(info, () => semaine(info));
             // arrivee depuis « Planifier la semaine » de l'accueil : on descend directement
             // a la planification (XP a placer, ordre de la semaine, styles des tournois)
-            if (location.hash === '#planifier') {
+            if (voulu === 'planifier') {
                 let fait = false;
                 suivre($('#planning-container'), () => {
                     if (fait || !$('#planning-container').children.length) return;
