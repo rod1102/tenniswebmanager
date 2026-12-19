@@ -405,6 +405,7 @@
             prevu = false;
             const cibles = [];
             $$('.tournoi-card-name').forEach(n => { const c = n.closest(CARTES); if (c) cibles.push([n, c]); });
+            $$('.rf-ps-t:not(.s-cd)').forEach(c => { const n = $('a b', c); if (n) cibles.push([n, c]); }); // frise « Planifier la saison »
             const tete = $('.rf-tete.surface'), h = tete && $('.dashboard-title', tete);
             if (h) cibles.push([h, tete]);
             const a = cibles.filter(([n, c]) => n.textContent.trim() && c.dataset.drapNom !== n.textContent.trim());
@@ -682,7 +683,7 @@
                 });
             }
         }
-        if (['tournoi-detail', 'tournois', 'matchs'].includes(page)) drapeauxBandeaux();
+        if (['tournoi-detail', 'tournois', 'matchs', 'planification-saison'].includes(page)) drapeauxBandeaux();
         if (page === 'matchs') pageMatchs(inner);
         if (page === 'planification-saison') {
             const zone = $('#saison-container');
