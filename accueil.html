@@ -60,9 +60,13 @@
             </p>
 
             <!-- Liens de l'appli mobile, en permanence (2026-12-19) -->
-            <p style="text-align:center; margin:14px 0 0;">
+            <p id="lien-appli" style="display:none; text-align:center; margin:14px 0 0;">
                 <a href="application.html" class="match-hint">📱 L'appli sur ton téléphone : Android (APK) et web app iPhone</a>
             </p>
+            <script>
+                // Visible seulement a partir du 25/12/2026 10h (heure de Paris), revelation de la case 25.
+                (function () { var l = document.getElementById('lien-appli'); function v() { if (Date.now() >= Date.parse('2026-12-25T09:00:00Z')) { l.style.display = l.tagName === 'A' ? 'block' : ''; return true; } } if (!v()) var t = setInterval(function () { if (v()) clearInterval(t); }, 60000); })();
+            </script>
 
             <div class="stats-header">Tournois de la semaine</div>
             <div id="tournois-en-cours-container"></div>
