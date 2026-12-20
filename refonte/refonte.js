@@ -731,6 +731,8 @@
                 z.before(d);
                 d.append(z);
             });
+            // tableau au meme format que la fiche tournoi (drapeaux, sets, lettres sur mobile)
+            $$('.prono-tableau-zone', panneaux).forEach(z => tableauTournoi(z));
             // cartes deja choisies
             $$('.style-tour-card', panneaux).forEach(c => {
                 const s = $('select', c);
