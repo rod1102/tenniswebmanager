@@ -10541,6 +10541,7 @@ app.get('/api/annuaire/coachs', (req, res) => {
             return {
                 userId: userId,
                 nomTri: nomCoach(userId),
+                avatar: (db.prepare('SELECT avatar_coach FROM users WHERE id = ?').get(userId) || {}).avatar_coach || null,
                 absent: absents.has(userId),
                 joueur: joueur ? { id: joueur.id, prenom: joueur.prenom, nom: joueur.nom, nationalite: joueur.nationalite, drapeau: drapeau(joueur.nationalite), statut: joueur.statut } : null,
                 joueuse: joueuse ? { id: joueuse.id, prenom: joueuse.prenom, nom: joueuse.nom, nationalite: joueuse.nationalite, drapeau: drapeau(joueuse.nationalite), statut: joueuse.statut } : null

@@ -706,6 +706,87 @@
         suivre(corps, habiller);
         if (champ) champ.addEventListener('input', () => { haut.hidden = !!champ.value.trim() || !haut.childElementCount; });
     }
+    // Annuaire (2026-12-20) : cartes au lieu du tableau. Joueurs regroupes par nation
+    // (bandeau avec le drapeau en fondu), coach en pastille ; onglet Coach en cartes avec
+    // l'avatar du coach et ses 2 joueurs ; recherche instantanee (nom, coach, pays).
+    function pageAnnuaire() {
+        document.body.classList.add('rf-annuaire');
+        const corps = $('#annuaire-body');
+        if (!corps) return;
+        const table = corps.closest('table');
+        const esc = t => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const sansAccent = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        const code = n => { const img = n && $('img.flag-icon', n); const m = img && /flagcdn\.com\/[^/]+\/([a-z-]+)\.png/.exec(img.src); return m ? m[1] : ''; };
+        const drap = (c, cls, w) => c ? `<span class="${cls}" style="background-image:url(https://flagcdn.com/${w}/${c}.png)"></span>` : '';
+        const rech = el('rf-an-rech', '<input type="search" placeholder="Rechercher un joueur, un coach, un pays…" aria-label="Rechercher dans l\'annuaire">');
+        const zone = el('rf-an');
+        table.before(rech, zone);
+        table.classList.add('rf-an-cache');
+        const champ = $('input', rech);
+        function filtrer() {
+            const q = sansAccent(champ.value.trim());
+            $$('.rf-an-carte', zone).forEach(c => { c.hidden = !!q && !c.dataset.q.includes(q); });
+            $$('.rf-an-nat', zone).forEach(s => { s.hidden = !!q && !$$('.rf-an-carte', s).some(c => !c.hidden); });
+            const vide = $('.rf-an-vide', zone);
+            if (vide) vide.hidden = !q || $$('.rf-an-carte', zone).some(c => !c.hidden);
+        }
+        champ.addEventListener('input', filtrer);
+        function construire() {
+            const lignes = $$('tr', corps);
+            const coachs = /Joueur ATP/.test(($('#annuaire-thead') || {}).textContent || '');
+            const sig = (coachs ? 'c' : 'j') + lignes.length + ':' + corps.textContent.length;
+            if (zone.dataset.sig === sig) return;
+            zone.dataset.sig = sig;
+            const hint = $('.match-hint', corps);
+            if (hint) { zone.innerHTML = `<p class="match-hint">${esc(hint.textContent)}</p>`; return; }
+            let html = '';
+            if (!coachs) {
+                let nation = null, ouvert = false;
+                lignes.forEach(tr => {
+                    if (tr.classList.contains('classement-separateur')) {
+                        const lien = $('a', tr), nb = (/\((\d+)\)/.exec(tr.textContent) || [])[1] || '';
+                        nation = { code: code(tr), nom: lien ? lien.textContent.trim() : '', href: lien ? lien.getAttribute('href') : '#' };
+                        if (ouvert) html += '</div></section>';
+                        html += `<section class="rf-an-nat"><a class="rf-an-ntete" href="${esc(nation.href)}">${drap(nation.code, 'rf-an-ndrap', 'w640')}<b>${esc(nation.nom)}</b><small>${nb} joueur${nb > 1 ? 's' : ''}</small></a><div class="rf-an-grille">`;
+                        ouvert = true;
+                        return;
+                    }
+                    const liens = $$('a', tr);
+                    if (liens.length < 2) return;
+                    const [j, c] = liens, cap = tr.textContent.includes('🎽');
+                    const q = sansAccent([j.textContent, c.textContent, nation && nation.nom].join(' '));
+                    html += `<div class="rf-an-carte${tr.classList.contains('coach-absent') ? ' absent' : ''}" data-q="${esc(q)}"${tr.title ? ` title="${esc(tr.title)}"` : ''}>${drap(nation && nation.code, 'rf-an-fl', 'w320')}`
+                        + `<a class="rf-an-nom" href="${esc(j.getAttribute('href'))}">${esc(j.textContent.trim())}</a>`
+                        + `<span class="rf-an-pied"><a class="rf-an-coach" href="${esc(c.getAttribute('href'))}">${esc(c.textContent.trim())}</a>${cap ? '<span class="rf-an-cap" title="Capitaine de la Coupe Davis / BJK Cup">Capitaine</span>' : ''}</span></div>`;
+                });
+                if (ouvert) html += '</div></section>';
+            } else {
+                html += '<div class="rf-an-grille rf-an-coachs">';
+                lignes.forEach(tr => {
+                    const td = $$('td', tr);
+                    if (td.length < 3) return;
+                    const c = $('a', td[0]);
+                    if (!c) return;
+                    const pseudo = c.textContent.trim(), av = c.dataset.avatar;
+                    const joueur = (cell, circ) => {
+                        const a = $('a', cell);
+                        return a ? `<a class="rf-an-j" href="${esc(a.getAttribute('href'))}"><small class="rf-pr-circ ${circ}">${circ.toUpperCase()}</small>${code(a) ? `<img src="https://flagcdn.com/w40/${code(a)}.png" alt="" loading="lazy" width="20" height="14">` : ''}<span>${esc(a.textContent.trim())}</span></a>`
+                            : `<span class="rf-an-j vide"><small class="rf-pr-circ ${circ}">${circ.toUpperCase()}</small><span>—</span></span>`;
+                    };
+                    const q = sansAccent([pseudo, td[1].textContent, td[2].textContent].join(' '));
+                    html += `<div class="rf-an-carte rf-an-c${tr.classList.contains('coach-absent') ? ' absent' : ''}" data-q="${esc(q)}"${tr.title ? ` title="${esc(tr.title)}"` : ''}>`
+                        + `<a class="rf-an-av${av ? ' img' : ''}" href="${esc(c.getAttribute('href'))}"${av ? ` style="background-image:url('${esc(av)}')"` : ''} aria-hidden="true" tabindex="-1">${av ? '' : esc(pseudo.slice(0, 2).toUpperCase())}</a>`
+                        + `<div class="rf-an-cinfo"><a class="rf-an-pseudo" href="${esc(c.getAttribute('href'))}">${esc(pseudo)}</a>${joueur(td[1], 'atp')}${joueur(td[2], 'wta')}</div></div>`;
+                });
+                html += '</div>';
+            }
+            zone.innerHTML = html + '<p class="match-hint rf-an-vide" hidden>Aucun résultat.</p>';
+            filtrer();
+        }
+        suivre(corps, construire);
+        const thead = $('#annuaire-thead');
+        if (thead) new MutationObserver(construire).observe(thead, { childList: true, subtree: true });
+    }
     // Pronostics (2026-12-20) : onglets avec pastille ATP/WTA et coche si prono pose,
     // progression tour par tour de la cascade, cartes choisies en surbrillance, et le
     // tableau du tournoi replie (il faisait plusieurs milliers de pixels de haut).
@@ -1113,6 +1194,7 @@
         if (page === 'classements') pageClassements();
         if (page === 'statistiques') pageStatistiques();
         if (page === 'pronostics') pagePronostics();
+        if (page === 'annuaire') pageAnnuaire();
         if (page === 'planification-saison') {
             const zone = $('#saison-container');
             if (zone) suivre(zone, () => frisePlanification(zone));

@@ -140,7 +140,7 @@
                 const nomJoueuse = c.joueuse ? `<a class="lien-adversaire" href="adversaire.html?type=reel&id=${c.joueuse.id}">${flagImg(c.joueuse.drapeau)} ${formaterNom(c.joueuse.prenom, c.joueuse.nom)}</a>` : '—';
                 return `
                     <tr${c.absent ? ' class="coach-absent" title="Coach absent depuis plus d\'un mois"' : ''}>
-                        <td><a class="lien-adversaire" href="coach.html?id=${c.userId}">${c.nomTri || '—'}</a></td>
+                        <td><a class="lien-adversaire" href="coach.html?id=${c.userId}"${c.avatar ? ' data-avatar="' + c.avatar + '"' : ''}>${c.nomTri || '—'}</a></td>
                         <td>${nomJoueur}</td>
                         <td>${nomJoueuse}</td>
                     </tr>

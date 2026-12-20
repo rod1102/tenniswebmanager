@@ -873,3 +873,43 @@ a.rf-ps-t:hover b{text-decoration:underline}
 .rf-pr-tab .prono-tableau-zone{padding:0 16px 18px;overflow-x:auto}
 .rf-pr-tab .prono-tableau-zone>.stats-header:first-child{display:none}
 @media(max-width:700px){.rf-pr-etapes{grid-template-columns:repeat(5,minmax(64px,1fr));gap:6px;overflow-x:auto}.rf-pr-etape{padding:10px}.rf-pr-etape b{font-size:20px}.rf-pr-etape small{font-size:11px}.rf-pronos .style-tour-grid{grid-template-columns:1fr 1fr}.rf-pr-tab>summary{font-size:20px;padding:16px}}
+
+/* Annuaire (2026-12-20) */
+.rf-an-cache{display:none!important}
+.rf-an-rech{margin:0 0 22px;max-width:520px}
+.rf .rf-an-rech input{width:100%;min-height:48px;border-radius:24px!important;border:1px solid var(--trait);background:#081220;color:var(--txt);padding:0 20px;font-size:16px}
+.rf-an-rech input:focus{outline:0;border-color:var(--lime)}
+.rf-an-nat{margin:0 0 26px}
+.rf-an-ntete{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:baseline;gap:12px;padding:16px 20px;border-radius:18px;background:var(--bloc);margin-bottom:12px;text-decoration:none;color:var(--txt)}
+.rf-an-ntete b{font:900 28px/1.1 var(--t);text-shadow:0 2px 8px #0008}
+.rf-an-ntete small{font-size:14px;color:var(--doux);font-weight:600}
+.rf-an-ntete:hover b{color:var(--lime)}
+.rf-an-ndrap{position:absolute;z-index:-1;top:0;right:0;bottom:0;width:min(45%,320px);background:center/cover no-repeat;opacity:.85;-webkit-mask:linear-gradient(90deg,transparent,#000 60%);mask:linear-gradient(90deg,transparent,#000 60%)}
+.rf-an-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.rf-an-carte{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;gap:8px;padding:14px 16px 14px 18px;border-radius:16px;background:var(--bloc);min-width:0}
+.rf-an-carte[hidden]{display:none}
+.rf-an-carte:hover{background:var(--bloc2)}
+.rf-an-fl{position:absolute;z-index:-1;top:0;right:0;bottom:0;width:70px;background:center/cover no-repeat;opacity:.55;-webkit-mask:linear-gradient(90deg,transparent,#000 70%);mask:linear-gradient(90deg,transparent,#000 70%)}
+.rf-an-nom{font-weight:700;font-size:16px;color:var(--txt);text-decoration:none;padding-right:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rf-an-nom:hover{color:var(--lime)}
+.rf-an-pied{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.rf-an-coach{display:inline-block;background:#1c5fb8;color:#fff!important;font-style:italic;font-weight:700;font-size:13px;border-radius:6px;padding:2px 9px;text-decoration:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rf-an-coach:hover{background:var(--lime);color:#0a1628!important}
+.rf-an-cap{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#0a1628;background:var(--lime);border-radius:5px;padding:3px 7px}
+.rf-an-carte.absent{box-shadow:inset 3px 0 0 #f08a24}
+.rf-an-carte.absent .rf-an-nom,.rf-an-carte.absent .rf-an-pseudo{color:#f5a35a}
+.rf-an-coachs{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.rf-an-c{flex-direction:row;align-items:center;gap:14px;padding:14px}
+.rf-an-av{flex:none;width:60px;height:60px;border-radius:14px;display:grid;place-items:center;background:var(--lime) center/cover no-repeat;color:#0a1628;font:900 22px/1 var(--t);text-decoration:none}
+.rf-an-av.img{background-color:var(--bloc2)}
+.rf-an-cinfo{min-width:0;display:flex;flex-direction:column;gap:5px}
+.rf-an-pseudo{font:900 21px/1.1 var(--t);color:var(--txt);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rf-an-pseudo:hover{color:var(--lime)}
+.rf-an-j{display:flex;align-items:center;gap:7px;min-width:0;font-size:14px;color:var(--txt);text-decoration:none}
+.rf-an-j span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rf-an-j img{border-radius:2px;flex:none}
+.rf-an-j .rf-pr-circ{margin:0;flex:none;font-size:10px;padding:3px 5px}
+.rf-an-j.vide{color:var(--doux)}
+a.rf-an-j:hover span{color:var(--lime)}
+.rf-annuaire .annuaire-note{margin-top:14px}
+@media(max-width:700px){.rf-an-grille,.rf-an-coachs{grid-template-columns:1fr}.rf-an-ntete b{font-size:24px}}
