@@ -558,6 +558,15 @@
         const haut = el('rf-cl-haut');
         wrap.before(haut);
         const codeDrap = img => ((img && /flagcdn\.com\/[^/]+\/([a-z-]+)\.png/.exec(img.src)) || [])[1];
+        const ROND = c => `https://hatscripts.github.io/circle-flags/flags/${c}.svg`;
+        const rondir = img => {
+            if (img.classList.contains('rf-rond')) return;
+            const c = codeDrap(img); if (!c) return;
+            const avant = img.src;
+            img.classList.add('rf-rond');
+            img.onerror = () => { img.onerror = null; img.classList.remove('rf-rond'); img.src = avant; };
+            img.src = ROND(c);
+        };
         const ordinal = n => n === 1 ? '1er' : n + 'e';
         const nombre = n => Number(n).toLocaleString('fr-FR');
         const habiller = () => {
@@ -575,7 +584,12 @@
                 const drapeaux = $$('img.flag-icon', cNom);
                 const code = drapeaux.length === 1 && circuit !== 'coach' ? codeDrap(drapeaux[0]) : null;
                 const p = pts(tr);
-                if (code) { tr.classList.add('rf-cl-avec-drap'); $('td.rang', tr).style.setProperty('--drap', `url(https://flagcdn.com/w160/${code}.png)`); }
+                // drapeaux ronds (pastilles) ; en vue detaillee, en badge sur la photo
+                drapeaux.forEach(rondir);
+                const av = $('.classement-avatar', tr);
+                if (av && drapeaux.length === 1 && !av.parentElement.classList.contains('rf-cl-av')) {
+                    const w = el('rf-cl-av'); av.before(w); w.append(av, drapeaux[0]);
+                }
                 const tdPts = $('td.pts', tr);
                 if (tdPts && !$('.rf-cl-barre', tdPts)) tdPts.insertAdjacentHTML('beforeend', `<i class="rf-cl-barre" style="--p:${Math.round(100 * p / max)}%"></i>`);
                 const avatar = $('.classement-avatar img', tr);
@@ -597,7 +611,7 @@
             const podium = el('rf-cl-podium');
             [1, 0, 2].forEach(k => {
                 const j = infos[k];
-                const carte = el('rf-cl-marche m' + (k + 1) + (j.moi ? ' moi' : ''), `${j.code ? `<span class="rf-cl-pdrap" style="background-image:url(https://flagcdn.com/w640/${j.code}.png)"></span>` : ''}
+                const carte = el('rf-cl-marche m' + (k + 1) + (j.moi ? ' moi' : ''), `${j.code ? `<img class="rf-cl-pdrap" src="${ROND(j.code)}" alt="" onerror="this.remove()">` : ''}
                     <b class="rf-cl-prang">${j.rang}</b>
                     ${j.avatar ? `<span class="rf-cl-photo"><img src="${j.avatar}" alt=""></span>` : ''}
                     <div class="rf-cl-pnom">${j.nomPodium}</div>
