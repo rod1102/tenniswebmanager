@@ -618,3 +618,5 @@ a.rf-ps-t:hover b{text-decoration:underline}
 .rf-ca-num small.ici{background:none;color:var(--lime);box-shadow:inset 0 0 0 1px var(--lime);margin-right:6px}
 .rf-ca-sem.ici .rf-ca-num b{color:var(--lime)}
 .rf-tournois #vue-par-semaine .rf-ca-saison:first-child{margin-top:4px}
+.rf .rf-ca-carte.rf-ca-inscrit{box-shadow:inset 0 0 0 4px var(--lime)}
+.rf .rf-ca-carte.rf-ca-auto{box-shadow:inset 0 0 0 4px #ff5d8f}

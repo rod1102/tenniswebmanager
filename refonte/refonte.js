@@ -444,6 +444,7 @@
             const i = c.rfInfo = infoCarte(c);
             c.dataset.rfCa = '1';
             c.classList.add('rf-ca-carte');
+            if (i.moi) c.classList.add('rf-ca-inscrit'); else if (i.coeur) c.classList.add('rf-ca-auto');
             const nom = $('.tournoi-card-name', c);
             if (nom && i.cat !== 'cd') {
                 const etiq = i.moi ? '<span class="rf-ca-etiq moi">✓ Inscrit</span>' : i.coeur ? '<span class="rf-ca-etiq coeur">♥ Inscription auto</span>' : '';
