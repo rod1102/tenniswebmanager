@@ -559,7 +559,6 @@ a.rf-ps-t:hover b{text-decoration:underline}
 .rf .rf-ps-t>.rf-tete-drap.rf-drap-long{width:40%}
 
 /* Calendrier (2026-12-20) : frise de la saison, filtres, saisons de surface, cartes */
-.rf-tournois .affichage-reglage{display:none}
 .rf-ca-haut{background:var(--bloc);border-radius:18px;padding:18px 20px 14px;margin:0 0 22px}
 .rf-ca-frise{display:flex;align-items:flex-end;gap:3px;height:92px;padding:0 0 4px;border-bottom:1px solid var(--trait)}
 .rf-ca-frise button{flex:1 1 0;min-width:0;height:var(--h);border:0;border-radius:4px 4px 1px 1px;padding:0;cursor:pointer;position:relative;background:var(--s,var(--trait));transition:transform .12s,filter .12s}
@@ -592,8 +591,7 @@ a.rf-ps-t:hover b{text-decoration:underline}
 .rf-ca-flash{animation:rfCaFlash 1.4s}
 @keyframes rfCaFlash{0%,60%{box-shadow:0 0 0 3px var(--lime)}100%{box-shadow:0 0 0 0 transparent}}
 .rf .rf-ca-carte{min-height:168px}
-.rf .rf-ca-carte.rf-ca-inscrit{box-shadow:inset 0 0 0 3px var(--lime)}
-.rf-ca-cat{align-self:flex-start;position:relative;z-index:1;font:800 11px/1 inherit;text-transform:uppercase;letter-spacing:.06em;color:#fff;background:#0006;border-radius:999px;padding:5px 9px;margin:0 0 9px}
+.rf-ca-cat{align-self:flex-start;position:relative;z-index:1;font:800 11px/1 inherit;text-transform:uppercase;letter-spacing:.06em;color:#fff;background:#0006;border-radius:999px;padding:5px 9px;margin:0}
 .rf-ca-cat.c-slam{background:var(--lime);color:#111}.rf-ca-cat.c-finals{background:#fff;color:#111}.rf-ca-cat.c-1000{background:#fff3;box-shadow:inset 0 0 0 1px #fff9}
 .rf .rf-ca-carte .tournoi-card-meta{margin-bottom:8px;font-size:14px;opacity:.92}
 .rf-ca-jauge{position:relative;z-index:1;height:20px;border-radius:999px;background:#0005;margin:0 0 14px;overflow:hidden;max-width:230px}
@@ -612,3 +610,11 @@ a.rf-ps-t:hover b{text-decoration:underline}
 .rf-ca-sem{grid-template-columns:1fr;gap:8px}.rf-ca-num{display:flex;align-items:center;gap:10px}.rf-ca-num b{font-size:22px}.rf-ca-num small{margin:0}
 .rf-ca-saison>h3{font-size:21px;flex-wrap:wrap}
 }
+.rf-ca-pastilles{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:6px;margin:0 0 9px;padding-right:22%}.rf-ca-pastilles>span{white-space:nowrap}
+.rf-ca-etiq{font:800 12px/1 inherit;border-radius:999px;padding:5px 10px;box-shadow:0 2px 8px #0005}
+.rf-ca-etiq.moi{background:var(--lime);color:#111}
+.rf-ca-etiq.coeur{background:#ff5d8f;color:#fff}
+.rf-ca-legende i.coeur{border-radius:50%;background:#ff5d8f}
+.rf-ca-num small.ici{background:none;color:var(--lime);box-shadow:inset 0 0 0 1px var(--lime);margin-right:6px}
+.rf-ca-sem.ici .rf-ca-num b{color:var(--lime)}
+.rf-tournois #vue-par-semaine .rf-ca-saison:first-child{margin-top:4px}

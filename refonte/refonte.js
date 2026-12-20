@@ -402,14 +402,10 @@
     // avec pastille de categorie et jauge d'inscrits. Les cartes et leurs boutons restent
     // ceux de tournois.html (deplaces, jamais recrees).
     function pageCalendrier(inner) {
-        const classique = $('#vue-classique'), cal = $('#calendrier-container'), passes = $('#tournois-passes-list'), semaine = $('#semaine-tournois-list');
+        const classique = $('#vue-classique'), cal = $('#calendrier-container'), passes = $('#tournois-passes-list'), vps = $('#vue-par-semaine');
         if (!classique || !cal || !passes) return;
+        const racine = classique.parentElement;
         const lire = f => { try { return f(); } catch (e) { return undefined; } };
-        // la vue « par semaine » (engrenage) est remplacee par la frise
-        try { modeAffichage = 'futur'; } catch (e) {}
-        const vps = $('#vue-par-semaine');
-        if (vps && !vps.hidden) lire(() => chargerJoueurCourant());
-        const reglage = $('.affichage-reglage'); if (reglage) reglage.hidden = true;
         const RANG = { slam: 5, finals: 4, 1000: 3, 500: 2, 250: 1, cd: 0 };
         const NOM_CAT = { slam: 'Grand Chelem', finals: 'Masters', 1000: '1000', 500: '500', 250: '250', cd: 'Coupe' };
         const SAISON = { dur: 'Saison sur dur', 'dur-indoor': 'Saison en salle', terre: 'Saison sur terre battue', herbe: 'Saison sur gazon', cd: 'Compétition par équipes' };
@@ -423,9 +419,10 @@
         };
         const barre = el('rf-ca-haut');
         barre.innerHTML = `<div class="rf-ca-frise" role="list" aria-label="Saison semaine par semaine"></div>
-            <div class="rf-ca-legende"><span><i class="s-dur"></i>Dur</span><span><i class="s-dur-indoor"></i>Salle</span><span><i class="s-terre"></i>Terre</span><span><i class="s-herbe"></i>Gazon</span><span><i class="moi"></i>Mes tournois</span><span><i class="ici"></i>Cette semaine</span></div>
+            <div class="rf-ca-legende"><span><i class="s-dur"></i>Dur</span><span><i class="s-dur-indoor"></i>Salle</span><span><i class="s-terre"></i>Terre</span><span><i class="s-herbe"></i>Gazon</span><span><i class="moi"></i>Mes tournois</span><span><i class="coeur"></i>Inscription auto</span><span><i class="ici"></i>Cette semaine</span></div>
             <div class="rf-ca-filtres"><button type="button" data-f="tous" class="on">Tous</button><button type="button" data-f="slam">Grand Chelem</button><button type="button" data-f="1000">1000</button><button type="button" data-f="500">500</button><button type="button" data-f="250">250</button><button type="button" data-f="moi" class="rf-ca-moi">Mes tournois</button></div>`;
-        classique.prepend(barre);
+        // au-dessus des deux vues (engrenage : « semaines futures » ou « par semaine »)
+        classique.before(barre);
         let filtre = 'tous';
         $('.rf-ca-filtres', barre).addEventListener('click', e => {
             const b = e.target.closest('button'); if (!b) return;
@@ -433,70 +430,73 @@
             $$('button', e.currentTarget).forEach(x => x.classList.toggle('on', x.dataset.f === filtre));
             filtrer();
         });
+        const cacher = (n, v) => { if (n.hidden !== v) n.hidden = v; };
         const filtrer = () => {
-            $$('.tournoi-card[data-pos]', classique).forEach(c => {
+            $$('.tournoi-card[data-pos]', racine).forEach(c => {
                 const i = c.rfInfo || (c.rfInfo = infoCarte(c));
-                c.hidden = !(filtre === 'tous' || (filtre === 'moi' ? i.moi || i.coeur : filtre === 'slam' ? i.cat === 'slam' || i.cat === 'finals' : i.cat === filtre));
+                cacher(c, !(filtre === 'tous' || (filtre === 'moi' ? i.moi || i.coeur : filtre === 'slam' ? i.cat === 'slam' || i.cat === 'finals' : i.cat === filtre)));
             });
-            $$('.rf-ca-sem', cal).forEach(r => { r.hidden = !$$('.tournoi-card', r).some(c => !c.hidden); });
-            $$('.rf-ca-saison', cal).forEach(s => { s.hidden = !$$('.rf-ca-sem', s).some(r => !r.hidden); });
+            $$('.rf-ca-sem', racine).forEach(r => { cacher(r, !$$('.tournoi-card', r).some(c => !c.hidden)); });
+            $$('.rf-ca-saison', racine).forEach(s => { cacher(s, !$$('.rf-ca-sem', s).some(r => !r.hidden)); });
         };
-
-        let prevu = null, signature = '';
+        const habiller = c => {
+            if (c.dataset.rfCa) return;
+            const i = c.rfInfo = infoCarte(c);
+            c.dataset.rfCa = '1';
+            c.classList.add('rf-ca-carte');
+            const nom = $('.tournoi-card-name', c);
+            if (nom && i.cat !== 'cd') {
+                const etiq = i.moi ? '<span class="rf-ca-etiq moi">✓ Inscrit</span>' : i.coeur ? '<span class="rf-ca-etiq coeur">♥ Inscription auto</span>' : '';
+                nom.insertAdjacentHTML('beforebegin', `<div class="rf-ca-pastilles"><span class="rf-ca-cat c-${i.cat}">${NOM_CAT[i.cat]}</span>${etiq}</div>`);
+            }
+            const meta = $('.tournoi-card-meta', c);
+            if (!meta || i.cat === 'cd') return;
+            const m = /(\d+)\/(\d+) inscrits/.exec(meta.textContent);
+            meta.textContent = meta.textContent.replace(/^(?:Grand Chelem|Masters \(fin de saison\)|(?:ATP|WTA) \d+) · /, '').replace(/ · \d+\/\d+ inscrits/, '');
+            if (m) {
+                const pc = Math.min(100, Math.round(100 * m[1] / m[2]));
+                meta.insertAdjacentHTML('afterend', `<div class="rf-ca-jauge" title="${m[1]} inscrits sur ${m[2]} places"><i style="width:${pc}%"></i><span>${m[1]}/${m[2]} inscrits</span></div>`);
+            }
+        };
+        // une ligne par semaine, regroupees par saison de surface (surface majoritaire)
+        const grouper = (cont, prefixe) => {
+            const ent = $$(':scope > .tournoi-semaine-header', cont);
+            if (!ent.length) return;
+            let saison = null, cleSaison = '';
+            ent.forEach(h => {
+                const grille = h.nextElementSibling;
+                if (!grille || !grille.classList.contains('tournoi-grid')) return;
+                const infos = $$('.tournoi-card', grille).map(c => c.rfInfo || infoCarte(c));
+                const poids = {};
+                infos.forEach(i => { poids[i.surf] = (poids[i.surf] || 0) + 10 + RANG[i.cat]; });
+                const top = infos.slice().sort((a, b) => poids[b.surf] - poids[a.surf] || RANG[b.cat] - RANG[a.cat])[0] || { surf: 'cd', pos: 0 };
+                const pos = Number((/\d+/.exec(h.textContent) || [])[0]) || top.pos;
+                const cs = top.surf === 'cd' && saison ? cleSaison : top.surf;
+                if (!saison || cs !== cleSaison) {
+                    saison = el('rf-ca-saison s-' + cs, `<h3><span>${SAISON[cs] || ''}</span><small></small></h3>`);
+                    saison.debut = pos; cleSaison = cs;
+                    h.before(saison);
+                }
+                saison.fin = pos;
+                const regain = pos >= 5 && (pos - 5) % 4 === 0;
+                const enCours = h.classList.contains('bande-semaine-en-cours');
+                const ligne = el('rf-ca-sem' + (enCours ? ' ici' : ''), `<div class="rf-ca-num"><b>S${pos}</b>${enCours ? '<small class="ici">Cette semaine</small>' : ''}${regain ? '<small>+5 énergie</small>' : ''}</div>`);
+                ligne.id = prefixe + pos;
+                saison.append(ligne);
+                ligne.append(grille);
+                h.remove();
+            });
+            $$('.rf-ca-saison', cont).forEach(s => { $('small', s).textContent = s.debut === s.fin ? `Semaine ${s.debut}` : `Semaines ${s.debut} à ${s.fin}`; });
+        };
+        let prevu = null, friseHtml = '';
         const construire = () => {
             prevu = null;
-            if (!passes.childElementCount || !cal.childElementCount) return;
-            const cartes = $$('.tournoi-card[data-pos]', classique);
-            const sig = cartes.length + '|' + cartes.map(c => c.dataset.cle).join(',');
-            if (sig === signature && $('.rf-ca-sem', cal)) return;
-            signature = sig;
-            cartes.forEach(c => {
-                const i = c.rfInfo = infoCarte(c);
-                if (c.dataset.rfCa) return;
-                c.dataset.rfCa = '1';
-                c.classList.add('rf-ca-carte');
-                if (i.moi) c.classList.add('rf-ca-inscrit');
-                const nom = $('.tournoi-card-name', c);
-                if (nom && i.cat !== 'cd') nom.insertAdjacentHTML('beforebegin', `<span class="rf-ca-cat c-${i.cat}">${NOM_CAT[i.cat]}</span>`);
-                const meta = $('.tournoi-card-meta', c);
-                const m = meta && /(\d+)\/(\d+) inscrits/.exec(meta.textContent);
-                if (m) {
-                    meta.textContent = meta.textContent.replace(/^(?:Grand Chelem|Masters \(fin de saison\)|(?:ATP|WTA) \d+) · /, '').replace(/ · \d+\/\d+ inscrits/, '');
-                    const pc = Math.min(100, Math.round(100 * m[1] / m[2]));
-                    meta.insertAdjacentHTML('afterend', `<div class="rf-ca-jauge" title="${m[1]} inscrits sur ${m[2]} places"><i style="width:${pc}%"></i><span>${m[1]}/${m[2]} inscrits</span></div>`);
-                } else if (meta && i.cat !== 'cd') {
-                    meta.textContent = meta.textContent.replace(/^(?:Grand Chelem|Masters \(fin de saison\)|(?:ATP|WTA) \d+) · /, '');
-                }
-            });
-            // semaines a venir : une ligne par semaine, regroupees par saison de surface
-            if (!$('.rf-ca-sem', cal)) {
-                const ent = $$(':scope > .tournoi-semaine-header', cal);
-                let saison = null, cleSaison = '';
-                ent.forEach(h => {
-                    const grille = h.nextElementSibling;
-                    if (!grille || !grille.classList.contains('tournoi-grid')) return;
-                    const infos = $$('.tournoi-card', grille).map(c => c.rfInfo || infoCarte(c));
-                    const poids = {};
-                    infos.forEach(i => { poids[i.surf] = (poids[i.surf] || 0) + 10 + RANG[i.cat]; });
-                    const top = infos.slice().sort((a, b) => poids[b.surf] - poids[a.surf] || RANG[b.cat] - RANG[a.cat])[0] || { surf: 'cd', pos: 0 };
-                    const pos = top.pos || Number((/\d+/.exec(h.textContent) || [])[0]);
-                    const cs = top.surf === 'cd' && saison ? cleSaison : top.surf;
-                    if (!saison || cs !== cleSaison) {
-                        saison = el('rf-ca-saison s-' + cs, `<h3><span>${SAISON[cs] || ''}</span><small></small></h3>`);
-                        saison.debut = pos; cleSaison = cs;
-                        h.before(saison);
-                    }
-                    saison.fin = pos;
-                    const regain = pos >= 5 && (pos - 5) % 4 === 0;
-                    const ligne = el('rf-ca-sem', `<div class="rf-ca-num"><b>S${pos}</b>${regain ? '<small>+5 énergie</small>' : ''}</div>`);
-                    ligne.id = 'rf-ca-s' + pos;
-                    saison.append(ligne);
-                    ligne.append(grille);
-                    h.remove();
-                });
-                $$('.rf-ca-saison', cal).forEach(s => { $('small', s).textContent = s.debut === s.fin ? `Semaine ${s.debut}` : `Semaines ${s.debut} à ${s.fin}`; });
-            }
-            // tournois passes : repliés en bas
+            const parSem = vps && !vps.hidden && vps.childElementCount;
+            if (!parSem && !(passes.childElementCount && cal.childElementCount)) return;
+            $$('.tournoi-card[data-pos]', racine).forEach(habiller);
+            grouper(cal, 'rf-ca-s');
+            if (vps) grouper(vps, 'rf-ca-v');
+            // tournois passes : replies en bas
             if (!passes.closest('.rf-ca-passes')) {
                 const titre = passes.previousElementSibling;
                 const d = document.createElement('details');
@@ -506,10 +506,12 @@
                 d.append(passes);
                 if (titre && titre.classList.contains('stats-header')) titre.remove();
             }
-            $('.rf-ca-passes small', classique).textContent = `${$$('.tournoi-card', passes).length} tournoi(s) cette saison`;
+            const nbPasses = `${$$('.tournoi-card', passes).length} tournoi(s) cette saison`;
+            const sp = $('.rf-ca-passes small', classique);
+            if (sp.textContent !== nbPasses) sp.textContent = nbPasses;
             // frise de la saison
             const parPos = {};
-            $$('.tournoi-card[data-pos]', classique).forEach(c => {
+            $$('.tournoi-card[data-pos]', racine).forEach(c => {
                 const i = c.rfInfo; if (!i || !i.pos) return;
                 const p = parPos[i.pos] || (parPos[i.pos] = { top: null, moi: false, coeur: false, passe: false });
                 if (!p.top || RANG[i.cat] > RANG[p.top.cat]) p.top = i;
@@ -519,7 +521,6 @@
             const ph = lire(() => phaseCourante);
             const ici = ph && ph.type === 'tournoi' ? ph.positionSemaine : 0;
             const max = Math.max(49, ...Object.keys(parPos).map(Number));
-            const frise = $('.rf-ca-frise', barre);
             let html = '';
             for (let s = 1; s <= max; s++) {
                 const p = parPos[s];
@@ -527,21 +528,22 @@
                 const titre = p ? `Semaine ${s}` + (p.moi ? ' · mon tournoi' : p.coeur ? ' · inscription programmée' : '') : `Semaine ${s} · pas de tournoi`;
                 html += `<button type="button" role="listitem" class="${p ? 's-' + p.top.surf : 'vide'}${p && p.passe ? ' passe' : ''}${s === ici ? ' ici' : ''}" data-s="${s}" title="${titre}" style="--h:${h}%">${p && p.moi ? '<i class="moi"></i>' : p && p.coeur ? '<i class="coeur"></i>' : ''}</button>`;
             }
-            frise.innerHTML = html;
+            if (html !== friseHtml) { friseHtml = html; $('.rf-ca-frise', barre).innerHTML = html; }
             filtrer();
         };
         $('.rf-ca-frise', barre).addEventListener('click', e => {
             const b = e.target.closest('button[data-s]'); if (!b) return;
             const s = b.dataset.s;
-            let cible = document.getElementById('rf-ca-s' + s);
-            if (!cible) {
+            const parSem = vps && !vps.hidden;
+            let cible = document.getElementById((parSem ? 'rf-ca-v' : 'rf-ca-s') + s);
+            if (!cible && !parSem) {
                 const c = $(`#semaine-tournois-list .tournoi-card[data-pos="${s}"]`) || $(`#tournois-passes-list .tournoi-card[data-pos="${s}"]`);
                 if (c && c.closest('.rf-ca-passes')) c.closest('.rf-ca-passes').open = true;
                 cible = c;
             }
             if (cible) { cible.hidden = false; cible.scrollIntoView({ behavior: 'smooth', block: 'center' }); cible.classList.add('rf-ca-flash'); setTimeout(() => cible.classList.remove('rf-ca-flash'), 1400); }
         });
-        new MutationObserver(() => { clearTimeout(prevu); prevu = setTimeout(construire, 120); }).observe(classique, { childList: true, subtree: true });
+        new MutationObserver(() => { clearTimeout(prevu); prevu = setTimeout(construire, 120); }).observe(racine, { childList: true, subtree: true });
         construire();
     }
     // Drapeau du pays fondu a droite des bandeaux de tournoi : en-tete de la fiche tournoi,
