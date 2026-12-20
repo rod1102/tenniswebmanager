@@ -720,3 +720,22 @@ a.rf-ps-t:hover b{text-decoration:underline}
 .rf .classement-table td.rf-cl-nomdrap{padding-right:104px!important}@media(max-width:640px){.rf .classement-table td.rf-cl-nomdrap{padding-right:62px!important}}
 .rf .classement-table td.rf-cl-nomdrap,.rf .classement-table td.rf-cl-nomdrap .lien-adversaire{white-space:nowrap}.rf .classement-detaille td.rf-cl-nomdrap .classement-joueur-cell{width:auto}@media(max-width:640px){.rf .classement-table td.rf-cl-nomdrap{padding-right:46px!important}.rf-cl-ldrap{width:42px}}
 /* Classements v4 : drapeaux plus petits, avatars plus grands */.rf-cl-ldrap{width:68px}.rf .classement-table td.rf-cl-nomdrap{padding-right:78px!important}.rf .classement-table .classement-avatar{width:50px;height:50px}@media(max-width:640px){.rf-cl-ldrap{width:34px}.rf .classement-table td.rf-cl-nomdrap{padding-right:38px!important}}
+
+/* Classements v5 : drapeaux des lignes plus longs, fondu plus court */
+.rf-cl-ldrap{width:88px;opacity:.9;-webkit-mask:linear-gradient(90deg,transparent,#000 30%);mask:linear-gradient(90deg,transparent,#000 30%)}
+.rf .classement-table td.rf-cl-nomdrap{padding-right:98px!important}
+@media(max-width:640px){.rf-cl-ldrap{width:48px}.rf .classement-table td.rf-cl-nomdrap{padding-right:52px!important}}
+/* Tableau mobile : match du tour suivant sous chaque paire (2026-12-20) */
+.rf-tb-suite{display:none}
+@media(max-width:760px){
+ .rf .bracket .bracket-round{gap:6px}
+ .rf-tb-suite{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 16px 18px;padding:8px 12px;border-radius:12px;border:1px dashed #ffffff40;background:#ffffff08;font-size:13px;color:var(--txt);cursor:pointer;position:relative}
+ .rf-tb-suite::before{content:"";position:absolute;left:-12px;top:-58px;bottom:50%;width:10px;border:2px solid #ffffff33;border-right:0;border-top:0;border-radius:0 0 0 8px}
+ .rf-tb-suite small{font-weight:800;color:var(--lime);font-size:12px;margin-right:2px}
+ .rf-tb-suite span{display:inline-flex;align-items:center;gap:5px;font-weight:600}
+ .rf-tb-suite span img{width:16px;height:12px;border-radius:2px;object-fit:cover}
+ .rf-tb-suite span.g{color:var(--lime)}.rf-tb-suite span.moi{text-decoration:underline;text-decoration-color:var(--lime);text-underline-offset:3px}
+ .rf-tb-suite span.att{color:var(--doux);font-weight:400;font-style:italic}
+ .rf-tb-suite em{font-style:normal;color:var(--doux)}
+ .rf-tb-suite b{margin-left:auto;font-size:18px;color:var(--doux)}
+}
