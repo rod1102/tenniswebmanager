@@ -971,3 +971,6 @@ a.rf-an-j:hover span{color:var(--lime)}
  .rf .col-scope .slot{font-size:9.5px;min-width:0}
  .rf .col-scope .slot>div:first-child{zoom:.74}
 }
+/* Fiches joueurs : la photo ressort du fond (2026-12-20), memes dimensions */
+.rf .rf-hero :is(.player-avatar-photo,.fiche-adversaire-photo){position:relative;z-index:1;box-shadow:0 0 0 2px #ffffffd0,0 12px 32px #000000b3}
+.rf .rf-hero :is(.player-avatar-photo,.fiche-adversaire-photo).avatar-personnalise,.rf .rf-hero .fiche-adversaire-photo:has(img:not([src*="icone-"])){background:#0a1628}
