@@ -12521,7 +12521,9 @@ app.get('/api/matchs/semaine/:userId', (req, res) => {
             return {
                 tournoiId: t.id, nom: t.nom, circuit: t.circuit, surface: t.surface,
                 calendrierId: t.calendrier_id, playerId: t.player_id, semaine: t.semaine,
-                positionSemaine: positionSemaineAffichee(t.semaine), matchs: matchs
+                positionSemaine: positionSemaineAffichee(t.semaine), matchs: matchs,
+                // pays du tournoi (drapeau du bandeau, appli a la DA abcef, 2026-12-20)
+                pays: (CALENDRIER_TOURNOIS.find(function (e) { return e.id === t.calendrier_id; }) || {}).pays || null
             };
         }).filter(function (t) { return t.matchs.length > 0; });
 
