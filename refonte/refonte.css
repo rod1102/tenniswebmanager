@@ -915,3 +915,59 @@ a.rf-an-j:hover span{color:var(--lime)}
 @media(max-width:700px){.rf-an-grille,.rf-an-coachs{grid-template-columns:1fr}.rf-an-ntete b{font-size:24px}}
 .rf-an-rang{position:absolute;top:12px;right:14px;font:900 30px/1 var(--t);color:var(--txt);opacity:.9}
 .rf-an-rang small{font:700 12px/1 'IBM Plex Sans',sans-serif;color:var(--doux);margin-right:2px;vertical-align:4px}
+
+/* Regles (2026-12-20) */
+.rf-regles .tabs-nav{background:var(--bloc);padding:8px;gap:2px}
+.rf-regles .tab-btn{display:flex;align-items:center;gap:12px;font-size:15px;padding:10px 12px;min-height:46px}
+.rf-rg-num{flex:none;font:900 16px/1 var(--t);color:var(--doux);width:22px}
+.rf-regles .tab-btn.active{background:#ffffff14;color:var(--txt);box-shadow:inset 3px 0 0 var(--lime)}
+.rf-regles .tab-btn.active .rf-rg-num{color:var(--lime)}
+.rf-regles .tab-panel{background:var(--bloc);border-radius:22px;padding:30px 38px 26px}
+.rf-rg-tete{margin:0 0 20px;padding-bottom:18px;border-bottom:1px solid var(--trait)}
+.rf-rg-tete small{display:block;font-size:13px;font-weight:700;color:var(--lime);margin-bottom:6px}
+.rf-rg-tete h2{font:900 36px/1.05 var(--t);margin:0;color:var(--txt)}
+.rf-regles .regle-texte,.rf-regles .regle-liste{max-width:74ch}
+.rf-regles .regle-section+.regle-section{margin-top:22px;padding-top:22px;border-top:1px solid #ffffff0d}
+.rf-regles .regle-table-wrap{background:#00000026;border-radius:14px;padding:6px 10px;margin:10px 0}
+.rf-regles .regle-table-note{color:var(--doux)}
+.rf-rg-pied{display:flex;gap:12px;margin-top:30px;padding-top:20px;border-top:1px solid var(--trait)}
+.rf-rg-pied button{flex:1;display:flex;flex-direction:column;gap:4px;border:0;border-radius:16px;background:#ffffff0d;color:var(--txt);font:700 16px/1.25 'IBM Plex Sans',sans-serif;padding:14px 18px;cursor:pointer;text-align:left}
+.rf-rg-pied button small{font-size:13px;color:var(--doux);font-weight:600}
+.rf-rg-pied .rf-rg-suiv{text-align:right;margin-left:auto}
+.rf-rg-pied button:hover{background:#ffffff1a}.rf-rg-pied button:hover small{color:var(--lime)}
+@media(max-width:760px){
+ .rf-regles .tabs-nav{padding:5px}
+ .rf-regles .tab-btn{min-height:42px;gap:8px;padding:8px 14px}
+ .rf-regles .tab-btn.active{box-shadow:inset 0 -3px 0 var(--lime)}
+ .rf-regles .tab-panel{padding:20px 18px;border-radius:18px}
+ .rf-rg-tete h2{font-size:28px}
+ .rf-rg-pied{flex-direction:column}.rf-rg-pied .rf-rg-suiv{margin-left:0}
+}
+/* Ma collection (2026-12-20) */
+.rf-co-resume{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 18px}
+.rf-co-resume:empty{display:none}
+.rf-co-tuile{background:var(--bloc);border-radius:16px;padding:14px 16px;box-shadow:inset 0 3px 0 var(--c)}
+.rf-co-tuile small{display:block;font-size:13px;font-weight:700;color:var(--c)}
+.rf-co-tuile b{display:block;font:900 30px/1.1 var(--t);margin-top:4px;color:var(--txt)}
+.rf-co-tuile b span{font-size:17px;color:var(--doux);margin-left:2px}
+.rf .col-scope .page-joueur{background:var(--bloc);border:0;border-radius:20px;padding:18px 20px;grid-template-columns:230px 1fr;gap:20px}
+.rf .col-scope .page-joueur .qui>b{font-size:26px}
+.rf .col-scope .page-joueur .qui>span{display:block;font-size:14px;margin-top:4px;color:var(--doux)}
+.rf-co-prog{margin-top:14px;font-size:13px;color:var(--doux)}
+.rf .col-scope .rf-co-prog b{display:inline;font:900 20px/1 var(--t);color:var(--txt)}
+.rf .col-scope .rf-co-prog>span:first-child{display:inline}
+.rf-co-prog .barre{display:block;height:5px;border-radius:3px;background:#ffffff14;margin-top:6px;overflow:hidden;max-width:180px}
+.rf-co-prog .barre i{display:block;height:100%;background:var(--lime);border-radius:3px}
+.rf .col-scope .rf-co-complet{box-shadow:inset 0 0 0 1.5px var(--lime)}
+.rf .col-scope .slots{display:grid;grid-template-columns:repeat(4,max-content);gap:16px}
+.rf .col-scope .case-vide{border-radius:10px;background:#00000026}
+@media(max-width:760px){
+ .rf-co-resume{gap:6px}.rf-co-tuile{padding:10px 10px 12px;border-radius:12px}.rf-co-tuile small{font-size:11px}.rf-co-tuile b{font-size:22px}.rf-co-tuile b span{font-size:13px}
+ .rf .col-scope .page-joueur{grid-template-columns:1fr;padding:14px;gap:12px}
+ .rf .col-scope .page-joueur .qui{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+ .rf .col-scope .page-joueur .qui b{font-size:22px}.rf .col-scope .page-joueur .qui>span{margin:0}
+ .rf-co-prog{flex-basis:100%;margin-top:2px}
+ .rf .col-scope .slots{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ .rf .col-scope .slot{font-size:9.5px;min-width:0}
+ .rf .col-scope .slot>div:first-child{zoom:.74}
+}

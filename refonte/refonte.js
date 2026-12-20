@@ -706,6 +706,61 @@
         suivre(corps, habiller);
         if (champ) champ.addEventListener('input', () => { haut.hidden = !!champ.value.trim() || !haut.childElementCount; });
     }
+    // Regles (2026-12-20) : chapitres numerotes, texte dans un panneau, titre de chapitre
+    // en haut et « chapitre precedent / suivant » en bas. Le texte lui-meme ne change pas.
+    function pageRegles() {
+        const boutons = $$('.tabs-nav .tab-btn');
+        const total = boutons.length;
+        const num = i => String(i + 1).padStart(2, '0');
+        boutons.forEach((b, i) => {
+            b.dataset.titre = b.textContent.trim();
+            b.insertAdjacentHTML('afterbegin', `<small class="rf-rg-num">${num(i)}</small>`);
+        });
+        const aller = i => {
+            boutons[i].click();
+            const nav = $('.tabs-nav');
+            const haut = (nav && matchMedia('(max-width:760px)').matches ? nav : $('#tab-' + boutons[i].dataset.tab)).getBoundingClientRect().top + scrollY - 16;
+            if (scrollY > haut) scrollTo({ top: haut, behavior: 'smooth' });
+        };
+        boutons.forEach((b, i) => {
+            const p = $('#tab-' + b.dataset.tab);
+            if (!p) return;
+            p.insertAdjacentHTML('afterbegin', `<div class="rf-rg-tete"><small>Chapitre ${i + 1} sur ${total}</small><h2>${b.dataset.titre.replace(/</g, '&lt;')}</h2></div>`);
+            const pied = el('rf-rg-pied');
+            if (i > 0) pied.insertAdjacentHTML('beforeend', `<button type="button" class="rf-rg-prec" data-i="${i - 1}"><small>← Précédent</small>${boutons[i - 1].dataset.titre.replace(/</g, '&lt;')}</button>`);
+            if (i < total - 1) pied.insertAdjacentHTML('beforeend', `<button type="button" class="rf-rg-suiv" data-i="${i + 1}"><small>Suivant →</small>${boutons[i + 1].dataset.titre.replace(/</g, '&lt;')}</button>`);
+            pied.addEventListener('click', e => { const x = e.target.closest('button'); if (x) aller(+x.dataset.i); });
+            p.append(pied);
+        });
+    }
+    // Ma collection (2026-12-20) : resume par rarete en haut, progression par joueur,
+    // les 4 cases toujours sur une ligne (aussi sur telephone).
+    function pageCollection() {
+        const album = $('#album');
+        if (!album) return;
+        const resume = el('rf-co-resume');
+        album.before(resume);
+        const RARETES = [['commune', 'Commune'], ['rare', 'Rare'], ['epique', 'Épique'], ['legendaire', 'Légendaire']];
+        suivre(album, () => {
+            const pages = $$('.page-joueur', album);
+            pages.forEach(p => {
+                const slots = $$('.slot', p), eus = slots.filter(s => !$('.case-vide', s)).length;
+                const qui = $('.qui', p);
+                if (!qui) return;
+                let prog = $('.rf-co-prog', qui);
+                const html = `<span><b>${eus}</b>/${slots.length} raretés</span><span class="barre"><i style="width:${slots.length ? Math.round(100 * eus / slots.length) : 0}%"></i></span>`;
+                if (!prog) { prog = el('rf-co-prog'); qui.append(prog); }
+                if (prog.innerHTML !== html) prog.innerHTML = html;
+                p.classList.toggle('rf-co-complet', !!slots.length && eus === slots.length);
+            });
+            // nombre de pages qui ont chaque rarete (les cases sont dans l'ordre commune, rare, epique, legendaire)
+            const html = pages.length ? RARETES.map(([r, nom], i) => {
+                const n = pages.filter(p => { const s = $$('.slot', p)[i]; return s && !$('.case-vide', s); }).length;
+                return `<div class="rf-co-tuile" style="--c:var(--r-${r})"><small>${nom}</small><b>${n}<span>/${pages.length}</span></b></div>`;
+            }).join('') : '';
+            if (resume.innerHTML !== html) resume.innerHTML = html;
+        });
+    }
     // Annuaire (2026-12-20) : cartes au lieu du tableau. Joueurs regroupes par nation
     // (bandeau avec le drapeau en fondu), coach en pastille ; onglet Coach en cartes avec
     // l'avatar du coach et ses 2 joueurs ; recherche instantanee (nom, coach, pays).
@@ -1200,6 +1255,8 @@
         if (page === 'statistiques') pageStatistiques();
         if (page === 'pronostics') pagePronostics();
         if (page === 'annuaire') pageAnnuaire();
+        if (page === 'regles') pageRegles();
+        if (page === 'collection') pageCollection();
         if (page === 'planification-saison') {
             const zone = $('#saison-container');
             if (zone) suivre(zone, () => frisePlanification(zone));
