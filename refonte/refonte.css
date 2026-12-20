@@ -884,7 +884,7 @@ a.rf-ps-t:hover b{text-decoration:underline}
 .rf-an-ntete b{font:900 28px/1.1 var(--t);text-shadow:0 2px 8px #0008}
 .rf-an-ntete small{font-size:14px;color:var(--doux);font-weight:600}
 .rf-an-ntete:hover b{color:var(--lime)}
-.rf-an-ndrap{position:absolute;z-index:-1;top:0;right:0;bottom:0;width:min(45%,320px);background:center/cover no-repeat;opacity:.85;-webkit-mask:linear-gradient(90deg,transparent,#000 60%);mask:linear-gradient(90deg,transparent,#000 60%)}
+.rf-an-ndrap{position:absolute;z-index:-1;top:0;right:0;bottom:0;width:140px;background:center/cover no-repeat;opacity:.85;-webkit-mask:linear-gradient(90deg,transparent,#000 40%);mask:linear-gradient(90deg,transparent,#000 40%)}
 .rf-an-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .rf-an-carte{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;gap:8px;padding:14px 16px 14px 18px;border-radius:16px;background:var(--bloc);min-width:0}
 .rf-an-carte[hidden]{display:none}
