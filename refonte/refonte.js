@@ -713,10 +713,13 @@
         // Confrontations
         const liste = $('#tab-confrontations');
         if (liste) suivre(liste, () => {
+            // ATP a gauche, WTA a droite (2026-12-20)
+            const lc = $('#liste-confrontations', liste);
+            if (lc && $('.tournoi-card', lc) && !$('.rf-cf-tete', lc)) lc.insertAdjacentHTML('afterbegin', '<div class="rf-cf-tete atp">ATP</div><div class="rf-cf-tete wta">WTA</div>');
             $$('.tournoi-card:not([data-rf-cf])', liste).forEach(c => {
                 const row = $('.confrontation-row', c); if (!row) return;
                 c.dataset.rfCf = '1';
-                c.classList.add('rf-cf');
+                c.classList.add('rf-cf', $('.tournoi-name-wta', row) ? 'wta' : 'atp');
                 const [a, b] = $$('a.confrontation-joueur', row);
                 const sc = $('.confrontation-score', row);
                 const m = sc && /(\d+)\s*-\s*(\d+)/.exec(sc.textContent);

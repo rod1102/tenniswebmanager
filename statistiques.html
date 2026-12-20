@@ -418,7 +418,10 @@
                 return `<a class="lien-adversaire ${estMoiCoach(resultat.coach) ? 'record-moi' : ''}" href="coach.html?id=${resultat.coach.userId}">${resultat.coach.pseudo}</a>`;
             }
             const j = resultat.joueur;
-            return `<a class="lien-adversaire ${estMonJoueur(j) ? 'record-moi' : classeCircuit(j.type)}" href="${lienJoueurReel(j.id)}">${flagImg(j.drapeau)} ${formaterNom(j.prenom, j.nom)}</a>`;
+            // Plus long match : le nom de l'adversaire a cote du detenteur (2026-12-20)
+            const ex = resultat.extra;
+            const contre = ex && ex.adversaireNom ? ` <span class="record-contre">– ${flagImg(ex.adversaireDrapeau)} ${formaterNomComplet(ex.adversaireNom)}</span>` : '';
+            return `<a class="lien-adversaire ${estMonJoueur(j) ? 'record-moi' : classeCircuit(j.type)}" href="${lienJoueurReel(j.id)}">${flagImg(j.drapeau)} ${formaterNom(j.prenom, j.nom)}</a>${contre}`;
         }
 
         // Valeur affichee d'une entree (detenteur ou ligne du classement).

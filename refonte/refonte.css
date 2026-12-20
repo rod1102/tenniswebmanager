@@ -818,3 +818,19 @@ a.rf-ps-t:hover b{text-decoration:underline}
 }
 .rf-cf-fl{width:62px}.rf .rf-cf .confrontation-joueur:first-child{padding-left:66px}.rf .rf-cf .confrontation-joueur:last-child{padding-right:66px}@media(max-width:640px){.rf-cf-fl{width:34px}.rf .rf-cf .confrontation-joueur:first-child{padding-left:36px}.rf .rf-cf .confrontation-joueur:last-child{padding-right:36px}}
 .rf .rf-cf .confrontation-joueur{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+
+/* Statistiques v2 : ATP a gauche / WTA a droite avec liseres, noms en blanc (2026-12-20) */
+#liste-confrontations{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense}
+#liste-confrontations>.atp{grid-column:1}#liste-confrontations>.wta{grid-column:2}
+.rf-cf-tete{font:900 22px/1 var(--t);padding:4px 2px 2px;color:var(--txt)}
+.rf-cf-tete.atp{color:#8fc1ff}.rf-cf-tete.wta{color:#ff9fd0}
+.rf .tournoi-card.rf-cf.atp{box-shadow:inset 0 0 0 1.5px #5b9ef066}
+.rf .tournoi-card.rf-cf.wta{box-shadow:inset 0 0 0 1.5px #f07bbd66}
+:is(#pantheon-liste,#records-liste) a.lien-adversaire:not(.record-moi),.rf-rec .record-contre{color:var(--txt)!important}
+.rf-rec .record-contre{font-weight:700}.rf-rec .rf-rec-qui .record-contre .flag-icon{display:none}
+@media(max-width:640px){
+ #liste-confrontations{grid-template-columns:1fr}
+ #liste-confrontations>:is(.atp,.wta){grid-column:1}
+ #liste-confrontations>.wta{order:2}#liste-confrontations>.rf-cf-tete.wta{order:1;margin-top:14px}
+ #liste-confrontations>.confrontations-plus{order:3}
+}

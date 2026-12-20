@@ -13210,23 +13210,35 @@ function donneesRecordsJeu(surfaceValide) {
         const { clause, params } = clauseEtParamSurface('m.surface', surfaceValide, []);
         const parJoueur = new Map();
         db.prepare(`
-            SELECT m.player_id, m.evenements, t.nom AS tournoi_nom FROM matchs m
+            SELECT m.id, m.player_id, m.evenements, t.nom AS tournoi_nom FROM matchs m
             LEFT JOIN tournois t ON t.id = m.tournoi_id
             WHERE m.evenements IS NOT NULL AND m.score NOT LIKE 'Forfait%'${clause}
         `).all(...params).forEach(function (ligne) {
             const r = statsJeuDepuisLigneMatch(ligne);
             if (!r) return;
-            if (!parJoueur.has(ligne.player_id)) parJoueur.set(ligne.player_id, { bb: 0, bbOk: 0, tbOk: 0, sets60: 0, maxJeux: 0, maxJeuxTournoi: null });
+            if (!parJoueur.has(ligne.player_id)) parJoueur.set(ligne.player_id, { bb: 0, bbOk: 0, tbOk: 0, sets60: 0, maxJeux: 0, maxJeuxTournoi: null, maxJeuxMatchId: null });
             const c = parJoueur.get(ligne.player_id);
             c.bb += r.moi.bb; c.bbOk += r.moi.bbOk; c.tbOk += r.moi.tbOk; c.sets60 += r.moi.sets60;
             const jeux = r.moi.jeux + r.adv.jeux;
-            if (jeux > c.maxJeux) { c.maxJeux = jeux; c.maxJeuxTournoi = ligne.tournoi_nom || 'Coupe Davis / BJK Cup'; }
+            if (jeux > c.maxJeux) { c.maxJeux = jeux; c.maxJeuxTournoi = ligne.tournoi_nom || 'Coupe Davis / BJK Cup'; c.maxJeuxMatchId = ligne.id; }
         });
         const conversion = [], tiebreaks = [], plusLongMatch = [], sets60 = [];
+        // adversaire du plus long match (tableau du tournoi ; aucun pour la Coupe Davis) - 2026-12-20
+        const adversaireDuMatch = db.prepare(`
+            SELECT CASE WHEN tj1.player_id = ? THEN tj2.nom ELSE tj1.nom END AS nom,
+                   CASE WHEN tj1.player_id = ? THEN tj2.nationalite ELSE tj1.nationalite END AS nationalite
+            FROM tournoi_matchs tm
+            LEFT JOIN tournoi_joueurs tj1 ON tj1.id = tm.joueur1_id
+            LEFT JOIN tournoi_joueurs tj2 ON tj2.id = tm.joueur2_id
+            WHERE tm.match_id = ? OR tm.match_id_j2 = ?
+            LIMIT 1
+        `);
         parJoueur.forEach(function (c, playerId) {
             if (c.bb >= MIN_BALLES_BREAK_RATIO) conversion.push({ playerId: playerId, valeur: c.bbOk / c.bb, victoires: c.bbOk, total: c.bb });
             tiebreaks.push({ playerId: playerId, valeur: c.tbOk });
-            plusLongMatch.push({ playerId: playerId, valeur: c.maxJeux, tournoiNom: c.maxJeuxTournoi });
+            const adv = c.maxJeuxMatchId ? adversaireDuMatch.get(playerId, playerId, c.maxJeuxMatchId, c.maxJeuxMatchId) : null;
+            plusLongMatch.push({ playerId: playerId, valeur: c.maxJeux, tournoiNom: c.maxJeuxTournoi,
+                adversaireNom: adv && adv.nom ? adv.nom : null, adversaireDrapeau: adv && adv.nationalite ? drapeau(adv.nationalite) : null });
             sets60.push({ playerId: playerId, valeur: c.sets60 });
         });
         return { conversion: conversion, tiebreaks: tiebreaks, plusLongMatch: plusLongMatch, sets60: sets60 };
