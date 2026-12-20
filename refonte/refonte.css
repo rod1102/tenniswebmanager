@@ -984,3 +984,26 @@ a.rf-an-j:hover span{color:var(--lime)}
 .rf .rf-hero .fiche-adversaire-photo,.rf .rf-hero.drapeau .fiche-adversaire-photo{width:220px;height:330px}
 .rf .rf-hero>div:nth-child(2){grid-column:1/-1;text-align:center}.rf .rf-hero>div:nth-child(2) .rf-faits{justify-content:center}
 }
+
+/* Fiche joueur : derniers matchs les uns sous les autres (2026-12-20) */
+.rf-adversaire .match-tournoi-matchs,.rf-joueur .match-tournoi-matchs{grid-template-columns:minmax(0,1fr)}
+/* Photo / avatar : on le touche pour le voir en grand (2026-12-20) */
+.rf .rf-hero :is(.player-avatar-photo,.fiche-adversaire-photo).avatar-personnalise img,.rf .rf-hero .fiche-adversaire-photo img:not([src*="icone-"]),.rf #coach-titre img,.rf .rf-an-av img{cursor:zoom-in}
+.rf-loupe{position:fixed;inset:0;z-index:9999;background:#000000eb;display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out;animation:rfLoupe .18s ease-out}
+.rf-loupe img{max-width:100%;max-height:100%;object-fit:contain;border-radius:14px;box-shadow:0 20px 60px #000}
+.rf-loupe button{position:absolute;top:16px;right:16px;width:44px;height:44px;border-radius:50%;border:0;background:var(--bloc);color:#fff;font-size:28px;line-height:1;cursor:pointer}
+@keyframes rfLoupe{from{opacity:0}to{opacity:1}}
+/* Badges en forme d'ecusson (2026-12-20) */
+.rf .badge-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.rf .badge-card{border-top:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:20px 16px 18px;position:relative;overflow:hidden}
+.rf .rf-bd-ecu{width:84px;height:94px;margin:0 0 8px;filter:drop-shadow(0 8px 14px #0008)}
+.rf .badge-card.palier-sombre .rf-bd-ecu{filter:grayscale(1) drop-shadow(0 6px 10px #0006);opacity:.8}
+.rf .badge-card.palier-legende .rf-bd-ecu{filter:drop-shadow(0 0 14px #b9a4ffaa) drop-shadow(0 8px 14px #0008)}
+.rf .badge-card .badge-card-palier{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;background:#ffffff14;color:var(--b,var(--doux))}
+.rf .badge-card.palier-sombre{opacity:.85}.rf .badge-card.palier-sombre .badge-card-palier{color:var(--doux)}
+.rf .badge-card.palier-legende .badge-card-palier{color:#fff;background:linear-gradient(90deg,#8f7bff,#5fd3ff)}
+.rf .badge-card .badge-card-description{font-size:14px;line-height:1.35}
+.rf .badge-card .badge-card-progression{font-size:13px;font-weight:700;color:var(--txt);margin-top:4px}
+.rf .rf-bd-barre{width:100%;max-width:160px;height:6px;border-radius:99px;background:#ffffff1a;overflow:hidden}
+.rf .rf-bd-barre i{display:block;height:100%;border-radius:99px;background:var(--b,var(--lime))}
+@media(max-width:640px){.rf .badge-grid{grid-template-columns:1fr 1fr;gap:10px}.rf .badge-card{padding:16px 10px}.rf .rf-bd-ecu{width:68px;height:76px}.rf .badge-card-nom{font-size:18px!important}}

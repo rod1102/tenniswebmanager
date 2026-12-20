@@ -895,6 +895,58 @@
     // Statistiques (2026-12-20) : confrontations en lignes compactes (drapeaux fondus aux
     // bords, barre de domination), Pantheon avec podium et drapeaux comme Classements,
     // Records en grille de cartes (valeur en grand, drapeau du detenteur en fondu).
+    // Badges en vraie forme d'ecusson (2026-12-20) : un ecusson colore selon le palier
+    // (sombre, bronze, argent, or, platine, legende), etoiles = palier, barre de progression.
+    const PALIERS_BADGE = {
+        sombre: ['#4a5566', '#232b37', 0], bronze: ['#f0b27a', '#8a4f1f', 1], argent: ['#f4f6f9', '#7f8995', 2],
+        or: ['#ffe27a', '#a87a08', 3], platine: ['#e3f6fd', '#5f93a8', 4], legende: ['#ffffff', '#8f7bff', 5]
+    };
+    function ecussonBadge(palier, id) {
+        const [c1, c2, n] = PALIERS_BADGE[palier] || PALIERS_BADGE.sombre;
+        const g = 'rfbg' + id;
+        const etoile = (x, y, r) => { let d = ''; for (let i = 0; i < 10; i++) { const a = Math.PI / 5 * i - Math.PI / 2, rr = i % 2 ? r * 0.45 : r; d += (i ? 'L' : 'M') + (x + rr * Math.cos(a)).toFixed(1) + ' ' + (y + rr * Math.sin(a)).toFixed(1); } return `<path d="${d}Z"/>`; };
+        let centre;
+        if (!n) centre = '<path d="M41 50v-7a9 9 0 0 1 18 0v7" fill="none" stroke="#ffffff55" stroke-width="5"/><rect x="36" y="49" width="28" height="22" rx="4" fill="#ffffff40"/>';
+        else if (n === 5) centre = `<g fill="#fff" filter="url(#${g}l)">${etoile(50, 56, 22)}</g>`;
+        else {
+            const xs = { 1: [50], 2: [40, 60], 3: [33, 50, 67], 4: [26, 42, 58, 74] }[n];
+            centre = `<g fill="#ffffffe6">${xs.map(x => etoile(x, 58, n > 2 ? 9 : 12)).join('')}</g>`;
+        }
+        const encre = palier === 'argent' || palier === 'platine' || palier === 'or' || palier === 'legende' ? '#00000038' : '#ffffff30';
+        return `<svg class="rf-bd-ecu" viewBox="0 0 100 112" aria-hidden="true"><defs>
+            <linearGradient id="${g}" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>
+            <filter id="${g}l"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+            <path d="M50 3 92 17v36c0 29-19 47-42 56C27 100 8 82 8 53V17Z" fill="url(#${g})"/>
+            <path d="M50 12 84 23v30c0 23-15 38-34 46C31 91 16 76 16 53V23Z" fill="none" stroke="${encre}" stroke-width="2.5"/>
+            <path d="M50 3 92 17v36c0 4-.4 8-1.2 11.6L50 52 9.2 64.6C8.4 61 8 57 8 53V17Z" fill="#ffffff" opacity=".13"/>
+            ${centre}</svg>`;
+    }
+    let numBadge = 0;
+    function habillerBadges(zone) {
+        $$('.badge-card:not([data-rf-bd])', zone).forEach(c => {
+            c.dataset.rfBd = '1';
+            const palier = ((/palier-(\w+)/.exec(c.className) || [])[1] || 'sombre');
+            c.insertAdjacentHTML('afterbegin', ecussonBadge(palier, ++numBadge));
+            const prog = $('.badge-card-progression', c);
+            const m = prog && /(\d+)\s*\/\s*(\d+)/.exec(prog.textContent);
+            if (m) prog.insertAdjacentHTML('afterend', `<div class="rf-bd-barre"><i style="width:${Math.min(100, Math.round(100 * m[1] / Math.max(1, m[2])))}%"></i></div>`);
+        });
+    }
+    // Photo d'un joueur / avatar d'un coach : on le touche pour le voir en grand (2026-12-20)
+    function photoEnGrand(src) {
+        const f = el('rf-loupe', `<img src="${src}" alt=""><button type="button" aria-label="Fermer">×</button>`);
+        const fermer = () => { f.remove(); document.removeEventListener('keydown', echap); };
+        const echap = e => { if (e.key === 'Escape') fermer(); };
+        f.addEventListener('click', fermer);
+        document.addEventListener('keydown', echap);
+        document.body.append(f);
+    }
+    document.addEventListener('click', e => {
+        const img = e.target.closest && e.target.closest('.rf-hero :is(.player-avatar-photo,.fiche-adversaire-photo).avatar-personnalise img, .rf-hero .fiche-adversaire-photo img:not([src*="icone-"]), #coach-titre img, .rf-an-av img');
+        if (!img || !img.getAttribute('src')) return;
+        e.preventDefault(); e.stopPropagation();
+        photoEnGrand(img.src);
+    }, true);
     function pageStatistiques() {
         const codeDe = img => ((img && /flagcdn\.com\/[^/]+\/([a-z-]+)\.png/.exec(img.src)) || [])[1];
         const fond = (code, cls) => code ? `<span class="${cls}" style="background-image:url(https://flagcdn.com/w320/${code}.png)"></span>` : '';
@@ -1260,6 +1312,10 @@
         if (page === 'planification-saison') {
             const zone = $('#saison-container');
             if (zone) suivre(zone, () => frisePlanification(zone));
+        }
+        if (page === 'adversaire' || page === 'coach') {
+            const zb = $('#tab-badges');
+            if (zb) suivre(zb, () => habillerBadges(zb));
         }
         if (page === 'adversaire') {
             const hero = el('rf-hero'), id = el(''), faits = el('rf-faits'), rangs = el('rf-rangs'), infos = $('#tab-infos');
