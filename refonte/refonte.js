@@ -24,6 +24,8 @@
             if (!d || !d.user) return;
             const p = (d.user.pseudo || '').trim();
             if (p) { $('.rf-lat-coach strong').textContent = p; $('.rf-lat-coach b').textContent = p.slice(0, 2).toUpperCase(); }
+            // avatar du coach (avatar-coach.js) a la place des initiales
+            if (d.user.avatar_coach) { const b = $('.rf-lat-coach b'); if (b) { b.textContent = ''; b.classList.add('rf-avatar'); b.style.backgroundImage = 'url("' + d.user.avatar_coach + '")'; } }
             if (d.user.role === 'admin') $$('.rf-admin').forEach(n => { n.hidden = false; });
         }).catch(() => {});
         const j = new Date();

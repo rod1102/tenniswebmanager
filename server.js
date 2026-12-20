@@ -987,6 +987,7 @@ function anonymiserCompte(user) {
             bcrypt.hashSync(crypto.randomBytes(32).toString('hex'), 10),
             'Compte supprimé #' + user.id, new Date().toISOString(), user.id);
         forumDiscord.oublier(user.id);
+        avatarCoach.oublier(user.id);
         db.prepare('DELETE FROM sessions WHERE user_id = ?').run(user.id);
     })();
 
@@ -1343,7 +1344,7 @@ app.post('/api/joueur/bio/:playerId', (req, res) => {
 app.get('/api/utilisateur/:userId', (req, res) => {
     try {
         const userId = req.userId;
-        const user = db.prepare('SELECT id, email, pseudo, role, est_redacteur, dernier_refus_motif, dernier_refus_date, renommage_requis_type, renommage_requis_motif FROM users WHERE id = ?').get(userId);
+        const user = db.prepare('SELECT id, email, pseudo, role, est_redacteur, avatar_coach, avatar_coach_attente, dernier_refus_motif, dernier_refus_date, renommage_requis_type, renommage_requis_motif FROM users WHERE id = ?').get(userId);
 
         if (!user) {
             return res.status(404).json({ error: 'Utilisateur introuvable.' });
@@ -10572,6 +10573,9 @@ app.get('/api/annuaire/coachs', (req, res) => {
 // /api/collection, /api/cosmetiques dans collection-avent.js.
 // Forum relie a Discord (2026-12-17), visible dans la refonte : /api/forum, /api/admin/forum.
 const forumDiscord = require('./forum-discord')(app, db, { estAdmin, siteUrl: SITE_URL });
+// Avatar du coach (2026-12-20) : envoi par le coach, verification automatique par Claude
+// (ANTHROPIC_API_KEY), sinon validation par l'admin - routes /api/coach/avatar, /api/admin/avatar(s)-coach.
+const avatarCoach = require('./avatar-coach')(app, db, { estAdmin, dossierDonnees: DOSSIER_DONNEES });
 const collectionAvent = require('./collection-avent')(app, db, {
     estAdmin, meilleurClassement, drapeau, phaseAffichee, positionSemaineAffichee, niveauNormal
 });
@@ -11529,7 +11533,7 @@ function palmaresCoach(joueurId, joueuseId) {
 app.get('/api/coach/:userId', (req, res) => {
     try {
         const { userId } = req.params;
-        const user = db.prepare('SELECT id, pseudo, discord FROM users WHERE id = ?').get(userId);
+        const user = db.prepare('SELECT id, pseudo, discord, avatar_coach FROM users WHERE id = ?').get(userId);
         if (!user) {
             return res.status(404).json({ error: 'Coach introuvable.' });
         }
@@ -11542,6 +11546,7 @@ app.get('/api/coach/:userId', (req, res) => {
             userId: user.id,
             pseudo: nomCoach(user.id),
             discord: user.discord || null,
+            avatar: user.avatar_coach || null,
             joueur: joueur ? { id: joueur.id, prenom: joueur.prenom, nom: joueur.nom, nationalite: joueur.nationalite, drapeau: drapeau(joueur.nationalite), statut: joueur.statut } : null,
             joueuse: joueuse ? { id: joueuse.id, prenom: joueuse.prenom, nom: joueuse.nom, nationalite: joueuse.nationalite, drapeau: drapeau(joueuse.nationalite), statut: joueuse.statut } : null,
             palmares: palmaresCoach(joueur ? joueur.id : null, joueuse ? joueuse.id : null),

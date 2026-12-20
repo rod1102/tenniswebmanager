@@ -795,6 +795,9 @@ const migrations = [
     "ALTER TABLE users ADD COLUMN est_redacteur INTEGER DEFAULT 0",
     // date de la derniere visite (requete connectee), 2026-12-18 : coachs absents depuis un mois en orange dans l'annuaire
     "ALTER TABLE users ADD COLUMN derniere_visite TEXT",
+    // avatar du coach (avatar-coach.js, 2026-12-20) : image publiee / image en attente de l'admin
+    "ALTER TABLE users ADD COLUMN avatar_coach TEXT",
+    "ALTER TABLE users ADD COLUMN avatar_coach_attente TEXT",
     "ALTER TABLE matchs ADD COLUMN balles_break_sauvees INTEGER DEFAULT 0",
     "ALTER TABLE coupe_equipes ADD COLUMN position INTEGER",
     "ALTER TABLE coupe_rubbers ADD COLUMN domicile_id2 INTEGER",

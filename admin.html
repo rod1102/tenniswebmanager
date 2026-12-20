@@ -80,6 +80,11 @@
                 </table>
             </div>
 
+            <h1 class="dashboard-title" style="font-size:1.8rem; margin-top:40px;">Avatars des coachs</h1>
+            <p class="match-hint" id="avatars-coach-robot"></p>
+            <div id="avatars-coach-attente"></div>
+            <details style="margin-top:12px;"><summary class="match-hint" style="cursor:pointer;">Avatars publiés (retirer une image)</summary><div id="avatars-coach-publies" style="display:flex; flex-wrap:wrap; gap:12px; margin-top:12px;"></div></details>
+
             <h1 class="dashboard-title" style="font-size:1.8rem; margin-top:40px;">Tournois à remettre en état de tirage</h1>
             <p class="match-hint">« Aperçu » ne modifie rien ; « Annuler ce tournoi » ramène le tournoi à son état juste tiré (aucun tour joué) et tente de restaurer forme/énergie/XP des vrais joueurs concernés.</p>
             <p class="match-hint">Détectés automatiquement ci-dessous (terminés avant que leur semaine ne soit vraiment arrivée). Si un tournoi n'y apparaît pas (sa semaine a déjà été rattrapée depuis), indiquez son identifiant de calendrier et sa semaine à la main.</p>
@@ -208,6 +213,48 @@
                     }
 
                     chargerEnAttente();
+                });
+            });
+        }
+
+        // Avatars des coachs (avatar-coach.js, 2026-12-20) : validation quand le robot
+        // de verification n'est pas disponible + retrait d'un avatar deja publie.
+        function echapperAv(t) { return String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+        async function chargerAvatarsCoach() {
+            const response = await fetch('/api/admin/avatars-coach');
+            const data = await response.json();
+            if (!response.ok) return;
+            document.getElementById('avatars-coach-robot').textContent = data.robot
+                ? 'Vérification automatique active (Claude) : les images acceptées sont publiées tout de suite, les autres refusées.'
+                : 'Vérification automatique INACTIVE (variable ANTHROPIC_API_KEY absente) : chaque nouvel avatar attend ta validation ci-dessous.';
+            const carte = function (c, boutons) {
+                return `<div class="player-summary" style="display:flex; gap:14px; align-items:center; padding:12px; margin:0;">
+                    <img src="${echapperAv(c.image)}" alt="" style="width:72px; height:72px; object-fit:cover; border-radius:14px;">
+                    <div><strong>${echapperAv(c.pseudo || ('Coach #' + c.id))}</strong><div style="display:flex; gap:8px; margin-top:8px;">${boutons}</div></div>
+                </div>`;
+            };
+            const attente = document.getElementById('avatars-coach-attente');
+            attente.innerHTML = data.attente.length
+                ? data.attente.map(function (c) {
+                    return carte(c, `<button class="cta cta-primary" style="padding:6px 14px; font-size:0.7rem;" data-av="${c.id}" data-decision="accepter">Accepter</button>
+                        <button class="cta cta-secondary" style="padding:6px 14px; font-size:0.7rem;" data-av="${c.id}" data-decision="refuser">Refuser</button>`);
+                }).join('')
+                : '<p class="match-hint">Aucun avatar en attente.</p>';
+            document.getElementById('avatars-coach-publies').innerHTML = data.publies.length
+                ? data.publies.map(function (c) {
+                    return carte(c, `<button class="cta cta-secondary" style="padding:6px 14px; font-size:0.7rem;" data-av="${c.id}" data-decision="retirer">Retirer</button>`);
+                }).join('')
+                : '<p class="match-hint">Aucun avatar publié.</p>';
+            document.querySelectorAll('button[data-av]').forEach(function (btn) {
+                btn.addEventListener('click', async function () {
+                    if (btn.dataset.decision === 'retirer' && !confirm('Retirer cet avatar ?')) return;
+                    const r = await fetch('/api/admin/avatar-coach/' + btn.dataset.av, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ decision: btn.dataset.decision })
+                    });
+                    if (!r.ok) { const d = await r.json().catch(function () { return {}; }); alert(d.error || 'Action impossible.'); return; }
+                    chargerAvatarsCoach();
                 });
             });
         }
@@ -471,6 +518,7 @@
                 chargerSemaine();
                 chargerEnAttente();
                 chargerRedacteurs();
+                chargerAvatarsCoach();
                 chargerSuspects();
                 chargerMaintenance();
             }

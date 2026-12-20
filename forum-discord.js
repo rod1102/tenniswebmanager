@@ -270,11 +270,12 @@ module.exports = function (app, db, outils) {
     const nomWebhook = p => (p.replace(/discord/gi, 'disc0rd').replace(/clyde/gi, 'clyd3').trim() || 'Coach').slice(0, 80);
 
     function coach(userId) {
-        const u = db.prepare('SELECT id, pseudo, role FROM users WHERE id = ?').get(userId);
+        const u = db.prepare('SELECT id, pseudo, role, avatar_coach FROM users WHERE id = ?').get(userId);
         const j = db.prepare("SELECT photo_avatar, type FROM players WHERE user_id = ? AND statut = 'valide' ORDER BY photo_avatar IS NULL, type").get(userId);
         return {
             id: userId, pseudo: (u && u.pseudo || '').trim(), valide: !!j || !!(u && u.role === 'admin'),
-            avatar: j && j.photo_avatar ? '/' + String(j.photo_avatar).replace(/\\/g, '/').replace(/^\/+/, '') : '/icone-' + (j ? j.type : 'joueur') + '.png',
+            // avatar du coach en priorite (avatar-coach.js), sinon celui de son joueur
+            avatar: u && u.avatar_coach ? u.avatar_coach : j && j.photo_avatar ? '/' + String(j.photo_avatar).replace(/\\/g, '/').replace(/^\/+/, '') : '/icone-' + (j ? j.type : 'joueur') + '.png',
             bloque: !!db.prepare('SELECT 1 FROM forum_bloques WHERE user_id = ?').get(userId)
         };
     }
@@ -456,11 +457,17 @@ module.exports = function (app, db, outils) {
             qui: [x.noms.join(', '), x.discord ? `${x.discord} sur Discord` : ''].filter(Boolean).join(' et ')
         }));
     }
+    // Un coach qui change d'avatar le voit aussi sur ses anciens messages.
+    const lireAvatarCoach = db.prepare('SELECT avatar_coach FROM users WHERE id = ?');
+    function avatarActuel(userId, avant) {
+        const u = lireAvatarCoach.get(userId);
+        return u && u.avatar_coach ? u.avatar_coach : avant;
+    }
     function presenter(m, moi, admin) {
         const r = m.reponse_a && q.message.get(m.reponse_a);
         return {
             reactions: reactionsDe(m, moi),
-            id: m.id, date: heureDe(m.id), auteur: m.auteur, avatar: m.avatar, texte: m.contenu || '', coach: m.user_id || null,
+            id: m.id, date: heureDe(m.id), auteur: m.auteur, avatar: m.user_id ? avatarActuel(m.user_id, m.avatar) : m.avatar, texte: m.contenu || '', coach: m.user_id || null,
             modifie: !!m.modifie, supprimable: admin || (!!m.user_id && m.user_id === moi),
             pieces: m.pieces ? JSON.parse(m.pieces).map((p, i) => ({ url: `/api/forum/piece/${m.id}/${i}`, nom: p.nom, image: p.image, video: !!p.video || /\.(mp4|webm|mov)$/i.test(p.nom || ""), gif: !!p.gif })) : [],
             reponse: m.reponse_a ? (r ? { id: r.id, auteur: r.auteur, texte: (r.contenu || 'Image').slice(0, 140) } : { auteur: '', texte: 'Message supprimé' }) : null

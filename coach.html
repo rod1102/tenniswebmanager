@@ -130,9 +130,11 @@
             container.innerHTML = `
                 <div class="stat-row"><span class="stat-label">Pseudo</span><span class="stat-value">${data.pseudo}${estMoi ? ' (Toi)' : ''}</span></div>
                 ${discordTxt}
+                ${estMoi ? '<div class="stat-row" id="avatar-coach-ligne"><span class="stat-label">Avatar</span><span class="stat-value">' + (data.avatar ? 'Personnalisé' : 'Aucun') + '</span></div><div id="avatar-coach-zone"></div>' : ''}
                 ${boutonModifier}
                 <div id="edition-profil-container"></div>
             `;
+            if (estMoi) zoneAvatarCoach(data);
 
             if (estMoi) {
                 document.getElementById('modifier-profil-btn').addEventListener('click', function () {
@@ -317,6 +319,49 @@
             rendreCollection();
         });
 
+        // Avatar du coach (2026-12-20) : chaque coach peut poser le sien ; l'image est
+        // verifiee automatiquement (avatar-coach.js) avant d'etre publiee.
+        async function zoneAvatarCoach(data) {
+            const zone = document.getElementById('avatar-coach-zone');
+            let attente = false;
+            try {
+                const r = await fetch('/api/utilisateur/' + userId);
+                const u = await r.json();
+                attente = !!(u.user && u.user.avatar_coach_attente);
+            } catch (e) {}
+            zone.innerHTML = `
+                <p class="match-hint" style="margin:8px 0;">Visible sur ta fiche, dans le menu et à côté de tes messages du forum (et sur Discord). JPG, PNG ou WebP, 3 Mo maximum. Chaque image est vérifiée automatiquement : une image offensante ou inappropriée est refusée.</p>
+                ${attente ? '<p class="match-hint" style="margin:8px 0;color:#f0b429;">Ta nouvelle image est en attente de validation par l\'admin.</p>' : ''}
+                <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                    <label class="cta cta-primary" style="padding:8px 16px;font-size:0.75rem;cursor:pointer;">${data.avatar ? 'Changer l\'avatar' : 'Ajouter un avatar'}<input type="file" id="avatar-coach-fichier" accept="image/jpeg,image/png,image/webp" hidden></label>
+                    ${data.avatar || attente ? '<button class="cta cta-secondary" id="avatar-coach-retirer" style="padding:8px 16px;font-size:0.75rem;">Retirer</button>' : ''}
+                </div>
+                <p class="match-hint" id="avatar-coach-message" style="margin:8px 0;"></p>
+            `;
+            const message = document.getElementById('avatar-coach-message');
+            document.getElementById('avatar-coach-fichier').addEventListener('change', async function () {
+                const fichier = this.files[0];
+                if (!fichier) return;
+                if (fichier.size > 3 * 1024 * 1024) { message.textContent = 'Image trop lourde (3 Mo maximum).'; return; }
+                message.textContent = 'Vérification de l\'image en cours…';
+                const formulaire = new FormData();
+                formulaire.append('photo', fichier);
+                try {
+                    const r = await fetch('/api/coach/avatar', { method: 'POST', body: formulaire });
+                    const d = await r.json();
+                    if (!r.ok) { message.textContent = d.error || 'Envoi impossible.'; return; }
+                    if (d.attente) { message.textContent = 'Image envoyée : elle sera visible dès que l\'admin l\'aura validée.'; }
+                    chargerFiche();
+                } catch (e) { message.textContent = 'Envoi impossible, réessaie.'; }
+            });
+            const retirer = document.getElementById('avatar-coach-retirer');
+            if (retirer) retirer.addEventListener('click', async function () {
+                if (!confirm('Retirer ton avatar ?')) return;
+                await fetch('/api/coach/avatar', { method: 'DELETE' });
+                chargerFiche();
+            });
+        }
+
         async function chargerFiche() {
             const response = await fetch('/api/coach/' + coachId);
             const data = await response.json();
@@ -331,6 +376,15 @@
             document.getElementById('coach-titre').removeAttribute('data-emoji-fait');
             document.getElementById('coach-titre').setAttribute('data-emoji-coach', coachId);
             document.title = data.pseudo + ' — Tennis Web Manager';
+            // avatar du coach a gauche du pseudo, dans le titre
+            if (data.avatar) {
+                const avatarImg = document.createElement('img');
+                avatarImg.className = 'coach-avatar';
+                avatarImg.src = data.avatar;
+                avatarImg.alt = '';
+                avatarImg.style.cssText = 'width:1.6em;height:1.6em;border-radius:0.3em;object-fit:cover;vertical-align:middle;margin-right:0.35em;';
+                document.getElementById('coach-titre').prepend(avatarImg);
+            }
 
             afficherInfos(data);
             afficherPersonnages(data);

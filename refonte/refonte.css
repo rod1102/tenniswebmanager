@@ -834,3 +834,6 @@ a.rf-ps-t:hover b{text-decoration:underline}
  #liste-confrontations>.wta{order:2}#liste-confrontations>.rf-cf-tete.wta{order:1;margin-top:14px}
  #liste-confrontations>.confrontations-plus{order:3}
 }
+
+/* Avatar du coach dans le menu (2026-12-20) */
+.rf-lat-coach b.rf-avatar{background:var(--bloc2) center/cover no-repeat;border-radius:12px}
