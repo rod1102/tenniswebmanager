@@ -391,30 +391,36 @@
             $$('button', nav).forEach(b => b.classList.toggle('on', +b.dataset.i === i));
         };
         nav.addEventListener('click', e => { const b = e.target.closest('button'); if (b) voir(+b.dataset.i); });
-        // mobile : sous chaque paire de matchs, le match du tour suivant qu'elle alimente
-        // (« qui affronte qui »), cliquable pour passer a ce tour (2026-12-20)
+        // mobile, comme l'appli : lettre A, B, C... sur chaque match du 1er tour ; aux tours
+        // suivants, une place inconnue dit d'ou elle sort (« X ou Y » si le match qui la
+        // donne a ses 2 joueurs, sinon « Vainqueur A a D ») (2026-12-20)
+        const lettre = n => { let o = ''; do { o = String.fromCharCode(65 + (n % 26)) + o; n = Math.floor(n / 26) - 1; } while (n >= 0); return o; };
+        const provenance = (tour, place) => {
+            const taille = 2 ** (tour - 1), debut = place * taille, fin = debut + taille - 1;
+            if (taille === 1) return lettre(debut);
+            if (taille <= 4) return Array.from({ length: taille }, (_, i) => lettre(debut + i)).join(', ');
+            return `${lettre(debut)} à ${lettre(fin)}`;
+        };
         const echapT = t => String(t || '').replace(/[&<>"]/g, '');
-        rounds.forEach((r, i) => {
-            const suiv = rounds[i + 1];
-            if (!suiv || suiv.classList.contains('bracket-round-vainqueur')) return;
-            const ici = $$(':scope > .bracket-match-wrap', r), la = $$(':scope > .bracket-match-wrap', suiv);
-            if (ici.length !== la.length * 2) return;
-            const titre = (($('.bracket-round-title', suiv) || {}).textContent || '').trim();
-            la.forEach((w, k) => {
-                const noms = $$('.bracket-match-row', w).map(row => {
-                    const j = $('.bracket-joueur', row);
-                    const t = j ? j.textContent.trim() : '';
-                    const code = ((/flagcdn\.com\/[^/]+\/([a-z-]+)\.png/.exec(($('.rf-tb-fl', row) || {}).style ? $('.rf-tb-fl', row).style.backgroundImage : '') || [])[1]);
-                    const gagne = !!$('.bracket-vainqueur', row);
-                    return t && !/^(BYE|À déterminer|A déterminer|TBD|\?)$/i.test(t) && !$('.bracket-tbd', row)
-                        ? `<span class="${gagne ? 'g' : ''}${$('.bracket-moi', row) ? ' moi' : ''}">${code ? `<img src="https://flagcdn.com/w40/${code}.png" alt="">` : ''}${echapT(t)}</span>`
-                        : '<span class="att">à venir</span>';
+        const classiques = rounds.filter(r => $('.bracket-match-wrap[data-round-index]', r));
+        classiques.forEach((r, i) => {
+            const wraps = $$(':scope > .bracket-match-wrap', r);
+            r.classList.add('rf-tb-paires');
+            wraps.forEach((w, k) => w.classList.add(k % 2 ? 'rf-p2' : 'rf-p1'));
+            if (i === 0) {
+                wraps.forEach((w, k) => { const m = $('.bracket-match', w); if (m && !$('.rf-tb-lettre', m)) m.insertAdjacentHTML('afterbegin', `<b class="rf-tb-lettre">${lettre(k)}</b>`); });
+                return;
+            }
+            const avant = $$(':scope > .bracket-match-wrap', classiques[i - 1]);
+            wraps.forEach((w, k) => {
+                $$('.bracket-match-row', w).slice(0, 2).forEach((row, j) => {
+                    const tbd = $('.bracket-tbd', row);
+                    if (!tbd || $('.rf-tb-prov', tbd)) return;
+                    const place = 2 * k + j, source = avant[place];
+                    const noms = source ? $$('.bracket-joueur', source).filter(x => !x.classList.contains('bracket-tbd') && !x.classList.contains('bracket-bye')).map(x => x.textContent.replace(/\s*\(\d+\)\s*$/, '').trim()) : [];
+                    const texte = noms.length === 2 ? `${echapT(noms[0])} <i>ou</i> ${echapT(noms[1])}` : `Vainqueur ${provenance(i, place)}`;
+                    tbd.innerHTML = `<span class="rf-tb-q">?</span><span class="rf-tb-prov"><b>${provenance(i, place)}</b>${texte}</span>`;
                 });
-                while (noms.length < 2) noms.push('<span class="att">à venir</span>');
-                const suite = el('rf-tb-suite', `<small>${echapT(titre)}</small>${noms[0]}<em>–</em>${noms[1]}<b>›</b>`);
-                suite.setAttribute('role', 'button'); suite.tabIndex = 0;
-                suite.addEventListener('click', () => { voir(i + 1); w.scrollIntoView({ behavior: 'smooth', block: 'center' }); w.classList.add('rf-ca-flash'); setTimeout(() => w.classList.remove('rf-ca-flash'), 1400); });
-                ici[2 * k + 1].after(suite);
             });
         });
         let depart = rounds.map(r => !!$('.bracket-moi', r)).lastIndexOf(true);
