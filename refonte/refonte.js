@@ -585,11 +585,11 @@
                 const code = drapeaux.length === 1 && circuit !== 'coach' ? codeDrap(drapeaux[0]) : null;
                 const p = pts(tr);
                 // drapeaux ronds (pastilles) ; en vue detaillee, en badge sur la photo
-                drapeaux.forEach(rondir);
-                const av = $('.classement-avatar', tr);
-                if (av && drapeaux.length === 1 && !av.parentElement.classList.contains('rf-cl-av')) {
-                    const w = el('rf-cl-av'); av.before(w); w.append(av, drapeaux[0]);
-                }
+                if (code) {
+                    const td = cNom.closest('td');
+                    td.classList.add('rf-cl-nomdrap');
+                    td.insertAdjacentHTML('afterbegin', `<span class="rf-cl-ldrap" style="background-image:url(https://flagcdn.com/w320/${code}.png)"></span>`);
+                } else drapeaux.forEach(rondir);
                 const tdPts = $('td.pts', tr);
                 if (tdPts && !$('.rf-cl-barre', tdPts)) tdPts.insertAdjacentHTML('beforeend', `<i class="rf-cl-barre" style="--p:${Math.round(100 * p / max)}%"></i>`);
                 const avatar = $('.classement-avatar img', tr);
@@ -601,17 +601,17 @@
                 return { tr, rang, p, code, nom: cNom.innerHTML, nomPodium, avatar: avatar && !$('.classement-avatar-generique', tr) ? avatar.getAttribute('src') : null, moi: tr.classList.contains('classement-moi'), evol: ($('.classement-evol', tr) || {}).outerHTML || '' };
             });
             // lignes de coupure
-            const coupe = circuit !== 'coach' && type === 'race' ? [8, 'Qualifiés pour les Masters'] : type === 'live' && circuit !== 'coach' ? [10, 'Top 10'] : null;
-            if (coupe && infos[coupe[0] - 1] && infos[coupe[0]]) {
-                infos[coupe[0] - 1].tr.insertAdjacentHTML('afterend', `<tr class="rf-cl-coupe"><td colspan="9"><span>▲ ${coupe[1]}</span></td></tr>`);
-            }
+            const coupes = circuit === 'coach' ? [] : type === 'race' ? [[8, 'Qualifiés pour les Masters'], [30, 'Top 30']] : type === 'live' ? [[10, 'Top 10']] : [];
+            coupes.forEach(([n, texte]) => {
+                if (infos[n - 1] && infos[n]) infos[n - 1].tr.insertAdjacentHTML('afterend', `<tr class="rf-cl-coupe"><td colspan="9"><span>▲ ${texte}</span></td></tr>`);
+            });
             // podium + ta position
             haut.innerHTML = '';
             if (infos.length < 3) return;
             const podium = el('rf-cl-podium');
             [1, 0, 2].forEach(k => {
                 const j = infos[k];
-                const carte = el('rf-cl-marche m' + (k + 1) + (j.moi ? ' moi' : ''), `${j.code ? `<img class="rf-cl-pdrap" src="${ROND(j.code)}" alt="" onerror="this.remove()">` : ''}
+                const carte = el('rf-cl-marche m' + (k + 1) + (j.moi ? ' moi' : ''), `${j.code ? `<span class="rf-cl-pdrap" style="background-image:url(https://flagcdn.com/w640/${j.code}.png)"></span>` : ''}
                     <b class="rf-cl-prang">${j.rang}</b>
                     ${j.avatar ? `<span class="rf-cl-photo"><img src="${j.avatar}" alt=""></span>` : ''}
                     <div class="rf-cl-pnom">${j.nomPodium}</div>
