@@ -719,3 +719,4 @@ a.rf-ps-t:hover b{text-decoration:underline}
 @media(max-width:640px){.rf-cl-ldrap{width:56px}}
 .rf .classement-table td.rf-cl-nomdrap{padding-right:104px!important}@media(max-width:640px){.rf .classement-table td.rf-cl-nomdrap{padding-right:62px!important}}
 .rf .classement-table td.rf-cl-nomdrap,.rf .classement-table td.rf-cl-nomdrap .lien-adversaire{white-space:nowrap}.rf .classement-detaille td.rf-cl-nomdrap .classement-joueur-cell{width:auto}@media(max-width:640px){.rf .classement-table td.rf-cl-nomdrap{padding-right:46px!important}.rf-cl-ldrap{width:42px}}
+/* Classements v4 : drapeaux plus petits, avatars plus grands */.rf-cl-ldrap{width:68px}.rf .classement-table td.rf-cl-nomdrap{padding-right:78px!important}.rf .classement-table .classement-avatar{width:50px;height:50px}@media(max-width:640px){.rf-cl-ldrap{width:34px}.rf .classement-table td.rf-cl-nomdrap{padding-right:38px!important}}
