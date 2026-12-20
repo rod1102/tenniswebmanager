@@ -620,3 +620,32 @@ a.rf-ps-t:hover b{text-decoration:underline}
 .rf-tournois #vue-par-semaine .rf-ca-saison:first-child{margin-top:4px}
 .rf .rf-ca-carte.rf-ca-inscrit{box-shadow:inset 0 0 0 4px var(--lime)}
 .rf .rf-ca-carte.rf-ca-auto{box-shadow:inset 0 0 0 4px #ff5d8f}
+
+/* Detail des points (bouton « ? » des Classements), 2026-12-20 : une carte pleine par tournoi,
+   a la couleur de sa surface avec les lignes du court (comme les cartes du Calendrier),
+   pastille de categorie du Calendrier, points en Big Shoulders, total en jaune balle. */
+.rf #detail-points-corps{display:flex;flex-direction:column;gap:8px}
+.rf .detail-pts-ligne{--s:var(--bloc2);position:relative;overflow:hidden;border:0!important;border-radius:14px;padding:12px 16px;gap:14px;align-items:center;color:#fff;
+  background-color:var(--s);background-image:linear-gradient(90deg,var(--s) 55%,transparent),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 120' fill='none' stroke='%23fff' stroke-opacity='.2' stroke-width='2'%3E%3Cpath d='M1 1h238v118H1zM1 16h238M1 104h238M58 16v88M182 16v88M58 60h124M120 1v118'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:0 0,right -40px center;background-size:100% 100%,auto 100%}
+.rf .detail-pts-dur{--s:var(--dur)}.rf .detail-pts-dur-indoor{--s:var(--indoor)}.rf .detail-pts-terre{--s:var(--terre)}.rf .detail-pts-herbe{--s:var(--herbe)}
+.rf .detail-pts-ligne .stat-label{color:#fff;gap:5px}
+.rf .detail-pts-titre{flex-direction:column;align-items:flex-start;gap:7px;font:900 21px/1.08 var(--t)}
+.rf .detail-pts-titre .detail-cat{order:-1}
+.rf .detail-pts-titre .detail-surf{display:none}
+.rf .detail-tournoi-lien{color:#fff;border-bottom:0}
+.rf .detail-tournoi-lien:hover{text-decoration:underline;text-underline-offset:3px}
+.rf .detail-cat{font:800 11px/1 'IBM Plex Sans',sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#fff;background:#0006;border:0;border-radius:999px;padding:5px 9px}
+.rf .detail-cat-slam{background:var(--lime);color:#111}.rf .detail-cat-finals{background:#fff;color:#111}
+.rf .detail-cat-1000{background:#fff3;box-shadow:inset 0 0 0 1px #fff9}
+.rf .detail-pts-sous{font-size:14px;opacity:.92}
+.rf .detail-pts-sous .detail-expire[style]{color:#ffd28a!important;font-weight:600}
+.rf .detail-pts-ligne .stat-value{position:relative;font:900 34px/1 var(--t);color:#fff;min-width:56px}
+.rf .detail-non-compte{opacity:.62}
+.rf .detail-non-compte :is(.stat-label,a)[style]{color:#fff!important}
+.rf .detail-non-compte .stat-value[style]{color:var(--rouge)!important;text-decoration:line-through;text-decoration-thickness:3px}
+.rf .detail-pts-total{border:0!important;margin-top:6px!important;padding:14px 4px 0!important;align-items:baseline}
+.rf .detail-pts-total .stat-label{font:700 22px/1 var(--t)!important;color:var(--txt)}
+.rf .detail-pts-total .stat-value{font:900 40px/1 var(--t)!important;color:var(--lime)}
+.rf #detail-points-corps .regle-table-note{font-size:14px;color:var(--doux);margin:4px 4px 0!important}
+.rf .dispo-blocage-box:has(#detail-points-corps){max-width:560px!important}
+@media(max-width:640px){.rf .detail-pts-ligne{padding:11px 12px}.rf .detail-pts-titre{font-size:19px}.rf .detail-pts-ligne .stat-value{font-size:28px;min-width:44px}}

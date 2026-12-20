@@ -10246,6 +10246,8 @@ app.get('/api/classement/detail', (req, res) => {
 
         lignes.forEach(function (l) {
             l.positionSemaine = positionSemaineAffichee(l.semaine);
+            const entreeCal = CALENDRIER_TOURNOIS.find(function (e) { return e.id === l.calendrier_id; });
+            l.indoor = !!(entreeCal && entreeCal.indoor);
             const set = retenusParCircuit[l.circuit];
             l.compte = set ? set.has(l.tournoi_id) : true;
             // Live : dans combien de semaines ce resultat sort de la fenetre glissante
