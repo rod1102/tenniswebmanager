@@ -74,3 +74,43 @@
 .fo-msg{grid-template-columns:36px minmax(0,1fr);gap:0 10px}.fo-msg>img{width:36px;height:36px}
 }
 @media(hover:none){.fo-msg .fo-act{display:none}.fo-msg.choisi .fo-act{display:flex}}
+
+/* Nouvelle DA (2026-12-20) : drapeaux des equipes nationales, bandeau, pastilles coach, saisie en pilule */
+.fo-salons{padding:14px 12px;gap:4px}
+.fo-salons button[data-aller^="salon/"]{position:relative;overflow:hidden;isolation:isolate;min-height:48px;padding:8px 10px}
+.fo-ic{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:#ffffff12;flex:none}
+.fo-ic svg{width:18px;height:18px}
+.fo-salons button[aria-current]{background:var(--lime);color:#0a1628}.fo-salons button[aria-current] .fo-ic{background:#0a162826}
+.fo-drap{position:absolute;z-index:-1;top:0;bottom:0;right:0;width:74px;background:center/cover no-repeat;opacity:.9;-webkit-mask:linear-gradient(90deg,transparent,#000 45%);mask:linear-gradient(90deg,transparent,#000 45%)}
+.fo-salons button.avec-drap span{padding-right:56px;text-shadow:0 1px 4px #000a}
+.fo-salons button.avec-drap[aria-current] span{text-shadow:none}
+.fo-salons button.avec-drap .fo-neuf{position:absolute;right:10px;box-shadow:0 0 0 2px var(--bloc)}
+.fo-salons .fo-cat{font:900 17px/1.1 var(--t)!important;letter-spacing:0!important;text-transform:none!important;color:var(--txt)!important;margin-top:16px}
+.fo-salons .fo-cat svg{color:var(--doux)}
+.fo-tete h2{font-size:30px}
+.fo-tete.fo-bandeau{position:relative;overflow:hidden;isolation:isolate;min-height:92px;border-bottom:0;background:var(--dur)}
+.fo-tete.fo-bandeau.c-wta{background:#a3306f}.fo-tete.fo-bandeau.c-mp{background:linear-gradient(120deg,#1c5fb8,#2a3a8f)}
+.fo-tdrap{position:absolute;z-index:-1;top:0;right:0;bottom:0;width:min(45%,300px);background:center/cover no-repeat;-webkit-mask:linear-gradient(90deg,transparent,#000 55%);mask:linear-gradient(90deg,transparent,#000 55%)}
+.fo-bandeau h2{color:#fff;text-shadow:0 2px 8px #0009}.fo-bandeau .fo-lien{color:#fff}
+.fo-membres{background:#ffffff08}
+.fo-jour{margin:22px 0 12px}.fo-jour::before,.fo-jour::after{background:#ffffff1a}
+.fo-jour{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.fo-msg>img{border-radius:12px}
+.fo-msg.moi{box-shadow:inset 3px 0 0 var(--lime)}
+.fo-qui{align-items:center;gap:4px 10px}
+.fo-qui .fo-coach{display:inline-block;background:#1c5fb8;color:#fff!important;font-style:italic;font-weight:700;font-size:14px;border-radius:6px;padding:2px 9px;text-decoration:none}
+.fo-qui .fo-coach:hover{background:var(--lime);color:#0a1628!important}
+.fo-msg.moi .fo-qui .fo-coach{background:var(--lime);color:#0a1628!important}
+.fo-qui b{font:900 18px/1.1 var(--t)}
+.fo-discord{font-style:normal;font-size:11px;font-weight:800;color:#c9d0ff;background:#5865f233;border-radius:5px;padding:2px 7px;text-transform:uppercase;letter-spacing:.04em}
+.fo-reac{border-radius:999px}
+.fo-ecrire{padding:12px 16px 14px;background:#0000001a}
+.fo-ecrire .ligne{align-items:center;background:#081220;border:1px solid var(--trait);border-radius:26px;padding:5px 5px 5px 16px;gap:8px}
+.fo-ecrire .ligne:focus-within{border-color:var(--lime)}
+.fo-ecrire textarea{border:0!important;background:none!important;box-shadow:none!important;padding:8px 0!important;outline:0}
+.fo-envoyer{width:44px;height:44px;min-height:0;padding:0!important;border-radius:50%!important;display:grid;place-items:center;flex:none}
+.fo-envoyer svg{width:22px;height:22px;fill:none;stroke:#0a1628;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.fo-ecrire .fo-aussi{padding-left:6px;font-size:13px}
+.fo-sujet{border-radius:14px;margin:6px 12px;width:auto;border:0;background:#ffffff08}
+.fo-sujet:first-child{margin-top:12px}.fo-sujet:hover{background:#ffffff14}
+@media(max-width:820px){.fo-tete.fo-bandeau{min-height:74px}.fo-tete h2{font-size:24px}}

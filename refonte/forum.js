@@ -80,7 +80,8 @@
     const CHEVRON = svg('M6 9l6 6 6-6');
     function dessinerSalons() {
         const ici = vue.type === 'sujet' && donnees ? donnees.salon : vue.id;
-        const bouton = s => `<button type="button" data-aller="salon/${s.id}"${s.id === ici ? ' aria-current="true"' : ''}>${ICONE[s.genre]}<span>${esc(s.nom)}</span>${s.nouveau ? '<i class="fo-neuf" role="img" aria-label="Nouveaux messages"></i>' : ''}</button>`;
+        const drap = s => s.drapeau ? `<i class="fo-drap" style="background-image:url(https://flagcdn.com/w160/${esc(s.drapeau)}.png)"></i>` : '';
+        const bouton = s => `<button type="button" data-aller="salon/${s.id}" class="g-${s.genre}${s.drapeau ? ' avec-drap' : ''}"${s.id === ici ? ' aria-current="true"' : ''}>${drap(s)}<b class="fo-ic">${ICONE[s.genre]}</b><span>${esc(s.nom)}</span>${s.nouveau ? '<i class="fo-neuf" role="img" aria-label="Nouveaux messages"></i>' : ''}</button>`;
         let html = etat.salons.some(s => s.nouveau) ? '<button type="button" class="fo-toutlu" id="fo-toutlu">✓ Tout marquer comme vu</button>' : '', cat = null;
         // « Nouveau message » a la fin des messages prives (la categorie existe meme sans conversation)
         const liste = [...etat.salons];
@@ -196,9 +197,9 @@
         messages.forEach(m => {
             if (!avant || jour(avant.date) !== jour(m.date)) { h += `<div class="fo-jour">${jour(m.date)}</div>`; avant = null; }
             const debut = !avant || avant.auteur !== m.auteur || avant.avatar !== m.avatar || m.date - avant.date > 3e5 || m.reponse;
-            h += `<div class="fo-msg${debut ? ' debut' : ''}" data-id="${m.id}">` +
+            h += `<div class="fo-msg${debut ? ' debut' : ''}${m.coach && String(m.coach) === uid ? ' moi' : ''}" data-id="${m.id}">` +
                 (debut ? `<img src="${esc(m.avatar)}" alt="" loading="lazy">` : '') + '<div>' +
-                (debut ? `<div class="fo-qui">${m.coach ? `<a href="coach.html?id=${m.coach}">${esc(m.auteur)}</a>` : `<b>${esc(m.auteur)}</b>`}<small>${heure(m.date)}${m.coach ? '' : ' · Discord'}</small></div>` : '') +
+                (debut ? `<div class="fo-qui">${m.coach ? `<a class="fo-coach" href="coach.html?id=${m.coach}">${esc(m.auteur)}</a>` : `<b>${esc(m.auteur)}</b><em class="fo-discord">Discord</em>`}<small>${heure(m.date)}</small></div>` : '') +
                 (m.reponse ? `<button type="button" class="fo-cite"${m.reponse.id ? ` data-voir="${m.reponse.id}"` : ''}>${m.reponse.auteur ? `<b>${esc(m.reponse.auteur)}</b> ` : ''}${esc(m.reponse.texte)}</button>` : '') +
                 (m.texte ? `<div class="fo-txt">${formater(m.texte)}${m.modifie ? ' <span class="fo-mod">(modifié)</span>' : ''}</div>` : '') +
                 (m.pieces.length ? `<div class="fo-pj">${m.pieces.map(piece).join('')}</div>` : '') +
@@ -238,9 +239,11 @@
             const ferme = etat.refus || (d.verrouille && 'Ce sujet est fermé.');
             const aussi = d.local === 'mp' ? `Message privé : seul ${esc(d.titre)} peut le lire.` : d.local === 'groupe' ? 'Visible seulement par les coachs de cette équipe nationale, pas sur Discord.' : 'Ton message sera aussi publié sur le Discord du jeu.';
             const membres = d.membres ? `<p class="fo-membres">${d.membres.length} coach${d.membres.length > 1 ? 's' : ''} : ${d.membres.map(esc).join(', ')}</p>` : '';
-            $('.fo-zone').innerHTML = `<div class="fo-tete">${vue.type === 'sujet' ? retour(salon(d.salon) ? salon(d.salon).nom : 'Sujets', 'salon/' + d.salon) : retour('Salons')}<h2>${esc(d.titre)}</h2></div>${membres}<div class="fo-fil" tabindex="0" role="log" aria-label="Messages"></div>` +
+            const sa = vue.type === 'salon' ? salon(vue.id) : null;
+            const bandeau = sa && sa.drapeau ? ` fo-bandeau c-${esc(sa.circuit || 'atp')}"><i class="fo-tdrap" style="background-image:url(https://flagcdn.com/w640/${esc(sa.drapeau)}.png)"></i` : sa && sa.genre === 'mp' ? ' fo-bandeau c-mp"' : '"';
+            $('.fo-zone').innerHTML = `<div class="fo-tete${bandeau}>${vue.type === 'sujet' ? retour(salon(d.salon) ? salon(d.salon).nom : 'Sujets', 'salon/' + d.salon) : retour('Salons')}<h2>${esc(d.titre)}</h2></div>${membres}<div class="fo-fil" tabindex="0" role="log" aria-label="Messages"></div>` +
                 (ferme ? `<div class="fo-ecrire"><p>${esc(ferme)}</p></div>` : `<form class="fo-ecrire"><div class="fo-rep" hidden><span></span><button type="button" class="fo-lien" id="fo-annuler">Annuler</button></div>
-                <div class="ligne"><textarea rows="1" maxlength="${etat.max}" placeholder="Écrire un message" aria-label="Ton message" required></textarea><button class="cta cta-primary">Envoyer</button></div><p class="fo-aussi">${aussi}</p><p class="fo-err" role="alert" hidden></p></form>`);
+                <div class="ligne"><textarea rows="1" maxlength="${etat.max}" placeholder="Écrire un message" aria-label="Ton message" required></textarea><button class="cta cta-primary fo-envoyer" aria-label="Envoyer" title="Envoyer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></div><p class="fo-aussi">${aussi}</p><p class="fo-err" role="alert" hidden></p></form>`);
             dessinerSalons();
         }
         afficher(!suite || frais);

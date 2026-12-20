@@ -45,6 +45,7 @@ const emojiValide = e => typeof e === 'string' && e.length <= 32 && (EMOJI_PERSO
 
 module.exports = function (app, db, outils) {
     const { estAdmin, siteUrl } = outils;
+    const { drapeau } = require('./calendrier-tournois'); // drapeau du pays des groupes de nation (2026-12-20)
 
     db.exec(`
         CREATE TABLE IF NOT EXISTS forum_salons (
@@ -402,7 +403,7 @@ module.exports = function (app, db, outils) {
         }));
         // les conversations du site d'abord : equipes nationales, puis messages prives
         const locales = [
-            ...groupesDe(req.userId).map(g => ({ id: 'g' + g.id, nom: nomGroupe(g), genre: 'groupe', categorie: 'Équipes nationales', nouveau: nonLu(lu, 'g' + g.id, (dernier.get('g' + g.id) || {}).id) })),
+            ...groupesDe(req.userId).map(g => ({ id: 'g' + g.id, nom: nomGroupe(g), genre: 'groupe', drapeau: drapeau(g.nation) || null, circuit: g.circuit, categorie: 'Équipes nationales', nouveau: nonLu(lu, 'g' + g.id, (dernier.get('g' + g.id) || {}).id) })),
             ...mpDe(req.userId).map(m => ({ id: 'p' + m.id, nom: pseudoDe(m.a === req.userId ? m.b : m.a), genre: 'mp', categorie: 'Messages privés', nouveau: nonLu(lu, 'p' + m.id, m.dernier) }))
         ];
         const compte = db.prepare('SELECT nom FROM forum_comptes WHERE user_id = ?').get(req.userId);
