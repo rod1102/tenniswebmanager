@@ -10471,7 +10471,9 @@ app.get('/api/annuaire/joueurs/:circuit', (req, res) => {
         const etat = db.prepare('SELECT semaine_actuelle FROM jeu_etat WHERE id = 1').get();
         const semaineActuelle = etat.semaine_actuelle;
 
+        // rang Live (position dans le classement complet, bots compris, comme classements.html)
         const classement = calculerClassementGlobal(circuit, semaineActuelle - FENETRE_LIVE, semaineActuelle)
+            .map(function (c, i) { return Object.assign({ rangLive: i + 1 }, c); })
             .filter(function (c) { return c.playerId !== null; });
 
         // Brassard de capitaine (emoji) affiche dans l'annuaire pour les joueurs
@@ -10490,7 +10492,7 @@ app.get('/api/annuaire/joueurs/:circuit', (req, res) => {
         const joueurs = classement.filter(function (c) { return !supprimes.has(c.userId); }).map(function (c) {
             return {
                 playerId: c.playerId, prenom: c.prenom, nom: c.nomFamille,
-                nationalite: c.nationalite, drapeau: c.drapeau, points: c.points,
+                nationalite: c.nationalite, drapeau: c.drapeau, points: c.points, rangLive: c.rangLive,
                 coachNom: nomCoach(c.userId), coachUserId: c.userId,
                 estCapitaine: capitainesSet.has(c.playerId), absent: absents.has(c.userId)
             };

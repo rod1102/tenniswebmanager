@@ -890,7 +890,7 @@ a.rf-ps-t:hover b{text-decoration:underline}
 .rf-an-carte[hidden]{display:none}
 .rf-an-carte:hover{background:var(--bloc2)}
 .rf-an-fl{position:absolute;z-index:-1;top:0;right:0;bottom:0;width:70px;background:center/cover no-repeat;opacity:.55;-webkit-mask:linear-gradient(90deg,transparent,#000 70%);mask:linear-gradient(90deg,transparent,#000 70%)}
-.rf-an-nom{font-weight:700;font-size:16px;color:var(--txt);text-decoration:none;padding-right:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rf-an-nom{font-weight:700;font-size:16px;color:var(--txt);text-decoration:none;padding-right:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rf-an-nom:hover{color:var(--lime)}
 .rf-an-pied{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .rf-an-coach{display:inline-block;background:#1c5fb8;color:#fff!important;font-style:italic;font-weight:700;font-size:13px;border-radius:6px;padding:2px 9px;text-decoration:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -913,3 +913,5 @@ a.rf-ps-t:hover b{text-decoration:underline}
 a.rf-an-j:hover span{color:var(--lime)}
 .rf-annuaire .annuaire-note{margin-top:14px}
 @media(max-width:700px){.rf-an-grille,.rf-an-coachs{grid-template-columns:1fr}.rf-an-ntete b{font-size:24px}}
+.rf-an-rang{position:absolute;top:12px;right:14px;font:900 30px/1 var(--t);color:var(--txt);opacity:.9}
+.rf-an-rang small{font:700 12px/1 'IBM Plex Sans',sans-serif;color:var(--doux);margin-right:2px;vertical-align:4px}

@@ -755,7 +755,9 @@
                     if (liens.length < 2) return;
                     const [j, c] = liens, cap = tr.textContent.includes('🎽');
                     const q = sansAccent([j.textContent, c.textContent, nation && nation.nom].join(' '));
-                    html += `<div class="rf-an-carte${tr.classList.contains('coach-absent') ? ' absent' : ''}" data-q="${esc(q)}"${tr.title ? ` title="${esc(tr.title)}"` : ''}>${drap(nation && nation.code, 'rf-an-fl', 'w320')}`
+                    // le drapeau est deja sur le bandeau du pays : la carte montre le classement Live
+                    const rang = j.dataset.rang;
+                    html += `<div class="rf-an-carte${tr.classList.contains('coach-absent') ? ' absent' : ''}" data-q="${esc(q)}"${tr.title ? ` title="${esc(tr.title)}"` : ''}>${rang ? `<span class="rf-an-rang" title="Classement Live"><small>N°</small>${esc(rang)}</span>` : ''}`
                         + `<a class="rf-an-nom" href="${esc(j.getAttribute('href'))}">${esc(j.textContent.trim())}</a>`
                         + `<span class="rf-an-pied"><a class="rf-an-coach" href="${esc(c.getAttribute('href'))}">${esc(c.textContent.trim())}</a>${cap ? '<span class="rf-an-cap" title="Capitaine de la Coupe Davis / BJK Cup">Capitaine</span>' : ''}</span></div>`;
                 });
