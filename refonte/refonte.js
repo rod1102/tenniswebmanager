@@ -547,6 +547,84 @@
         new MutationObserver(() => { clearTimeout(prevu); prevu = setTimeout(construire, 120); }).observe(racine, { childList: true, subtree: true });
         construire();
     }
+    // Classements (2026-12-20) : podium des 3 premiers, carte « ta position » (ecart avec
+    // les voisins), drapeau fondu au bord gauche de chaque ligne, barre de points relative
+    // au premier, lignes de coupure (Top 8 qualifies Masters en Race, Top 10 en Live).
+    // Les lignes restent celles de classements.html (liens, boutons « ? », recherche).
+    function pageClassements() {
+        const corps = $('#classement-body'), wrap = $('#classement-table-wrap'), champ = $('#classement-recherche');
+        if (!corps || !wrap) return;
+        const lire = f => { try { return f(); } catch (e) { return undefined; } };
+        const haut = el('rf-cl-haut');
+        wrap.before(haut);
+        const codeDrap = img => ((img && /flagcdn\.com\/[^/]+\/([a-z-]+)\.png/.exec(img.src)) || [])[1];
+        const ordinal = n => n === 1 ? '1er' : n + 'e';
+        const nombre = n => Number(n).toLocaleString('fr-FR');
+        const habiller = () => {
+            const lignes = $$(':scope > tr', corps).filter(tr => tr.querySelector('td.rang'));
+            if (lignes.length && lignes[0].dataset.rfCl) return;
+            $$('.rf-cl-coupe', corps).forEach(x => x.remove());
+            const circuit = lire(() => circuitCourant), type = lire(() => typeCourant);
+            const pts = tr => parseInt((($('td.pts', tr) || {}).textContent || '0').replace(/\D/g, ''), 10) || 0;
+            const max = Math.max(1, ...lignes.slice(0, 1).map(pts));
+            const infos = lignes.map(tr => {
+                tr.dataset.rfCl = '1';
+                const tds = tr.children;
+                const rang = parseInt(($('td.rang', tr) || {}).textContent, 10) || 0;
+                const cNom = $('.classement-joueur-cell > span:last-child', tr) || tds[1];
+                const drapeaux = $$('img.flag-icon', cNom);
+                const code = drapeaux.length === 1 && circuit !== 'coach' ? codeDrap(drapeaux[0]) : null;
+                const p = pts(tr);
+                if (code) { tr.classList.add('rf-cl-avec-drap'); $('td.rang', tr).style.setProperty('--drap', `url(https://flagcdn.com/w160/${code}.png)`); }
+                const tdPts = $('td.pts', tr);
+                if (tdPts && !$('.rf-cl-barre', tdPts)) tdPts.insertAdjacentHTML('beforeend', `<i class="rf-cl-barre" style="--p:${Math.round(100 * p / max)}%"></i>`);
+                const avatar = $('.classement-avatar img', tr);
+                let nomPodium = cNom.innerHTML;
+                if (circuit === 'coach' && /\(/.test(cNom.textContent)) {
+                    const a = $('a', cNom), t = cNom.textContent.split(' (')[0].trim().replace(/[&<>"]/g, '');
+                    nomPodium = a ? `<a href="${a.getAttribute('href')}">${t}</a>` : t;
+                }
+                return { tr, rang, p, code, nom: cNom.innerHTML, nomPodium, avatar: avatar && !$('.classement-avatar-generique', tr) ? avatar.getAttribute('src') : null, moi: tr.classList.contains('classement-moi'), evol: ($('.classement-evol', tr) || {}).outerHTML || '' };
+            });
+            // lignes de coupure
+            const coupe = circuit !== 'coach' && type === 'race' ? [8, 'Qualifiés pour les Masters'] : type === 'live' && circuit !== 'coach' ? [10, 'Top 10'] : null;
+            if (coupe && infos[coupe[0] - 1] && infos[coupe[0]]) {
+                infos[coupe[0] - 1].tr.insertAdjacentHTML('afterend', `<tr class="rf-cl-coupe"><td colspan="9"><span>▲ ${coupe[1]}</span></td></tr>`);
+            }
+            // podium + ta position
+            haut.innerHTML = '';
+            if (infos.length < 3) return;
+            const podium = el('rf-cl-podium');
+            [1, 0, 2].forEach(k => {
+                const j = infos[k];
+                const carte = el('rf-cl-marche m' + (k + 1) + (j.moi ? ' moi' : ''), `${j.code ? `<span class="rf-cl-pdrap" style="background-image:url(https://flagcdn.com/w640/${j.code}.png)"></span>` : ''}
+                    <b class="rf-cl-prang">${j.rang}</b>
+                    ${j.avatar ? `<span class="rf-cl-photo"><img src="${j.avatar}" alt=""></span>` : ''}
+                    <div class="rf-cl-pnom">${j.nomPodium}</div>
+                    <div class="rf-cl-ppts"><b>${nombre(j.p)}</b> pts ${j.evol}</div>`);
+                podium.append(carte);
+            });
+            const moi = infos.find(j => j.moi);
+            if (moi) {
+                const dessus = infos[infos.indexOf(moi) - 1], dessous = infos[infos.indexOf(moi) + 1];
+                let ecart = '';
+                if (dessus) ecart += `<span>à <b>${nombre(dessus.p - moi.p)} pts</b> du ${ordinal(dessus.rang)}</span>`;
+                if (dessous) ecart += `<span><b>${nombre(moi.p - dessous.p)} pts</b> d'avance sur le ${ordinal(dessous.rang)}</span>`;
+                const carte = el('rf-cl-moi', `<div class="rf-cl-mrang"><small>Ta position</small><b>${ordinal(moi.rang)}</b></div><div class="rf-cl-mnom">${moi.nom}<div class="rf-cl-mecart">${ecart}</div></div><div class="rf-cl-mpts"><b>${nombre(moi.p)}</b><small>points</small></div>`);
+                carte.title = 'Voir ma ligne dans le classement';
+                carte.addEventListener('click', e => {
+                    if (e.target.closest('a')) return;
+                    moi.tr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    moi.tr.classList.add('rf-ca-flash'); setTimeout(() => moi.tr.classList.remove('rf-ca-flash'), 1400);
+                });
+                haut.append(carte);
+            }
+            haut.append(podium);
+            haut.hidden = !!(champ && champ.value.trim());
+        };
+        suivre(corps, habiller);
+        if (champ) champ.addEventListener('input', () => { haut.hidden = !!champ.value.trim() || !haut.childElementCount; });
+    }
     // Drapeau du pays fondu a droite des bandeaux de tournoi : en-tete de la fiche tournoi,
     // cartes du Calendrier, blocs de Resultats (2026-12-19)
     function drapeauxBandeaux() {
@@ -837,6 +915,7 @@
         if (['tournoi-detail', 'tournois', 'matchs', 'planification-saison'].includes(page)) drapeauxBandeaux();
         if (page === 'matchs') pageMatchs(inner);
         if (page === 'tournois') pageCalendrier(inner);
+        if (page === 'classements') pageClassements();
         if (page === 'planification-saison') {
             const zone = $('#saison-container');
             if (zone) suivre(zone, () => frisePlanification(zone));

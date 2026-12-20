@@ -649,3 +649,53 @@ a.rf-ps-t:hover b{text-decoration:underline}
 .rf #detail-points-corps .regle-table-note{font-size:14px;color:var(--doux);margin:4px 4px 0!important}
 .rf .dispo-blocage-box:has(#detail-points-corps){max-width:560px!important}
 @media(max-width:640px){.rf .detail-pts-ligne{padding:11px 12px}.rf .detail-pts-titre{font-size:19px}.rf .detail-pts-ligne .stat-value{font-size:28px;min-width:44px}}
+
+/* Classements (2026-12-20) : podium, ta position, drapeau fondu, barre de points, coupures */
+.rf-cl-haut{display:grid;gap:16px;margin:0 0 18px}
+.rf-cl-podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:14px;align-items:end}
+.rf-cl-marche{position:relative;overflow:hidden;isolation:isolate;background:var(--bloc);border-radius:20px;padding:18px 18px 16px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:170px}
+.rf-cl-marche.m1{min-height:212px;background:linear-gradient(160deg,#2a3550,var(--bloc) 70%);box-shadow:inset 0 0 0 2px #e8c45a}
+.rf-cl-marche.m2{box-shadow:inset 0 0 0 2px #c9d1dc}.rf-cl-marche.m3{box-shadow:inset 0 0 0 2px #c98a55}
+.rf-cl-marche.moi{box-shadow:inset 0 0 0 3px var(--lime)}
+.rf-cl-pdrap{position:absolute;z-index:-1;top:0;right:0;width:42%;aspect-ratio:4/3;background:center/cover no-repeat;opacity:.9;-webkit-mask:linear-gradient(90deg,transparent,#000 60%),linear-gradient(0deg,transparent,#000 55%);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 60%) intersect,linear-gradient(0deg,transparent,#000 55%)}
+.rf-cl-prang{font:900 64px/.9 var(--t);color:#e8c45a;text-shadow:0 2px 10px #0008}
+.m2 .rf-cl-prang{color:#c9d1dc;font-size:52px}.m3 .rf-cl-prang{color:#c98a55;font-size:52px}
+.rf-cl-photo{position:absolute;right:16px;bottom:16px;width:64px;height:64px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 3px var(--bloc2)}
+.m1 .rf-cl-photo{width:84px;height:84px}
+.rf-cl-photo img{width:100%;height:100%;object-fit:cover}
+.rf-cl-pnom{margin-top:auto;font:900 21px/1.1 var(--t);color:var(--txt);padding-right:70px;text-shadow:0 1px 4px #000a}
+.m1 .rf-cl-pnom{font-size:26px;padding-right:92px}
+.rf-cl-pnom a{color:inherit}.rf-cl-pnom .flag-icon{display:none}
+.rf-cl-ppts{font-size:14px;color:var(--doux);display:flex;align-items:center;gap:8px}
+.rf-cl-ppts b{font:900 22px/1 var(--t);color:var(--txt)}
+.rf-cl-moi{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;background:var(--lime);color:#0a1628;border-radius:20px;padding:14px 22px;cursor:pointer}
+.rf-cl-moi *{color:#0a1628!important}
+.rf-cl-mrang small,.rf-cl-mpts small{display:block;font-size:12px;font-weight:700;opacity:.75}
+.rf-cl-mrang b{font:900 40px/1 var(--t)}
+.rf-cl-mnom{font:900 22px/1.15 var(--t)}
+.rf-cl-mecart{display:flex;flex-wrap:wrap;gap:4px 18px;font:500 14px/1.3 inherit;margin-top:4px}
+.rf-cl-mpts{text-align:right}.rf-cl-mpts b{font:900 32px/1 var(--t)}
+.rf .rf-cl-avec-drap td.rang{position:relative;padding-left:50px;isolation:isolate}
+.rf .rf-cl-avec-drap td.rang::before{content:"";position:absolute;z-index:-1;left:0;top:0;bottom:0;width:58px;background:var(--drap) left center/cover no-repeat;-webkit-mask:linear-gradient(90deg,#000 30%,transparent);mask:linear-gradient(90deg,#000 30%,transparent);opacity:.85}
+.rf .classement-moi.rf-cl-avec-drap td.rang::before{opacity:1}
+.rf .classement-table td.pts{position:relative;white-space:nowrap}
+.rf-cl-barre{position:absolute;left:10px;right:10px;bottom:4px;height:3px;border-radius:3px;background:#ffffff14}
+.rf-cl-barre::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--p);border-radius:3px;background:var(--lime);opacity:.7}
+.rf .classement-moi .rf-cl-barre{background:#0a162826}.rf .classement-moi .rf-cl-barre::after{background:#0a1628}
+.rf .rf-cl-coupe td{padding:0!important;border:0!important;background:none!important}
+.rf .rf-cl-coupe span{display:block;margin:6px 0;padding:5px 12px;border-top:2px dashed var(--lime);font-size:12px;font-weight:800;color:var(--lime);text-transform:uppercase;letter-spacing:.06em}
+@media(max-width:640px){
+.rf-cl-podium{gap:8px}
+.rf-cl-marche{padding:12px 10px;min-height:138px;border-radius:14px}.rf-cl-marche.m1{min-height:168px}
+.rf-cl-prang{font-size:44px}.m2 .rf-cl-prang,.m3 .rf-cl-prang{font-size:36px}
+.rf-cl-photo{display:none}
+.rf-cl-pnom,.m1 .rf-cl-pnom{font-size:15px;padding-right:0;overflow-wrap:anywhere}
+.rf-cl-ppts{flex-wrap:wrap;gap:2px 6px;font-size:12px}.rf-cl-ppts b{font-size:17px}.rf-cl-ppts .classement-evol{font-size:12px}
+.rf-cl-moi{grid-template-columns:auto minmax(0,1fr);padding:12px 16px;gap:4px 14px}.rf-cl-mpts{grid-column:1/-1;text-align:left;display:flex;align-items:baseline;gap:6px}
+.rf-cl-mpts b{font-size:24px}.rf-cl-mrang b{font-size:32px}.rf-cl-mnom{font-size:18px}
+.rf .rf-cl-avec-drap td.rang{padding-left:34px}.rf .rf-cl-avec-drap td.rang::before{width:40px}
+}
+.rf .classement-table tr.rf-cl-avec-drap td.rang{padding-left:46px!important;text-align:left}
+.rf .classement-table tr.rf-cl-avec-drap td.rang::before{width:36px;-webkit-mask:linear-gradient(90deg,#000 45%,transparent);mask:linear-gradient(90deg,#000 45%,transparent)}
+.rf .classement-table tr.rf-cl-avec-drap td:not(.rang) .flag-icon{display:none}
+@media(max-width:640px){.rf .classement-table tr.rf-cl-avec-drap td.rang{padding-left:32px!important}.rf .classement-table tr.rf-cl-avec-drap td.rang::before{width:26px}}
