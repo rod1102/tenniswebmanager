@@ -557,3 +557,58 @@ a.rf-ps-t:hover b{text-decoration:underline}
 .rf .rf-ps-t small{text-shadow:0 1px 3px #0009}
 .rf .rf-ps-t>.rf-tete-drap{bottom:auto;width:30%;height:auto;max-width:none;aspect-ratio:3/2;-webkit-mask-image:linear-gradient(90deg,transparent,#000 20%),linear-gradient(0deg,transparent,#000 30%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 20%),linear-gradient(0deg,transparent,#000 30%);mask-composite:intersect}
 .rf .rf-ps-t>.rf-tete-drap.rf-drap-long{width:40%}
+
+/* Calendrier (2026-12-20) : frise de la saison, filtres, saisons de surface, cartes */
+.rf-tournois .affichage-reglage{display:none}
+.rf-ca-haut{background:var(--bloc);border-radius:18px;padding:18px 20px 14px;margin:0 0 22px}
+.rf-ca-frise{display:flex;align-items:flex-end;gap:3px;height:92px;padding:0 0 4px;border-bottom:1px solid var(--trait)}
+.rf-ca-frise button{flex:1 1 0;min-width:0;height:var(--h);border:0;border-radius:4px 4px 1px 1px;padding:0;cursor:pointer;position:relative;background:var(--s,var(--trait));transition:transform .12s,filter .12s}
+.rf-ca-frise button.vide{background:var(--trait);opacity:.5;cursor:default}
+.rf-ca-frise button.passe{filter:saturate(.35) brightness(.75)}
+.rf-ca-frise button:not(.vide):hover{transform:scaleY(1.06);filter:none;transform-origin:bottom}
+.rf-ca-frise button.ici{outline:2px solid var(--lime);outline-offset:2px;filter:none}
+.rf-ca-frise button.ici::after{content:"";position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);border:5px solid transparent;border-bottom-color:var(--lime)}
+.rf-ca-frise i{position:absolute;left:50%;top:-9px;transform:translateX(-50%);width:7px;height:7px;border-radius:50%}
+.rf-ca-frise i.moi{background:var(--lime);box-shadow:0 0 0 2px var(--bloc)}
+.rf-ca-frise i.coeur{background:#ff5d8f;box-shadow:0 0 0 2px var(--bloc)}
+.rf :is(.rf-ca-frise,.rf-ca-legende) .s-dur{--s:var(--dur)}.rf :is(.rf-ca-frise,.rf-ca-legende) .s-dur-indoor{--s:var(--indoor)}.rf :is(.rf-ca-frise,.rf-ca-legende) .s-terre{--s:var(--terre)}.rf :is(.rf-ca-frise,.rf-ca-legende) .s-herbe{--s:var(--herbe)}.rf-ca-frise .s-cd{--s:#8a8f98}
+.rf-ca-legende{display:flex;flex-wrap:wrap;gap:6px 16px;margin:14px 0 12px;font-size:13px;color:var(--doux)}
+.rf-ca-legende span{display:inline-flex;align-items:center;gap:6px}
+.rf-ca-legende i{width:12px;height:12px;border-radius:3px;background:var(--s)}
+.rf-ca-legende i.moi{border-radius:50%;background:var(--lime)}.rf-ca-legende i.ici{background:none;outline:2px solid var(--lime);outline-offset:-2px}
+.rf-ca-filtres{display:flex;flex-wrap:wrap;gap:8px}
+.rf-ca-filtres button{border:1px solid var(--trait);background:none;color:var(--txt);border-radius:999px;padding:7px 15px;font:700 14px/1 inherit;cursor:pointer}
+.rf-ca-filtres button:hover{border-color:var(--txt)}
+.rf-ca-filtres button.on{background:var(--txt);color:var(--bloc);border-color:var(--txt)}
+.rf-ca-filtres .rf-ca-moi{margin-left:auto}.rf-ca-filtres .rf-ca-moi.on{background:var(--lime);border-color:var(--lime);color:#111}
+.rf-ca-saison{--s:var(--trait);margin:0 0 26px}
+.rf-ca-saison.s-dur{--s:var(--dur)}.rf-ca-saison.s-dur-indoor{--s:var(--indoor)}.rf-ca-saison.s-terre{--s:var(--terre)}.rf-ca-saison.s-herbe{--s:var(--herbe)}
+.rf-ca-saison>h3{display:flex;align-items:baseline;gap:12px;margin:0 0 6px;padding:0 0 10px 14px;border-left:5px solid var(--s);font:900 26px/1.1 var(--t);color:var(--txt)}
+.rf-ca-saison>h3 small{font:600 14px/1 inherit;color:var(--doux)}
+.rf-ca-sem{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;padding:14px 0;border-top:1px solid var(--trait)}
+.rf-ca-num b{display:block;font:900 30px/1 var(--t);color:var(--txt)}
+.rf-ca-num small{display:inline-block;margin-top:8px;font-size:12px;font-weight:700;color:#111;background:var(--lime);border-radius:999px;padding:3px 8px}
+.rf .rf-ca-sem>.tournoi-grid{padding:0;border:0}
+.rf-ca-flash{animation:rfCaFlash 1.4s}
+@keyframes rfCaFlash{0%,60%{box-shadow:0 0 0 3px var(--lime)}100%{box-shadow:0 0 0 0 transparent}}
+.rf .rf-ca-carte{min-height:168px}
+.rf .rf-ca-carte.rf-ca-inscrit{box-shadow:inset 0 0 0 3px var(--lime)}
+.rf-ca-cat{align-self:flex-start;position:relative;z-index:1;font:800 11px/1 inherit;text-transform:uppercase;letter-spacing:.06em;color:#fff;background:#0006;border-radius:999px;padding:5px 9px;margin:0 0 9px}
+.rf-ca-cat.c-slam{background:var(--lime);color:#111}.rf-ca-cat.c-finals{background:#fff;color:#111}.rf-ca-cat.c-1000{background:#fff3;box-shadow:inset 0 0 0 1px #fff9}
+.rf .rf-ca-carte .tournoi-card-meta{margin-bottom:8px;font-size:14px;opacity:.92}
+.rf-ca-jauge{position:relative;z-index:1;height:20px;border-radius:999px;background:#0005;margin:0 0 14px;overflow:hidden;max-width:230px}
+.rf-ca-jauge i{position:absolute;inset:0 auto 0 0;background:#fff5;border-radius:999px}
+.rf-ca-jauge span{position:relative;display:block;font-size:12px;font-weight:700;color:#fff;line-height:20px;padding:0 10px}
+.rf-ca-passes{background:var(--bloc);border-radius:18px;margin:26px 0 0}
+.rf-ca-passes>summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:12px;padding:18px 20px;font:900 24px/1.1 var(--t);color:var(--txt)}
+.rf-ca-passes>summary::-webkit-details-marker{display:none}
+.rf-ca-passes>summary::after{content:"+";margin-left:auto;font-size:26px;color:var(--doux)}.rf-ca-passes[open]>summary::after{content:"–"}
+.rf-ca-passes>summary small{font:600 14px/1 inherit;color:var(--doux)}
+.rf-ca-passes>#tournois-passes-list{padding:0 20px 20px}
+@media(max-width:640px){
+.rf-ca-haut{padding:14px 12px 12px;border-radius:14px}
+.rf-ca-frise{gap:1.5px;height:70px}.rf-ca-frise button{border-radius:2px 2px 0 0}.rf-ca-frise i{width:5px;height:5px;top:-7px}
+.rf-ca-filtres{flex-wrap:nowrap;overflow-x:auto;margin:0 -12px;padding:0 12px 2px}.rf-ca-filtres button{white-space:nowrap}.rf-ca-filtres .rf-ca-moi{margin-left:0}
+.rf-ca-sem{grid-template-columns:1fr;gap:8px}.rf-ca-num{display:flex;align-items:center;gap:10px}.rf-ca-num b{font-size:22px}.rf-ca-num small{margin:0}
+.rf-ca-saison>h3{font-size:21px;flex-wrap:wrap}
+}
