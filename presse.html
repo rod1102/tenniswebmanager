@@ -89,12 +89,16 @@
             return (str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         }
 
+        // Texte simple (pas de lien) : la carte entiere est deja un lien vers l'article,
+        // et un lien dans un lien est refuse par le navigateur, qui coupait alors la
+        // carte en deux (photo d'un cote, titre de l'autre). Les vrais liens vers le
+        // tournoi / le joueur restent sur la page de l'article (presse-detail.html).
         function lienArticleExtra(a) {
             if (a.lienTournoi) {
-                return `<a class="lien-adversaire" href="tournoi-detail.html?calendrierId=${a.lienTournoi.calendrierId}&semaine=${a.lienTournoi.semaine}">${a.lienTournoi.nom}</a>`;
+                return `<span class="lien-adversaire">${echapperHtml(a.lienTournoi.nom)}</span>`;
             }
             if (a.lienJoueur) {
-                return `<a class="lien-adversaire" href="adversaire.html?type=reel&id=${a.lienJoueur.id}">${flagImg(a.lienJoueur.drapeau)} ${formaterNom(a.lienJoueur.prenom, a.lienJoueur.nom)}</a>`;
+                return `<span class="lien-adversaire">${flagImg(a.lienJoueur.drapeau)} ${formaterNom(a.lienJoueur.prenom, a.lienJoueur.nom)}</span>`;
             }
             return '';
         }
