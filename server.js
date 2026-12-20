@@ -10229,7 +10229,8 @@ app.get('/api/classement/detail', (req, res) => {
         }
 
         const lignes = db.prepare(`
-            SELECT tournois.nom, tournois.circuit, tournois.semaine, tj.tournoi_id, tj.tour_elimine, tj.points_gagnes
+            SELECT tournois.nom, tournois.circuit, tournois.semaine, tournois.categorie, tournois.surface,
+                   tournois.calendrier_id, tj.tournoi_id, tj.tour_elimine, tj.points_gagnes
             FROM tournoi_joueurs tj
             JOIN tournois ON tournois.id = tj.tournoi_id
             WHERE ${condition} AND tournois.semaine > ? AND tournois.semaine <= ? AND tournois.statut = 'termine'
