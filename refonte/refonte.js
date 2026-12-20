@@ -1124,6 +1124,9 @@
         inner.prepend(tete);
         if (retour) tete.append(retour, el('rf-saut'));
         if (h) tete.append(h);
+        // Forum : lien Discord juste a cote du titre (2026-12-20, retire du menu)
+        const discordLien = page === 'forum' && $('.fo-discord-lien');
+        if (discordLien && h) { const ligne = el('rf-titre-ligne'); h.before(ligne); ligne.append(h, discordLien); }
         if (b) { const p = b.parentNode; tete.append(b); if (p !== inner && !p.childElementCount) p.remove(); }
 
         if (page === 'joueur') {

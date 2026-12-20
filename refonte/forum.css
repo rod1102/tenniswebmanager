@@ -114,3 +114,14 @@
 .fo-sujet{border-radius:14px;margin:6px 12px;width:auto;border:0;background:#ffffff08}
 .fo-sujet:first-child{margin-top:12px}.fo-sujet:hover{background:#ffffff14}
 @media(max-width:820px){.fo-tete.fo-bandeau{min-height:74px}.fo-tete h2{font-size:24px}}
+
+/* Lien Discord a cote du titre (2026-12-20, retire du menu) */
+.fo-titre{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px}
+.fo-titre .dashboard-title{margin-bottom:0;width:auto;flex:none}
+.fo-discord-lien{display:inline-flex;align-items:center;gap:9px;background:#5865f2;color:#fff!important;text-decoration:none;font-weight:700;font-size:15px;padding:9px 16px 9px 13px;border-radius:999px;transition:background .15s}
+.fo-discord-lien:hover{background:#4752c4}
+.fo-discord-lien svg{width:24px;height:24px;fill:currentColor;flex:none}
+.fo-titre+#forum{margin-top:24px}
+.rf-titre-ligne{display:flex;align-items:center;flex-wrap:wrap;gap:10px 22px}
+.rf-titre-ligne .dashboard-title{margin-bottom:0}
+.fo-titre:not(:has(*)){display:none}
