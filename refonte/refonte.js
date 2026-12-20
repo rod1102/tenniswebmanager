@@ -417,6 +417,18 @@
                     const tbd = $('.bracket-tbd', row);
                     if (!tbd || $('.rf-tb-prov', tbd)) return;
                     const place = 2 * k + j, source = avant[place];
+                    // adversaire « BYE » : le joueur est deja qualifie pour ce tour (2026-12-20)
+                    const lignesSrc = source ? $$('.bracket-match-row', source).slice(0, 2) : [];
+                    const exempt = lignesSrc.length === 2 && lignesSrc.some(l => $('.bracket-bye', l)) ? lignesSrc.find(l => { const jj = $('.bracket-joueur', l); return jj && !jj.classList.contains('bracket-bye') && !jj.classList.contains('bracket-tbd'); }) : null;
+                    if (exempt) {
+                        const copie = exempt.cloneNode(true);
+                        $$('.rf-tb-sets,.bracket-check', copie).forEach(x => x.remove());
+                        $$('.bracket-vainqueur', copie).forEach(x => x.classList.remove('bracket-vainqueur'));
+                        row.innerHTML = copie.innerHTML;
+                        row.classList.add('rf-tb-exempte');
+                        row.title = 'Qualifié directement (adversaire BYE)';
+                        return;
+                    }
                     const noms = source ? $$('.bracket-joueur', source).filter(x => !x.classList.contains('bracket-tbd') && !x.classList.contains('bracket-bye')).map(x => x.textContent.replace(/\s*\(\d+\)\s*$/, '').trim()) : [];
                     const texte = noms.length === 2 ? `${echapT(noms[0])} <i>ou</i> ${echapT(noms[1])}` : `Vainqueur ${provenance(i, place)}`;
                     tbd.innerHTML = `<span class="rf-tb-q">?</span><span class="rf-tb-prov"><b>${provenance(i, place)}</b>${texte}</span>`;

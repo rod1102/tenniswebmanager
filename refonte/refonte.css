@@ -753,3 +753,8 @@ a.rf-ps-t:hover b{text-decoration:underline}
  .rf-cl-ldrap{width:36px}.rf .classement-table td.rf-cl-nomdrap{padding-right:42px!important}
 }
 @media(max-width:760px){.rf .bracket .bracket-round{grid-template-columns:minmax(0,1fr)}}
+
+/* Classements v7 : drapeaux a la taille d'avant, plus opaques */
+.rf-cl-ldrap{width:88px;opacity:1;-webkit-mask:linear-gradient(90deg,transparent,#000 22%);mask:linear-gradient(90deg,transparent,#000 22%)}
+.rf .classement-table td.rf-cl-nomdrap{padding-right:98px!important}
+@media(max-width:640px){.rf-cl-ldrap{width:48px}.rf .classement-table td.rf-cl-nomdrap{padding-right:52px!important}}
