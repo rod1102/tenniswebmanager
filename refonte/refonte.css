@@ -758,3 +758,6 @@ a.rf-ps-t:hover b{text-decoration:underline}
 .rf-cl-ldrap{width:88px;opacity:1;-webkit-mask:linear-gradient(90deg,transparent,#000 22%);mask:linear-gradient(90deg,transparent,#000 22%)}
 .rf .classement-table td.rf-cl-nomdrap{padding-right:98px!important}
 @media(max-width:640px){.rf-cl-ldrap{width:48px}.rf .classement-table td.rf-cl-nomdrap{padding-right:52px!important}}
+
+/* Capitanat : rien d'affiche tant qu'on n'a pas verifie que le coach est capitaine (2026-12-20) */
+.rf-capitanat:not(.rf-cap-ok) .dashboard-inner{visibility:hidden}

@@ -29,6 +29,27 @@
         const j = new Date();
         if (j.getMonth() === 11 && j.getDate() <= 26) $$('.rf-avent').forEach(n => { n.hidden = false; });
     }
+    // « Capitanat » : visible dans le menu et accessible seulement si un des joueurs du coach
+    // est capitaine de sa nation cette saison ; sinon la page renvoie a l'accueil (2026-12-20).
+    // Reponse gardee 10 min dans la session pour ne pas reinterroger le serveur a chaque page.
+    (function capitanat() {
+        const appliquer = cap => {
+            $$('.rf-capitaine').forEach(n => { n.hidden = !cap; });
+            if (page === 'capitanat') { if (cap) document.body.classList.add('rf-cap-ok'); else location.replace('./'); }
+        };
+        if (!uid) { if (page === 'capitanat') location.replace('./'); return; }
+        try {
+            const c = JSON.parse(sessionStorage.getItem('twm.rfCapitaine') || 'null');
+            if (c && c.u === uid && Date.now() - c.t < 600000 && page !== 'capitanat') return appliquer(c.v);
+        } catch (e) {}
+        fetch('/api/joueurs/' + uid).then(r => r.json()).then(d => Promise.all((d.players || []).map(pl => fetch('/api/coupe/capitanat/' + pl.id).then(r => r.ok).catch(() => false))))
+            .then(l => {
+                const cap = l.some(Boolean);
+                try { sessionStorage.setItem('twm.rfCapitaine', JSON.stringify({ u: uid, t: Date.now(), v: cap })); } catch (e) {}
+                appliquer(cap);
+            })
+            .catch(() => appliquer(false));
+    })();
     $$('.rf-sortir').forEach(n => n.addEventListener('click', async e => {
         e.preventDefault();
         await fetch('/api/deconnexion', { method: 'POST' }).catch(() => {});

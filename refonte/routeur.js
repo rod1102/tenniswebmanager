@@ -22,7 +22,7 @@ const MENU = [
     ['Mon équipe', [['Accueil', './', 'accueil'], ['Mes joueurs', 'joueur', 'joueurs'], ['Planifier la saison', 'planification-saison', 'plan'],
         ['Résultats', 'matchs', 'matchs']]],
     ['Le circuit', [['Calendrier', 'tournois', 'tournois'], ['Classements', 'classements', 'podium'],
-        ['Coupe Davis et BJK Cup', 'coupe-tableau', 'coupe'], ['Capitanat', 'capitanat', 'drapeau'], ['Statistiques', 'statistiques', 'stats']]],
+        ['Coupe Davis et BJK Cup', 'coupe-tableau', 'coupe'], ['Capitanat', 'capitanat', 'drapeau', 'rf-capitaine'], ['Statistiques', 'statistiques', 'stats']]],
     ['Communauté', [['Forum', 'forum', 'forum'], ['Presse', 'presse', 'journal'], ['Pronostics', 'pronostics', 'medaille'], ['Annuaire', 'annuaire', 'livre'],
         ['Discord', DISCORD, 'bulle']]],
     ['Plus', [['Ma collection', 'collection', 'cartes'], ["Calendrier de l'Avent", './?avent=1', 'cadeau', 'rf-avent'],
@@ -31,7 +31,7 @@ const MENU = [
 // Rubrique du menu a allumer pour les pages qui n'y figurent pas elles-memes.
 const PARENT = {
     'tournoi-detail': 'tournois', 'presse-detail': 'presse', adversaire: 'annuaire', coach: 'annuaire',
-    pays: 'classements', coupe: 'capitanat', 'ma-semaine': 'joueur'
+    pays: 'classements', coupe: 'coupe-tableau', 'ma-semaine': 'joueur'
 };
 
 const IC = {
