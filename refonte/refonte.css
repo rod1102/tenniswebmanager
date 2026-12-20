@@ -837,3 +837,39 @@ a.rf-ps-t:hover b{text-decoration:underline}
 
 /* Avatar du coach dans le menu (2026-12-20) */
 .rf-lat-coach b.rf-avatar{background:var(--bloc2) center/cover no-repeat;border-radius:12px}
+
+/* Pronostics (2026-12-20) */
+.rf-pr-circ{display:inline-block;font:800 11px/1 var(--txt-f,inherit);padding:4px 7px;border-radius:6px;margin-right:8px;color:#fff;vertical-align:2px}
+.rf-pr-circ.atp{background:#1c5fb8}.rf-pr-circ.wta{background:#b8327a}
+.rf-pr-ok{font-style:normal;font-weight:900;color:var(--lime);margin-left:8px}
+.rf .tab-btn.active .rf-pr-ok{color:#0a1628}
+.rf-pr-etapes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 24px}
+.rf-pr-etape{background:var(--bloc);border-radius:16px;padding:14px 16px;min-width:0}
+.rf-pr-etape small{display:block;font-size:13px;font-weight:700;color:var(--doux)}
+.rf-pr-etape b{display:block;font:900 28px/1.1 var(--t);margin-top:4px}
+.rf-pr-etape .barre{display:block;height:5px;border-radius:3px;background:#ffffff14;margin-top:10px;overflow:hidden}
+.rf-pr-etape .barre i{display:block;height:100%;background:var(--lime);border-radius:3px}
+.rf-pr-etape.encours{box-shadow:inset 0 0 0 2px var(--lime)}
+.rf-pr-etape.fini{background:var(--lime);color:#0a1628}.rf-pr-etape.fini small{color:#0a1628b3}.rf-pr-etape.fini .barre{background:#0a162826}.rf-pr-etape.fini .barre i{background:#0a1628}
+.rf-pr-etape.verrou{opacity:.45}
+.rf-pronos .prono-cascade-contenu .stats-header{font:900 26px/1.1 var(--t);margin:26px 0 12px}
+.rf-pronos .prono-cascade-contenu .stats-header:first-child{margin-top:0}
+.rf-pronos .style-tour-grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.rf-pronos .style-tour-card{box-shadow:inset 0 0 0 2px transparent;transition:box-shadow .15s}
+.rf-pronos .style-tour-card label{font-size:13px;font-weight:700;color:var(--doux)}
+.rf-pronos .style-tour-card.rf-pr-choisi{box-shadow:inset 0 0 0 2px var(--lime)}
+.rf-pronos .style-tour-card.rf-pr-choisi label{color:var(--lime)}
+.rf-pronos .style-tour-card.rf-pr-choisi label::after{content:' ✓'}
+.rf-pronos .style-tour-card select{width:100%}
+.rf-pronos .rf-pr-simple{grid-template-columns:minmax(0,520px)}
+.rf-pronos .rf-pr-simple .style-tour-card{padding:22px}
+.rf-pronos .rf-pr-simple .style-tour-card label{font:900 24px/1.1 var(--t);color:var(--txt)}
+.rf-pronos .prono-valider-btn{min-height:52px;padding:0 30px;font-size:16px}
+.rf-pr-tab{margin-top:28px;background:var(--bloc);border-radius:20px}
+.rf-pr-tab>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:18px 22px;font:900 24px/1.1 var(--t)}
+.rf-pr-tab>summary::-webkit-details-marker{display:none}
+.rf-pr-tab>summary span{display:grid;transition:transform .2s}.rf-pr-tab[open]>summary span{transform:rotate(180deg)}
+.rf-pr-tab>summary:hover{color:var(--lime)}
+.rf-pr-tab .prono-tableau-zone{padding:0 16px 18px;overflow-x:auto}
+.rf-pr-tab .prono-tableau-zone>.stats-header:first-child{display:none}
+@media(max-width:700px){.rf-pr-etapes{grid-template-columns:repeat(5,minmax(64px,1fr));gap:6px;overflow-x:auto}.rf-pr-etape{padding:10px}.rf-pr-etape b{font-size:20px}.rf-pr-etape small{font-size:11px}.rf-pronos .style-tour-grid{grid-template-columns:1fr 1fr}.rf-pr-tab>summary{font-size:20px;padding:16px}}

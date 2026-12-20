@@ -706,6 +706,52 @@
         suivre(corps, habiller);
         if (champ) champ.addEventListener('input', () => { haut.hidden = !!champ.value.trim() || !haut.childElementCount; });
     }
+    // Pronostics (2026-12-20) : onglets avec pastille ATP/WTA et coche si prono pose,
+    // progression tour par tour de la cascade, cartes choisies en surbrillance, et le
+    // tableau du tournoi replie (il faisait plusieurs milliers de pixels de haut).
+    function pagePronostics() {
+        document.body.classList.add('rf-pronos');
+        const nav = $('#tabs-nav'), panneaux = $('#tab-panels');
+        if (nav) suivre(nav, () => $$('.tab-btn:not([data-rf])', nav).forEach(b => {
+            b.dataset.rf = '1';
+            const t = b.textContent, c = /\((ATP|WTA)\)/.exec(t), fait = /✓\s*$/.test(t);
+            b.textContent = t.replace(/\s*\((ATP|WTA)\)/, '').replace(/\s*✓\s*$/, '');
+            if (c) b.insertAdjacentHTML('afterbegin', `<small class="rf-pr-circ ${c[1].toLowerCase()}">${c[1]}</small>`);
+            if (fait) { b.classList.add('rf-pr-fait'); b.insertAdjacentHTML('beforeend', '<i class="rf-pr-ok" title="Pronostic déjà posé">✓</i>'); }
+        }));
+        if (!panneaux) return;
+        const TOURS = [['huitiemes', 'Huitièmes', 16], ['quarts', 'Quarts', 8], ['demies', 'Demies', 4], ['finale', 'Finale', 2], ['vainqueur-select', 'Vainqueur', 1]];
+        suivre(panneaux, () => {
+            // tableau du tournoi replie
+            $$('.prono-tableau-zone:not([data-rf])', panneaux).forEach(z => {
+                z.dataset.rf = '1';
+                const d = document.createElement('details');
+                d.className = 'rf-pr-tab';
+                d.innerHTML = '<summary>Voir le tableau du tournoi<span aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></summary>';
+                z.before(d);
+                d.append(z);
+            });
+            // cartes deja choisies
+            $$('.style-tour-card', panneaux).forEach(c => {
+                const s = $('select', c);
+                if (s) c.classList.toggle('rf-pr-choisi', !!s.value);
+            });
+            $$('.prono-simple-select', panneaux).forEach(s => s.closest('.style-tour-grid').classList.add('rf-pr-simple'));
+            // progression de la cascade
+            $$('.prono-cascade-contenu', panneaux).forEach(c => {
+                let etapes = c.previousElementSibling;
+                if (!etapes || !etapes.classList.contains('rf-pr-etapes')) { etapes = el('rf-pr-etapes'); c.before(etapes); }
+                let ouvert = true;
+                const html = TOURS.map(([r, nom, n]) => {
+                    const sel = $$(`select[data-round="${r}"]`, c), faits = sel.filter(s => s.value).length;
+                    const etat = !sel.length ? 'verrou' : faits === n ? 'fini' : ouvert ? 'encours' : '';
+                    if (sel.length && faits < n) ouvert = false;
+                    return `<div class="rf-pr-etape ${etat}"><small>${nom}</small><b>${sel.length ? faits + '/' + n : '–'}</b><span class="barre"><i style="width:${Math.round(100 * faits / n)}%"></i></span></div>`;
+                }).join('');
+                if (etapes.innerHTML !== html) etapes.innerHTML = html;
+            });
+        });
+    }
     // Statistiques (2026-12-20) : confrontations en lignes compactes (drapeaux fondus aux
     // bords, barre de domination), Pantheon avec podium et drapeaux comme Classements,
     // Records en grille de cartes (valeur en grand, drapeau du detenteur en fondu).
@@ -1064,6 +1110,7 @@
         if (page === 'tournois') pageCalendrier(inner);
         if (page === 'classements') pageClassements();
         if (page === 'statistiques') pageStatistiques();
+        if (page === 'pronostics') pagePronostics();
         if (page === 'planification-saison') {
             const zone = $('#saison-container');
             if (zone) suivre(zone, () => frisePlanification(zone));
