@@ -12463,7 +12463,7 @@ app.get('/api/matchs/semaine/:userId', (req, res) => {
         const deuxiemeSemaine = conditionDeuxiemeSemaine(semaineActuelle);
         const tournois = db.prepare(`
             SELECT tournois.id, tournois.nom, tournois.circuit, tournois.surface,
-                   tournois.calendrier_id, tournois.semaine
+                   tournois.calendrier_id, tournois.semaine, tournois.tour_actuel
             FROM tournois
             WHERE (tournois.statut = 'a_venir' OR tournois.semaine = ? OR ${deuxiemeSemaine.sql})
               AND tournois.circuit IN (${placeholders})
@@ -12518,6 +12518,34 @@ app.get('/api/matchs/semaine/:userId', (req, res) => {
                 m.aReplayBot = !!m.evenements || !!m.match_id || !!m.match_id_j2;
                 delete m.evenements;
             });
+            // Appli (?prochains=1, 2026-12-20) : tournoi tire au sort mais pas encore commence
+            // -> affiches du 1er tour reconstituees depuis le tableau (aucune ligne
+            // tournoi_matchs n'existe avant que le match soit joue), pour que « Tous les
+            // matchs de la semaine » montre les matchs a suivre de la semaine suivante.
+            if (req.query.prochains === '1' && matchs.length === 0 && !t.tour_actuel) {
+                const places = db.prepare(`
+                    SELECT tj.nom, tj.nationalite, tj.player_id, tj.rival_id, tj.tete_de_serie, tj.position_tableau, u.pseudo AS coach
+                    FROM tournoi_joueurs tj
+                    LEFT JOIN players p ON p.id = tj.player_id
+                    LEFT JOIN users u ON u.id = p.user_id
+                    WHERE tj.tournoi_id = ? AND tj.position_tableau >= 0
+                    ORDER BY tj.position_tableau
+                `).all(t.id);
+                for (let k = 0; k + 1 < places.length; k += 2) {
+                    const a = places[k], b = places[k + 1];
+                    if (a.nom === 'BYE' || b.nom === 'BYE') continue;
+                    matchs.push({
+                        id: 'p' + t.id + '-' + k, numero_tour: ROUND_LABELS[places.length] || '1er tour', ordre: k / 2 + 1, score: null, aJouer: true,
+                        match_id: null, match_id_j2: null, aReplayBot: false,
+                        joueur1_nom: a.nom, joueur1_nationalite: a.nationalite, joueur1_player_id: a.player_id, joueur1_rival_id: a.rival_id, joueur1_coach: a.coach,
+                        joueur2_nom: b.nom, joueur2_nationalite: b.nationalite, joueur2_player_id: b.player_id, joueur2_rival_id: b.rival_id, joueur2_coach: b.coach,
+                        joueur1_drapeau: drapeau(a.nationalite), joueur2_drapeau: drapeau(b.nationalite),
+                        joueur1_seed: a.tete_de_serie, joueur2_seed: b.tete_de_serie,
+                        joueur1_classement: rangsCircuit.get(a.player_id ? 'joueur:' + a.player_id : 'rival:' + a.rival_id) || null,
+                        joueur2_classement: rangsCircuit.get(b.player_id ? 'joueur:' + b.player_id : 'rival:' + b.rival_id) || null
+                    });
+                }
+            }
             return {
                 tournoiId: t.id, nom: t.nom, circuit: t.circuit, surface: t.surface,
                 calendrierId: t.calendrier_id, playerId: t.player_id, semaine: t.semaine,
