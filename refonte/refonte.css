@@ -761,3 +761,60 @@ a.rf-ps-t:hover b{text-decoration:underline}
 
 /* Capitanat : rien d'affiche tant qu'on n'a pas verifie que le coach est capitaine (2026-12-20) */
 .rf-capitanat:not(.rf-cap-ok) .dashboard-inner{visibility:hidden}
+
+/* Statistiques (2026-12-20) */
+#liste-confrontations{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:10px}
+#liste-confrontations>:is(.match-hint,.confrontations-plus){grid-column:1/-1}
+.rf .tournoi-card.rf-cf{position:relative;overflow:hidden;isolation:isolate;padding:12px 18px 10px!important;border-radius:16px;background:var(--bloc);margin:0}
+.rf-cf-fl{position:absolute;z-index:-1;top:0;bottom:0;width:min(18%,110px);background:center/cover no-repeat;opacity:.95}
+.rf-cf-fl.g{left:0;-webkit-mask:linear-gradient(90deg,#000 25%,transparent);mask:linear-gradient(90deg,#000 25%,transparent)}
+.rf-cf-fl.d{right:0;-webkit-mask:linear-gradient(270deg,#000 25%,transparent);mask:linear-gradient(270deg,#000 25%,transparent)}
+.rf .rf-cf .confrontation-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:14px}
+.rf .rf-cf .confrontation-joueur{font-size:15px;font-weight:600;color:var(--doux);text-shadow:0 1px 4px #000c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rf .rf-cf .confrontation-joueur:first-child{text-align:right;padding-left:min(12%,70px)}
+.rf .rf-cf .confrontation-joueur:last-child{text-align:left;padding-right:min(12%,70px)}
+.rf .rf-cf .confrontation-joueur .flag-icon{display:none}
+.rf .rf-cf .confrontation-joueur.rf-cf-gagne{color:var(--txt);font-weight:800}
+.rf .rf-cf .confrontation-score{display:grid;grid-template-columns:auto auto auto;align-items:center;gap:6px;font:900 30px/1 var(--t);color:var(--txt)}
+.rf-cf .confrontation-score i{font-style:normal;color:var(--doux);font-size:20px}
+.rf-cf-barre{grid-column:1/-1;display:block;height:4px;border-radius:4px;background:#ffffff22;overflow:hidden;margin-top:2px}
+.rf-cf-barre span{display:block;height:100%;background:var(--lime)}
+.rf .rf-cf .tournoi-card-meta{margin:6px 0 0;font-size:12px;color:var(--doux)}
+.rf-pan-podium{margin:0 0 16px}
+.rf-pan-meta{position:relative;font-size:12px;color:var(--doux);text-shadow:0 1px 4px #000b}
+#pantheon-liste .classement-table{background:var(--bloc);border-radius:20px;padding:6px 14px;border-collapse:separate;border-spacing:0}
+#pantheon-liste .tournoi-card-meta{margin:3px 0 0;font-size:13px;color:var(--doux)}
+#records-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;align-items:start}
+.rf #records-liste>.rf-rec{position:relative;overflow:hidden;isolation:isolate;margin:0!important;padding:18px 18px 14px!important;border-radius:18px;min-height:150px;display:flex;flex-direction:column}
+.rf #records-liste>.rf-rec.tournoi-card{background:var(--bloc)}
+.rf #records-liste>.rf-rec-riv{grid-column:1/-1}
+.rf-rec .record-entete{display:flex;align-items:flex-start;gap:10px;margin-bottom:auto}
+.rf-rec .record-entete .stats-header{font:700 13px/1.3 'IBM Plex Sans',sans-serif!important;color:var(--doux);margin:0!important;padding-right:30%;text-transform:none}
+.rf-rec .record-voir-plus{position:absolute;right:14px;bottom:14px;z-index:2;border:0;border-radius:999px;background:#ffffff1a;color:var(--txt);font:700 12px/1 'IBM Plex Sans',sans-serif;padding:7px 12px;cursor:pointer}
+.rf-rec .record-voir-plus:hover{background:var(--lime);color:#0a1628}
+.rf-rec>.stat-row{display:flex;flex-direction:column-reverse;align-items:flex-start;gap:6px;border:0;padding:14px 0 0;margin:0}
+.rf-rec .rf-rec-val{font:900 40px/1 var(--t);color:var(--lime);text-shadow:0 2px 8px #0008}
+.rf-rec .rf-rec-val .match-hint{font:600 13px/1.2 'IBM Plex Sans',sans-serif;color:var(--doux);margin-left:4px}
+.rf-rec .rf-rec-qui{font-size:16px;font-weight:700;padding-right:80px}.rf-rec .rf-rec-qui .flag-icon{display:none}
+.rf-rec .rf-rec-qui a{text-shadow:0 1px 4px #000b}
+.rf-rec .rf-rec-drap{width:36%}
+.rf-rec .record-ex-aequo{font-size:12px;color:var(--doux);margin-top:6px}
+.rf-rec .record-classement{margin-top:14px}
+.rf-rec .record-classement .classement-table{background:#0003;border-radius:12px;padding:4px 10px}
+.rf-rec .record-classement .classement-table td{font-size:14px;padding:7px 6px}
+.rf-rec.rf-rec-riv .confrontation-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:16px;align-items:center;margin-top:14px}
+.rf-rec.rf-rec-riv .confrontation-joueur{font-size:18px;font-weight:800}
+.rf-rec.rf-rec-riv .confrontation-joueur:first-child{text-align:right}
+.rf-rec.rf-rec-riv .confrontation-score{font:900 44px/1 var(--t);color:var(--lime)}
+.rf-rec.rf-rec-riv .tournoi-card-meta{margin:8px 0 0;color:var(--doux)}
+.rf-rec.rf-rec-vide{min-height:0}
+@media(max-width:640px){
+ #liste-confrontations{grid-template-columns:1fr}
+ .rf .rf-cf .confrontation-joueur{font-size:13px;white-space:normal}
+ .rf .rf-cf .confrontation-score{font-size:24px}
+ #records-liste{grid-template-columns:1fr}
+ .rf-rec .rf-rec-val{font-size:32px}
+ .rf-rec.rf-rec-riv .confrontation-joueur{font-size:14px}.rf-rec.rf-rec-riv .confrontation-score{font-size:32px}
+}
+.rf-cf-fl{width:62px}.rf .rf-cf .confrontation-joueur:first-child{padding-left:66px}.rf .rf-cf .confrontation-joueur:last-child{padding-right:66px}@media(max-width:640px){.rf-cf-fl{width:34px}.rf .rf-cf .confrontation-joueur:first-child{padding-left:36px}.rf .rf-cf .confrontation-joueur:last-child{padding-right:36px}}
+.rf .rf-cf .confrontation-joueur{white-space:normal;overflow-wrap:anywhere;line-height:1.25}

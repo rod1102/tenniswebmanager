@@ -704,6 +704,69 @@
         suivre(corps, habiller);
         if (champ) champ.addEventListener('input', () => { haut.hidden = !!champ.value.trim() || !haut.childElementCount; });
     }
+    // Statistiques (2026-12-20) : confrontations en lignes compactes (drapeaux fondus aux
+    // bords, barre de domination), Pantheon avec podium et drapeaux comme Classements,
+    // Records en grille de cartes (valeur en grand, drapeau du detenteur en fondu).
+    function pageStatistiques() {
+        const codeDe = img => ((img && /flagcdn\.com\/[^/]+\/([a-z-]+)\.png/.exec(img.src)) || [])[1];
+        const fond = (code, cls) => code ? `<span class="${cls}" style="background-image:url(https://flagcdn.com/w320/${code}.png)"></span>` : '';
+        // Confrontations
+        const liste = $('#tab-confrontations');
+        if (liste) suivre(liste, () => {
+            $$('.tournoi-card:not([data-rf-cf])', liste).forEach(c => {
+                const row = $('.confrontation-row', c); if (!row) return;
+                c.dataset.rfCf = '1';
+                c.classList.add('rf-cf');
+                const [a, b] = $$('a.confrontation-joueur', row);
+                const sc = $('.confrontation-score', row);
+                const m = sc && /(\d+)\s*-\s*(\d+)/.exec(sc.textContent);
+                if (!a || !b || !m) return;
+                const va = +m[1], vb = +m[2];
+                c.insertAdjacentHTML('afterbegin', fond(codeDe($('img', a)), 'rf-cf-fl g') + fond(codeDe($('img', b)), 'rf-cf-fl d'));
+                if (va > vb) a.classList.add('rf-cf-gagne'); else if (vb > va) b.classList.add('rf-cf-gagne');
+                sc.innerHTML = `<b>${va}</b><i>–</i><b>${vb}</b><span class="rf-cf-barre"><span style="width:${Math.round(100 * va / Math.max(1, va + vb))}%"></span></span>`;
+            });
+        });
+        // Pantheon
+        const pan = $('#pantheon-liste');
+        if (pan) suivre(pan, () => {
+            const table = $('table.classement-table', pan);
+            if (!table || table.dataset.rf) return;
+            table.dataset.rf = '1';
+            const lignes = $$('tbody tr', table);
+            const infos = lignes.map(tr => {
+                const td = tr.children[1], a = td && $('a', td), code = codeDe(a && $('img', a));
+                if (code) { td.classList.add('rf-cl-nomdrap'); td.insertAdjacentHTML('afterbegin', `<span class="rf-cl-ldrap" style="background-image:url(https://flagcdn.com/w320/${code}.png)"></span>`); }
+                return { rang: tr.children[0].textContent.trim(), code, nom: a ? a.outerHTML : '', pts: (tr.children[2] || {}).textContent || '', meta: (($('.tournoi-card-meta', td) || {}).textContent || '') };
+            });
+            if (infos.length < 3) return;
+            const podium = el('rf-cl-podium rf-pan-podium');
+            [1, 0, 2].forEach(k => {
+                const j = infos[k];
+                podium.append(el('rf-cl-marche m' + (k + 1), `${j.code ? `<span class="rf-cl-pdrap" style="background-image:url(https://flagcdn.com/w640/${j.code}.png)"></span>` : ''}<b class="rf-cl-prang">${j.rang}</b><div class="rf-cl-pnom">${j.nom}</div><div class="rf-cl-ppts"><b>${j.pts.trim()}</b> pts</div>${j.meta ? `<small class="rf-pan-meta">${j.meta}</small>` : ''}`));
+            });
+            table.before(podium);
+        });
+        // Records
+        const rec = $('#records-liste');
+        if (rec) suivre(rec, () => {
+            $$(':scope > div:not([data-rf-rec])', rec).forEach(c => {
+                if (!$('.stats-header', c)) return;
+                c.dataset.rfRec = '1';
+                c.classList.add('rf-rec');
+                if ($('.confrontation-row', c)) c.classList.add('rf-rec-riv');
+                const ligne = $(':scope > .stat-row', c);
+                if (ligne) {
+                    const qui = $('.stat-label', ligne), val = $('.stat-value', ligne);
+                    const code = codeDe($('img', qui));
+                    if (code) c.insertAdjacentHTML('afterbegin', `<span class="rf-cl-pdrap rf-rec-drap" style="background-image:url(https://flagcdn.com/w640/${code}.png)"></span>`);
+                    if (val) val.classList.add('rf-rec-val');
+                    if (qui) qui.classList.add('rf-rec-qui');
+                }
+                if (!$('.stat-row,.confrontation-row', c)) c.classList.add('rf-rec-vide');
+            });
+        });
+    }
     // Drapeau du pays fondu a droite des bandeaux de tournoi : en-tete de la fiche tournoi,
     // cartes du Calendrier, blocs de Resultats (2026-12-19)
     function drapeauxBandeaux() {
@@ -995,6 +1058,7 @@
         if (page === 'matchs') pageMatchs(inner);
         if (page === 'tournois') pageCalendrier(inner);
         if (page === 'classements') pageClassements();
+        if (page === 'statistiques') pageStatistiques();
         if (page === 'planification-saison') {
             const zone = $('#saison-container');
             if (zone) suivre(zone, () => frisePlanification(zone));

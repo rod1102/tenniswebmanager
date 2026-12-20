@@ -84,7 +84,7 @@
 
         function flagImg(code) {
             if (!code) return '';
-            return `<img class="flag-icon" src="https://flagcdn.com/24x18/${code}.png" alt="">`;
+            return `<img class="flag-icon" src="https://flagcdn.com/24x18/${code}.png" alt="" width="24" height="18" loading="lazy" decoding="async">`;
         }
 
         function formaterNom(prenom, nom) {
@@ -185,7 +185,15 @@
                 '<div id="liste-confrontations"></div>';
 
             const liste = document.getElementById('liste-confrontations');
-            function afficher() {
+            const PAR_PAGE = 60;
+            let nbAffichees = PAR_PAGE;
+            liste.addEventListener('click', function (e) {
+                if (!e.target.closest('.confrontations-plus')) return;
+                nbAffichees += PAR_PAGE;
+                afficher(true);
+            });
+            function afficher(garderNombre) {
+                if (garderNombre !== true) nbAffichees = PAR_PAGE;
                 const recherche = normaliser(document.getElementById('recherche-confrontations').value);
                 const filtrees = data.confrontations.filter(function (c) {
                     if (!recherche) return true;
@@ -193,8 +201,10 @@
                         return (normaliser(j.prenom + ' ' + j.nom) + ' ' + normaliser(j.nom + ' ' + j.prenom)).indexOf(recherche) !== -1;
                     });
                 });
+                const reste = filtrees.length - nbAffichees;
                 liste.innerHTML = filtrees.length > 0
-                    ? filtrees.map(carteConfrontation).join('')
+                    ? filtrees.slice(0, nbAffichees).map(carteConfrontation).join('')
+                        + (reste > 0 ? `<button type="button" class="cta cta-secondary confrontations-plus" style="display:block; margin:16px auto 0;">Afficher plus (${reste} restante${reste > 1 ? 's' : ''})</button>` : '')
                     : '<p class="match-hint">Aucune confrontation pour ce joueur.</p>';
             }
             document.getElementById('recherche-confrontations').addEventListener('input', afficher);
@@ -500,12 +510,13 @@
                     </div>
                     ${corps}
                     ${texteExAequo(def, resultat, vue)}
-                    <div class="record-classement" style="display:none;">${classementRecordHtml(def, resultat, vue)}</div>
+                    <div class="record-classement" data-cle="${def.cle}" style="display:none;"></div>
                 </div>
             `;
         }
 
         let vueRecords = 'ATP';
+        let dernierRecords = null;
         let surfaceRecords = 'global';
 
         async function chargerRecords() {
@@ -524,6 +535,7 @@
             }
 
             mesJoueursRecords = data.mesJoueurs || [];
+            dernierRecords = { data: data, vue: vueRecords };
             monUserIdRecords = data.monUserId || null;
             const defsAffichees = STATS_DEFS.filter(function (d) { return d.parSurface || surfaceRecords === 'global'; });
             container.innerHTML = defsAffichees.map(function (d) { return carteRecord(d, data.resultats[d.cle], vueRecords, surfaceRecords); }).join('');
@@ -534,6 +546,11 @@
             if (!bouton) return;
             const classement = bouton.closest('.record-entete').parentNode.querySelector('.record-classement');
             const ouvert = classement.style.display !== 'none';
+            if (!ouvert && !classement.innerHTML && dernierRecords) {
+                const def = STATS_DEFS.find(function (d) { return d.cle === classement.dataset.cle; });
+                const res = def && dernierRecords.data.resultats[def.cle];
+                if (res) classement.innerHTML = classementRecordHtml(def, res, dernierRecords.vue);
+            }
             classement.style.display = ouvert ? 'none' : 'block';
             bouton.textContent = ouvert ? 'Voir +' : 'Voir −';
         });
