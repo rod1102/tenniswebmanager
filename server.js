@@ -8290,6 +8290,8 @@ function simulerUnTourPoules(tournoiId) {
         db.prepare("UPDATE tournois SET statut = 'termine' WHERE id = ?").run(tournoiId);
         calculerPointsPronostics(tournoiId);
         appliquerReductionMentalSiEvenement(tournoiId);
+        // Packs de cartes Masters : 1 par match gagne (2026-12-21)
+        try { collectionAvent.attribuerPacksFinTournoi(tournoiId); } catch (e) { console.error('[packs] Masters ' + tournoiId + ' :', e.message); }
     }
 }
 
@@ -15140,6 +15142,8 @@ function finaliserMancheCoupe(tieId) {
     const nationVainqueur = victoiresDomicile > victoiresExterieur ? tie.nation_domicile : tie.nation_exterieur;
     db.prepare('UPDATE coupe_equipes SET statut = ?, victoires_domicile = ?, victoires_exterieur = ?, nation_vainqueur = ? WHERE id = ?')
         .run('termine', victoiresDomicile, victoiresExterieur, nationVainqueur, tieId);
+    // Packs de cartes : 1 par coach dont le joueur est dans l'equipe gagnante (2026-12-21)
+    try { collectionAvent.attribuerPacksCoupe(tieId); } catch (e) { console.error('[packs] coupe ' + tieId + ' :', e.message); }
 
     // Bareme XP (grille 2x2 validee) - uniquement les VRAIS joueurs impliques,
     // retrouves via les 2 compositions (pas les rubbers, plus simple et complet

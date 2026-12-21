@@ -487,7 +487,26 @@ module.exports = function installerCollectionAvent(app, db, outils) {
 
     function attribuerPacksFinTournoi(tournoiId) {
         const t = db.prepare('SELECT * FROM tournois WHERE id = ?').get(tournoiId);
-        if (!t || t.statut !== 'termine' || !PACKS_RESULTAT[t.categorie]) return 0;
+        if (!t || t.statut !== 'termine') return 0;
+        // Masters (2026-12-21) : 1 pack par match gagne par un joueur reel, pas de pronos
+        if (t.categorie === 'finals') {
+            let n = 0;
+            db.transaction(function () {
+                db.prepare(`
+                    SELECT p.id AS player_id, p.user_id, p.prenom, p.nom, COUNT(*) AS victoires
+                    FROM tournoi_matchs tm
+                    JOIN tournoi_joueurs tj ON tj.id = tm.vainqueur_id AND tj.est_reel = 1
+                    JOIN players p ON p.id = tj.player_id
+                    WHERE tm.tournoi_id = ? AND tm.joueur2_id IS NOT NULL AND p.user_id IS NOT NULL
+                    GROUP BY p.id
+                `).all(tournoiId).forEach(function (r) {
+                    n += crediterPacks(r.user_id, 't' + tournoiId + '-res-' + r.player_id, r.victoires,
+                        r.victoires + ' victoire' + (r.victoires > 1 ? 's' : '') + ' de ' + r.prenom + ' ' + String(r.nom || '').toUpperCase() + ' · ' + t.nom);
+                });
+            })();
+            return n;
+        }
+        if (!PACKS_RESULTAT[t.categorie]) return 0;
         const bareme = PACKS_RESULTAT[t.categorie];
         let total = 0;
         db.transaction(function () {
@@ -527,6 +546,27 @@ module.exports = function installerCollectionAvent(app, db, outils) {
             });
         })();
         return total;
+    }
+
+    // Coupe Davis / BJK Cup (2026-12-21) : rencontre gagnee par la nation -> 1 pack
+    // pour chaque coach dont un joueur reel figure dans la composition gagnante.
+    function attribuerPacksCoupe(tieId) {
+        const tie = db.prepare('SELECT * FROM coupe_equipes WHERE id = ?').get(tieId);
+        if (!tie || tie.statut !== 'termine' || !tie.nation_vainqueur) return 0;
+        const compo = db.prepare('SELECT * FROM coupe_composition WHERE coupe_equipe_id = ? AND nation = ?').get(tieId, tie.nation_vainqueur);
+        if (!compo) return 0;
+        const ids = new Set();
+        ['joueur_a', 'joueur_b', 'joueur_c', 'joueur_d', 'double_j1', 'double_j2'].forEach(function (poste) {
+            if (compo[poste + '_est_reel'] && compo[poste + '_id']) ids.add(Number(compo[poste + '_id']));
+        });
+        const nomCoupe = tie.circuit === 'WTA' ? 'BJK Cup' : 'Coupe Davis';
+        let n = 0;
+        ids.forEach(function (playerId) {
+            const p = db.prepare('SELECT user_id FROM players WHERE id = ?').get(playerId);
+            if (p && p.user_id) n += crediterPacks(p.user_id, 'cd' + tieId, 1,
+                'Victoire de ' + tie.nation_vainqueur + ' · ' + nomCoupe + ' (' + tie.manche + ')');
+        });
+        return n;
     }
 
     function packsAOuvrir(userId) {
@@ -601,6 +641,7 @@ module.exports = function installerCollectionAvent(app, db, outils) {
             };
         },
         attribuerPacksFinTournoi: attribuerPacksFinTournoi,
+        attribuerPacksCoupe: attribuerPacksCoupe,
         cosmetiquesEquipes: cosmetiquesEquipes
     };
 };
