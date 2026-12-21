@@ -10040,12 +10040,12 @@ app.get('/api/bot/tournois', routeBot(function (req) {
     const finale = db.prepare(`SELECT tj.nom AS x_nom, tj.nationalite AS x_nat, tj.est_reel AS x_reel, tj.player_id AS x_player, tj.rival_id AS x_rival
         FROM tournoi_joueurs tj WHERE tj.tournoi_id = ? AND tj.tour_elimine = ?`);
     const score = db.prepare("SELECT score, joueur1_id, vainqueur_id FROM tournoi_matchs WHERE tournoi_id = ? AND numero_tour = 'Finale' ORDER BY id DESC LIMIT 1");
-    const tournois = db.prepare(`SELECT t.id, t.nom, t.circuit, t.categorie, t.surface, t.taille_tableau, t.semaine, t.statut, t.tour_actuel
+    const tournois = db.prepare(`SELECT t.id, t.calendrier_id, t.nom, t.circuit, t.categorie, t.surface, t.taille_tableau, t.semaine, t.statut, t.tour_actuel
         FROM tournois t ${cond.length ? 'WHERE ' + cond.join(' AND ') : ''} ORDER BY t.semaine DESC, t.id DESC`).all(...f.params).map(function (t) {
         const fini = t.statut === 'termine';
         const v = fini ? finale.get(t.id, 'Vainqueur') : null, d = fini ? finale.get(t.id, 'Finale') : null, s = fini ? score.get(t.id) : null;
         return {
-            id: t.id, nom: t.nom, circuit: t.circuit, categorie: t.categorie, surface: t.surface, tailleTableau: t.taille_tableau,
+            id: t.id, calendrierId: t.calendrier_id, semaineAbsolue: t.semaine, nom: t.nom, circuit: t.circuit, categorie: t.categorie, surface: t.surface, tailleTableau: t.taille_tableau,
             saison: phaseAffichee(t.semaine).numeroSaison, semaine: positionSemaineAffichee(t.semaine),
             statut: fini ? 'termine' : (t.tour_actuel > 0 ? 'en_cours' : 'a_venir'),
             vainqueur: v ? joueurBot(v, 'x_', coachs) : null, finaliste: d ? joueurBot(d, 'x_', coachs) : null,
