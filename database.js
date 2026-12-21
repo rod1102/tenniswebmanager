@@ -963,6 +963,9 @@ const migrations = [
     // AUTRES tournois de la meme semaine. Quand elle est posee, executerAvancementTour
     // l'utilise a la place de l'ancre de semaine pour CE tournoi uniquement.
     "ALTER TABLE tournois ADD COLUMN ancre_reset TEXT",
+    // Heure reelle a laquelle le dernier tour a ete joue (Tableau de l'appli : on reste
+    // 3 h sur le tour qui vient de se jouer avant d'afficher le suivant, 2026-12-21).
+    "ALTER TABLE tournois ADD COLUMN dernier_tour_le TEXT",
     // Marqueur du recalibrage des bots des tournois deja tires (mais pas commences)
     // sur la nouvelle bande 60-85 % sans plancher (2026-09-11, demande explicite).
     // Voir le bloc garde dans server.js (au demarrage).

@@ -8073,7 +8073,8 @@ function simulerUnTour(tournoiId) {
     qualifiesSemaine2.forEach(function (v) { verserXpQualificationSemaine2(v); });
 
     const nouveauTourActuel = tourIndex + 1;
-    db.prepare('UPDATE tournois SET tour_actuel = ? WHERE id = ?').run(nouveauTourActuel, tournoiId);
+    // dernier_tour_le : heure reelle du tour joue (l'appli reste 3 h sur ce tour dans le Tableau, 2026-12-21)
+    db.prepare('UPDATE tournois SET tour_actuel = ?, dernier_tour_le = ? WHERE id = ?').run(nouveauTourActuel, new Date().toISOString(), tournoiId);
     if (estDernierTour) {
         db.prepare("UPDATE tournois SET statut = 'termine' WHERE id = ?").run(tournoiId);
         calculerPointsPronostics(tournoiId);
@@ -8282,7 +8283,7 @@ function simulerUnTourPoules(tournoiId) {
         deduireEnergieFinTournoi(champion);
     }
 
-    db.prepare('UPDATE tournois SET tour_actuel = ? WHERE id = ?').run(tourIndex + 1, tournoiId);
+    db.prepare('UPDATE tournois SET tour_actuel = ?, dernier_tour_le = ? WHERE id = ?').run(tourIndex + 1, new Date().toISOString(), tournoiId);
     if (tourIndex === 4) {
         db.prepare("UPDATE tournois SET statut = 'termine' WHERE id = ?").run(tournoiId);
         calculerPointsPronostics(tournoiId);
