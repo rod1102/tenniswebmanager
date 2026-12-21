@@ -42,3 +42,5 @@
     .ms-xp{grid-template-columns:1fr 1fr}
     .ms-ligne{grid-template-columns:1fr;gap:4px}
 }
+.ms-tete h2 .ms-nom{color:inherit;text-decoration:none}
+.ms-tete h2 .ms-nom:hover{color:var(--lime,#d4f000);text-decoration:underline}

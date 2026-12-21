@@ -95,7 +95,7 @@
         ]);
         const dispo = (p.points_dispositions_a_gagner > 0 || p.points_dispositions_a_deplacer > 0)
             ? `<section class="ms-bloc"><h3>Points de disposition</h3><p class="ms-aide">Tu as des points de disposition à placer cette semaine.</p><a class="ms-lien" href="joueur.html?type=${p.type}#planifier">Les placer sur la fiche</a></section>` : '';
-        zone.innerHTML = `<header class="ms-tete"><img src="icone-${p.type}.png" alt=""><div><h2>${esc(nomJ(p))}</h2><small>${p.type === 'joueur' ? 'ATP' : 'WTA'}${p.condition === 'blesse' ? ' · <b class="ko">blessé(e)</b>' : ''}</small></div><a href="joueur.html?type=${p.type}">Fiche complète</a></header>
+        zone.innerHTML = `<header class="ms-tete"><img src="icone-${p.type}.png" alt=""><div><h2><a class="ms-nom" href="adversaire.html?type=reel&id=${p.id}">${esc(nomJ(p))}</a></h2><small>${p.type === 'joueur' ? 'ATP' : 'WTA'}${p.condition === 'blesse' ? ' · <b class="ko">blessé(e)</b>' : ''}</small></div><a href="joueur.html?type=${p.type}">Fiche complète</a></header>
             ${blocOrdres(plan, info)}${blocXp(p)}${dispo}${blocTournois(st, p)}${blocCoupe(cp)}`;
         brancher(p, zone);
     }
