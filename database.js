@@ -647,6 +647,22 @@ db.exec(`
         date_ouverture TEXT NOT NULL
     )
 `);
+// Packs de cartes gagnes en jeu (resultats en tournoi + pronostics, 2026-12-21) :
+// credites a la fin du tournoi, ouverts plus tard depuis "Ma collection".
+// source unique par pack -> credit idempotent (INSERT OR IGNORE).
+db.exec(`
+    CREATE TABLE IF NOT EXISTS packs_a_ouvrir (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        source TEXT NOT NULL,
+        raison TEXT,
+        date_gain TEXT NOT NULL,
+        ouvert_le TEXT,
+        pochette_id INTEGER,
+        UNIQUE (user_id, source)
+    )
+`);
+db.exec('CREATE INDEX IF NOT EXISTS idx_packs_user ON packs_a_ouvrir(user_id, ouvert_le)');
 db.exec(`
     CREATE TABLE IF NOT EXISTS avent_ouvertures (
         user_id INTEGER NOT NULL,

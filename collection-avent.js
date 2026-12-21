@@ -465,6 +465,112 @@ module.exports = function installerCollectionAvent(app, db, outils) {
         }
     });
 
+    /* ---------------- Packs gagnes en jeu (2026-12-21) ---------------- */
+    // Resultats : 250/500 -> vainqueur 2, finaliste 1 ; 1000/GC -> 3/2/1 (demi).
+    // Pronos : 250/500 -> 1 pack si vainqueur trouve ; 1000/GC -> 1 par finaliste
+    // trouve + 2 si vainqueur trouve. Masters / Coupe Davis : rien.
+    const PACKS_RESULTAT = {
+        '250': { 'Vainqueur': 2, 'Finale': 1 },
+        '500': { 'Vainqueur': 2, 'Finale': 1 },
+        '1000': { 'Vainqueur': 3, 'Finale': 2, '1/2 finale': 1 },
+        'slam': { 'Vainqueur': 3, 'Finale': 2, '1/2 finale': 1 }
+    };
+    const LIBELLE_RESULTAT = { 'Vainqueur': 'Victoire', 'Finale': 'Finale', '1/2 finale': 'Demi-finale' };
+
+    function crediterPacks(userId, cle, nombre, raison) {
+        const ins = db.prepare('INSERT OR IGNORE INTO packs_a_ouvrir (user_id, source, raison, date_gain) VALUES (?, ?, ?, ?)');
+        const date = new Date().toISOString();
+        let n = 0;
+        for (let i = 1; i <= nombre; i++) n += ins.run(userId, cle + '-' + i, raison, date).changes;
+        return n;
+    }
+
+    function attribuerPacksFinTournoi(tournoiId) {
+        const t = db.prepare('SELECT * FROM tournois WHERE id = ?').get(tournoiId);
+        if (!t || t.statut !== 'termine' || !PACKS_RESULTAT[t.categorie]) return 0;
+        const bareme = PACKS_RESULTAT[t.categorie];
+        let total = 0;
+        db.transaction(function () {
+            // Resultats des joueurs reels
+            db.prepare(`
+                SELECT tj.tour_elimine, p.id AS player_id, p.user_id, p.prenom, p.nom
+                FROM tournoi_joueurs tj JOIN players p ON p.id = tj.player_id
+                WHERE tj.tournoi_id = ? AND tj.est_reel = 1 AND p.user_id IS NOT NULL
+            `).all(tournoiId).forEach(function (r) {
+                const n = bareme[r.tour_elimine];
+                if (!n) return;
+                const qui = [r.prenom, String(r.nom || '').toUpperCase()].filter(Boolean).join(' ');
+                total += crediterPacks(r.user_id, 't' + tournoiId + '-res-' + r.player_id, n,
+                    LIBELLE_RESULTAT[r.tour_elimine] + ' de ' + qui + ' · ' + t.nom);
+            });
+            // Pronostics
+            const tourPar = new Map(db.prepare('SELECT id, tour_elimine FROM tournoi_joueurs WHERE tournoi_id = ?').all(tournoiId)
+                .map(function (e) { return [e.id, e.tour_elimine]; }));
+            const cascade = t.categorie === '1000' || t.categorie === 'slam';
+            db.prepare('SELECT user_id, predictions FROM pronostics WHERE tournoi_id = ?').all(tournoiId).forEach(function (p) {
+                let pr;
+                try { pr = JSON.parse(p.predictions); } catch (e) { pr = null; }
+                if (!pr) return;
+                const vainqueurOk = pr.vainqueur && tourPar.get(Number(pr.vainqueur)) === 'Vainqueur';
+                if (!cascade) {
+                    if (vainqueurOk) total += crediterPacks(p.user_id, 't' + tournoiId + '-prono', 1, 'Prono gagnant · ' + t.nom);
+                    return;
+                }
+                const finalistes = Array.isArray(pr.finale) ? Array.from(new Set(pr.finale.map(Number))) : [];
+                const nbFinalistes = finalistes.filter(function (id) {
+                    const tour = tourPar.get(id);
+                    return tour === 'Vainqueur' || tour === 'Finale';
+                }).length;
+                if (nbFinalistes) total += crediterPacks(p.user_id, 't' + tournoiId + '-prono-finale', nbFinalistes,
+                    'Prono : ' + nbFinalistes + ' finaliste' + (nbFinalistes > 1 ? 's' : '') + ' trouvé' + (nbFinalistes > 1 ? 's' : '') + ' · ' + t.nom);
+                if (vainqueurOk) total += crediterPacks(p.user_id, 't' + tournoiId + '-prono-vainqueur', 2, 'Prono : vainqueur trouvé · ' + t.nom);
+            });
+        })();
+        return total;
+    }
+
+    function packsAOuvrir(userId) {
+        return db.prepare('SELECT id, raison, date_gain FROM packs_a_ouvrir WHERE user_id = ? AND ouvert_le IS NULL ORDER BY id').all(userId);
+    }
+
+    app.get('/api/collection/packs', function (req, res) {
+        try {
+            res.json({ success: true, packs: packsAOuvrir(req.userId) });
+        } catch (err) {
+            console.error(err);
+            res.status(500).json({ error: 'ERREUR : ' + err.message });
+        }
+    });
+
+    // Ouvre le plus ancien pack non ouvert (ou celui donne par packId).
+    app.post('/api/collection/ouvrir-pack', function (req, res) {
+        try {
+            const userId = req.userId;
+            const packId = req.body && req.body.packId ? Number(req.body.packId) : null;
+            const pack = packId
+                ? db.prepare('SELECT * FROM packs_a_ouvrir WHERE id = ? AND user_id = ? AND ouvert_le IS NULL').get(packId, userId)
+                : db.prepare('SELECT * FROM packs_a_ouvrir WHERE user_id = ? AND ouvert_le IS NULL ORDER BY id LIMIT 1').get(userId);
+            if (!pack) return res.status(400).json({ error: "Aucun pack à ouvrir." });
+            // Reservation atomique : evite d'ouvrir 2 fois le meme pack (double clic)
+            const date = new Date().toISOString();
+            if (db.prepare('UPDATE packs_a_ouvrir SET ouvert_le = ? WHERE id = ? AND ouvert_le IS NULL').run(date, pack.id).changes !== 1) {
+                return res.status(400).json({ error: 'Ce pack est déjà ouvert.' });
+            }
+            let pochette;
+            try {
+                pochette = ouvrirPochette(userId, 'gain-' + pack.source, 5, false);
+            } catch (e) {
+                db.prepare('UPDATE packs_a_ouvrir SET ouvert_le = NULL WHERE id = ?').run(pack.id);
+                throw e;
+            }
+            db.prepare('UPDATE packs_a_ouvrir SET pochette_id = ? WHERE id = ?').run(pochette.pochetteId, pack.id);
+            res.json({ success: true, raison: pack.raison, cartes: decrireCartes(pochette.ids), restants: packsAOuvrir(userId).length });
+        } catch (err) {
+            console.error(err);
+            res.status(500).json({ error: 'ERREUR : ' + err.message });
+        }
+    });
+
     // Stock cree au demarrage (puis complete a chaque ouverture de pochette).
     try { assurerStock(); } catch (e) { console.error('[collection] stock :', e.message); }
 
@@ -482,6 +588,19 @@ module.exports = function installerCollectionAvent(app, db, outils) {
                 lien: 'accueil.html?avent=1', lienTexte: 'Ouvrir la case', lienAppli: '/avent'
             };
         },
+        // Notification de la cloche : packs gagnes pas encore ouverts.
+        notificationPacks: function (userId) {
+            const packs = packsAOuvrir(userId);
+            if (!packs.length) return null;
+            const n = packs.length;
+            return {
+                id: 'packs-' + packs[packs.length - 1].id, type: 'packs', persistante: false,
+                texte: n + ' pack' + (n > 1 ? 's' : '') + ' vous attend' + (n > 1 ? 'ent' : '') + ' à ouvrir dans votre collection',
+                detail: packs[packs.length - 1].raison || '',
+                lien: 'collection.html', lienTexte: 'Ouvrir', lienAppli: '/collection'
+            };
+        },
+        attribuerPacksFinTournoi: attribuerPacksFinTournoi,
         cosmetiquesEquipes: cosmetiquesEquipes
     };
 };

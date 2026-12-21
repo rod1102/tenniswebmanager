@@ -330,3 +330,11 @@
 .col-zoom .zoom-fermer:hover, .col-zoom .zoom-nav:hover { border-color: var(--ball); color: var(--ball); }
 @keyframes zoom-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .col-zoom { animation: none; } }
+
+/* Packs gagnes en jeu (2026-12-21) */
+.col-scope .packs-gagnes { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 14px 18px; margin: 0 0 18px; border-radius: 16px; border: 1.5px solid var(--ball); background: color-mix(in srgb, var(--ball) 12%, transparent); }
+.col-scope .packs-gagnes[hidden] { display: none; }
+.col-scope .packs-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.col-scope .packs-txt strong { font: 800 17px var(--body); color: var(--fg); }
+.col-scope .packs-txt span { font: 500 13px var(--body); color: var(--fg); opacity: .75; }
+.col-scope .packs-gagnes .btn:disabled { opacity: .5; cursor: wait; }

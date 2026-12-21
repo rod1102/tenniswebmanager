@@ -8079,6 +8079,8 @@ function simulerUnTour(tournoiId) {
         db.prepare("UPDATE tournois SET statut = 'termine' WHERE id = ?").run(tournoiId);
         calculerPointsPronostics(tournoiId);
         appliquerReductionMentalSiEvenement(tournoiId);
+        // Packs de cartes (resultats + pronos, 2026-12-21) : jamais bloquant pour le tournoi
+        try { collectionAvent.attribuerPacksFinTournoi(tournoiId); } catch (e) { console.error('[packs] tournoi ' + tournoiId + ' :', e.message); }
     }
 }
 
@@ -10724,6 +10726,8 @@ function calculerNotifications(userId) {
         const notifications = [];
         const notifAvent = collectionAvent.notificationAvent(userId);
         if (notifAvent) notifications.push(notifAvent);
+        const notifPacks = collectionAvent.notificationPacks(userId);
+        if (notifPacks) notifications.push(notifPacks);
         const joueurs = db.prepare("SELECT * FROM players WHERE user_id = ? AND statut = 'valide' ORDER BY type").all(userId);
         joueurs.forEach(function (p) {
             const nom = nomJ(p);

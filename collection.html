@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=20261127b">
-    <link rel="stylesheet" href="collection.css?v=20261201b">
+    <link rel="stylesheet" href="collection.css?v=20261221">
 </head>
 <body>
     <div class="dashboard-page">
@@ -47,6 +47,13 @@
             </p>
 
             <div class="col-scope">
+                <div class="packs-gagnes" id="packs" hidden>
+                    <div class="packs-txt">
+                        <strong id="packs-titre"></strong>
+                        <span id="packs-raison"></span>
+                    </div>
+                    <button type="button" class="btn" id="packs-ouvrir">Ouvrir un pack</button>
+                </div>
                 <div class="album-tete">
                     <div class="onglets" role="tablist" id="onglets">
                         <button type="button" class="onglet" role="tab" aria-selected="true" data-o="joueurs">Joueurs</button>
@@ -85,6 +92,41 @@
             rendre();
         }
 
+        // Packs gagnes en tournoi / aux pronos (2026-12-21)
+        let packs = [];
+        function rendrePacks() {
+            const bloc = document.getElementById('packs');
+            bloc.hidden = packs.length === 0;
+            if (!packs.length) return;
+            const n = packs.length;
+            document.getElementById('packs-titre').textContent = n + ' pack' + (n > 1 ? 's' : '') + ' à ouvrir';
+            document.getElementById('packs-raison').textContent = packs[0].raison || '';
+        }
+        async function chargerPacks() {
+            try {
+                const r = await fetch('/api/collection/packs');
+                const d = await r.json();
+                packs = (r.ok && d.packs) || [];
+            } catch (e) { packs = []; }
+            rendrePacks();
+        }
+        document.getElementById('packs-ouvrir').addEventListener('click', async function () {
+            const btn = this;
+            if (btn.disabled || !packs.length) return;
+            btn.disabled = true;
+            try {
+                const r = await fetch('/api/collection/ouvrir-pack', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ packId: packs[0].id }) });
+                const d = await r.json();
+                if (!r.ok) { alert(d.error || "Impossible d'ouvrir le pack."); }
+                else {
+                    await window.TWMCollection.ouvrirPochette(d.cartes || [], { taille: 5 });
+                    await charger();
+                }
+            } catch (e) { alert("Impossible d'ouvrir le pack."); }
+            btn.disabled = false;
+            chargerPacks();
+        });
+
         document.getElementById('onglets').addEventListener('click', function (e) {
             const b = e.target.closest('[data-o]');
             if (!b || !donnees) return;
@@ -112,6 +154,7 @@
         });
 
         charger();
+        chargerPacks();
     </script>
     <script src="collection.js?v=20261203"></script>
     <script src="retour.js?v=20260829"></script>
