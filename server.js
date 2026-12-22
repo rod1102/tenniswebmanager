@@ -255,7 +255,7 @@ function estFichierPublic(chemin) {
     const js = /^\/([\w-]+)\.js$/.exec(p);
     if (js) return JS_PUBLICS.includes(js[1]);
     if (/^\/[\w-]+\.(html|css|png|jpe?g|svg|ico|webp|txt|xml)$/.test(p)) return true;
-    return /^\/refonte\/(cadre|refonte|forum|semaine)\.(css|js)$/.test(p) || p === '/refonte/drapeaux.woff2' || /^\/videos\/[\w-]+\.(mp4|webm|jpe?g|png)$/.test(p);
+    return /^\/refonte\/(cadre|refonte|forum|semaine)\.(css|js)$/.test(p) || p === '/refonte/drapeaux.woff2' || /^\/videos\/[\w-]+\.(mp4|webm|jpe?g|png)$/.test(p) || /^\/modeles\/[\w-]+\.glb$/.test(p);
 }
 // Releve des lenteurs (2026-12-19, pages jugees lentes par l'utilisateur) : toute requete
 // de plus de 500 ms est notee dans le journal ([lent]), avec le nombre de requetes en

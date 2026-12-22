@@ -333,6 +333,7 @@ body { font-family: var(--texte); color: var(--gris); }
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 (function () {
   // ---------- Dimensions (mètres) : x le long du court, y en travers, h en hauteur ----------
@@ -834,6 +835,167 @@ body { font-family: var(--texte); color: var(--gris); }
     }
   }
 
+  // ---------- Joueur réaliste (modèle 3D avec squelette) ----------
+  // Attente et course : animations enregistrées (Mixamo). Coups de tennis : on oriente nous-mêmes
+  // le buste et les bras du squelette, image par image, vers des directions définies dans le repère
+  // du joueur (x = sa gauche, y = le haut, z = devant lui).
+  const GESTES = {
+    // [instant (0-1), rotation du buste, inclinaison du buste, bras droit, avant-bras droit, bras gauche, avant-bras gauche,
+    //  direction de la raquette (du manche vers le tamis), côté vers lequel regarde le cordage]
+    garde: [[0, 0, 0.12, [-0.35, -0.75, 0.55], [0.1, -0.15, 1], [0.35, -0.75, 0.55], [-0.2, -0.2, 1], [-0.15, 0.5, 0.85], [1, 0, 0]]],
+    coup: [
+      [0, 0, 0.12, [-0.35, -0.75, 0.55], [0.1, -0.15, 1], [0.35, -0.75, 0.55], [-0.2, -0.2, 1], [-0.15, 0.5, 0.85], [1, 0, 0]],
+      [0.45, -1.05, 0.15, [-0.55, -0.45, -0.7], [-0.35, 0.25, -0.9], [0.2, -0.15, 1], [0.1, 0.1, 1], [-0.35, 0.55, -0.75], [-1, 0, 0.2]],
+      [0.62, -0.1, 0.12, [-0.75, -0.35, 0.55], [-0.45, -0.1, 0.9], [0.65, -0.6, 0.4], [0.5, -0.5, 0.4], [-0.9, 0.05, 0.4], [0, 0, 1]],
+      [1, 0.95, 0.05, [0.35, 0.45, 0.8], [0.75, 0.55, -0.3], [0.5, -0.75, 0.1], [0.3, -0.4, 0.6], [0.3, 0.35, -0.9], [-1, 0, 0]]
+    ],
+    revers: [
+      [0, 0, 0.12, [-0.35, -0.75, 0.55], [0.1, -0.15, 1], [0.35, -0.75, 0.55], [-0.2, -0.2, 1], [-0.15, 0.5, 0.85], [1, 0, 0]],
+      [0.5, 1.1, 0.15, [0.35, -0.75, 0.3], [0.6, -0.25, -0.75], [0.6, -0.65, -0.2], [0.35, -0.2, -0.9], [0.6, 0.45, -0.65], [1, 0, 0]],
+      [0.62, 0.1, 0.12, [0.0, -0.65, 0.75], [-0.15, -0.25, 1], [0.25, -0.6, 0.75], [-0.25, -0.2, 1], [0.9, 0.05, 0.4], [0, 0, 1]],
+      [1, -1.0, 0.05, [-0.55, 0.45, 0.6], [-0.35, 0.85, -0.3], [-0.35, 0.3, 0.85], [-0.6, 0.7, 0.1], [-0.3, 0.35, -0.9], [1, 0, 0]]
+    ],
+    service: [
+      [0, -0.9, 0.05, [-0.35, -0.75, 0.4], [0.1, -0.3, 1], [0.35, -0.75, 0.4], [0.1, -0.2, 1], [0.2, 0.2, 1], [1, 0, 0]],
+      [0.35, -0.95, -0.2, [-0.9, 0.25, -0.25], [-0.15, 0.9, -0.45], [0.1, 0.97, 0.25], [0.05, 1, 0.2], [-0.2, 0.9, -0.4], [-1, 0, 0]],
+      [0.55, -0.7, -0.3, [-0.85, 0.35, -0.3], [0.1, -0.6, -0.8], [0.15, 0.6, 0.6], [0.3, 0.2, 0.9], [0, -0.9, -0.35], [-1, 0, 0]],
+      [0.68, -0.05, -0.1, [-0.2, 0.95, 0.25], [-0.1, 1, 0.3], [0.35, -0.75, 0.4], [0.2, -0.6, 0.6], [0.05, 1, 0.3], [0, 0, 1]],
+      [1, 0.55, 0.4, [0.45, -0.55, 0.6], [0.65, -0.7, 0.2], [0.35, -0.8, 0.2], [0.2, -0.6, 0.5], [0.5, -0.7, 0.3], [0, 0, 1]]
+    ],
+    poing: [
+      [0, 0, 0.05, [-0.35, -0.8, 0.4], [0.1, -0.3, 1], [0.6, 0.2, 0.75], [0.1, 0.95, 0.2], [-0.1, -0.9, 0.35], [1, 0, 0]]
+    ],
+    abattu: [
+      [0, 0, 0.35, [-0.15, -0.95, 0.15], [0, -0.95, 0.3], [0.15, -0.95, 0.15], [0, -0.95, 0.3], [0, -1, 0.2], [1, 0, 0]]
+    ]
+  };
+  const vDir = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+  function poseGeste(type, t) {
+    const cles = GESTES[type];
+    if (cles.length === 1 || t <= cles[0][0]) return cles[0];
+    for (let i = 1; i < cles.length; i++) {
+      if (t <= cles[i][0]) {
+        const a = cles[i - 1], b = cles[i], k0 = (t - a[0]) / (b[0] - a[0]), k = k0 * k0 * (3 - 2 * k0);
+        return [t, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, vDir(a[3], b[3], k), vDir(a[4], b[4], k), vDir(a[5], b[5], k), vDir(a[6], b[6], k), vDir(a[7], b[7], k), vDir(a[8], b[8], k)];
+      }
+    }
+    return cles[cles.length - 1];
+  }
+
+  const HQ = window.THREE ? {
+    q1: new THREE.Quaternion(), q2: new THREE.Quaternion(), q3: new THREE.Quaternion(), q4: new THREE.Quaternion(), qr: new THREE.Quaternion(),
+    v1: new THREE.Vector3(), v2: new THREE.Vector3(), id: new THREE.Quaternion(), Y: new THREE.Vector3(0, 1, 0), X: new THREE.Vector3(1, 0, 0)
+  } : null;
+  // fait pointer l'os vers une direction (repère monde), avec un poids 0-1
+  function viser(os, enfant, dir, poids) {
+    os.updateWorldMatrix(true, false);
+    const qm = os.getWorldQuaternion(HQ.q1);
+    const axe = HQ.v1.copy(enfant.position).normalize().applyQuaternion(qm);
+    const rot = HQ.q2.setFromUnitVectors(axe, dir);
+    const part = HQ.q3.copy(HQ.id).slerp(rot, poids);
+    const cible = part.multiply(qm);
+    const qp = os.parent.getWorldQuaternion(HQ.q4).invert();
+    os.quaternion.copy(qp.multiply(cible));
+  }
+  // tourne un os autour d'un axe donné en repère monde
+  function tournerMonde(os, axeMonde, angle) {
+    os.updateWorldMatrix(true, false);
+    const qm = os.getWorldQuaternion(HQ.q1);
+    const cible = HQ.q2.setFromAxisAngle(axeMonde, angle).multiply(qm);
+    const qp = os.parent.getWorldQuaternion(HQ.q4).invert();
+    os.quaternion.copy(qp.multiply(cible));
+  }
+
+  function construireHumain(gltf, couleurHaut, couleurBas) {
+    const racine = new THREE.Group();
+    const modele = gltf.scene; modele.scale.setScalar(0.01); racine.add(modele);
+    const tousOs = [];
+    modele.traverse(o => {
+      if (o.isBone) tousOs.push(o);
+      if (o.isSkinnedMesh) o.frustumCulled = false;
+      if (o.isMesh) {
+        o.castShadow = true;
+        if (/Hoodie|Pants/.test(o.name)) { o.material = o.material.clone(); o.material.color.set(/Hoodie/.test(o.name) ? couleurHaut : couleurBas); }
+      }
+    });
+    const os = suffixe => tousOs.find(b => b.name.endsWith(suffixe));
+    const B = {
+      hanches: os('Hips'), dos: os('Spine'), dos2: os('Spine2'), tete: os('Head'), cou: os('Neck'),
+      brasD: os('RightArm'), avantD: os('RightForeArm'), mainD: os('RightHand'),
+      brasG: os('LeftArm'), avantG: os('LeftForeArm'), mainG: os('LeftHand')
+    };
+    // raquette tenue dans la main droite (géométrie en mètres, l'os est en centimètres)
+    const raq = new THREE.Group();
+    const cadre = new THREE.MeshStandardMaterial({ color: '#22262E', roughness: 0.3, metalness: 0.25 });
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.019, 0.2, 8), new THREE.MeshStandardMaterial({ color: '#F0F0EE', roughness: 0.85 }));
+    grip.position.y = 0.02; raq.add(grip);
+    for (const s of [-1, 1]) {
+      const a = new THREE.Vector3(0, 0.12, 0), b = new THREE.Vector3(s * 0.075, 0.27, 0), d = b.clone().sub(a);
+      const barre = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, d.length(), 6), cadre);
+      barre.position.copy(a).add(b).multiplyScalar(0.5); barre.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); raq.add(barre);
+    }
+    const tamis = new THREE.Mesh(new THREE.TorusGeometry(0.112, 0.011, 6, 30), cadre); tamis.scale.set(1, 1.42, 1); tamis.position.y = 0.43; raq.add(tamis);
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    const gc = cv.getContext('2d'); gc.strokeStyle = 'rgba(245,245,240,0.85)';
+    for (let i = 2; i < 64; i += 4) { gc.beginPath(); gc.moveTo(i, 0); gc.lineTo(i, 64); gc.stroke(); gc.beginPath(); gc.moveTo(0, i); gc.lineTo(64, i); gc.stroke(); }
+    const cordage = new THREE.Mesh(new THREE.CircleGeometry(0.106, 24), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
+    cordage.scale.set(1, 1.42, 1); cordage.position.y = 0.43; raq.add(cordage);
+    raq.traverse(o => { if (o.isMesh && o !== cordage) o.castShadow = true; });
+
+    const mixer = new THREE.AnimationMixer(modele);
+    const clip = n => gltf.animations.find(a => a.name === n);
+    const attente = mixer.clipAction(clip('attente')), course = mixer.clipAction(clip('course'));
+    attente.play(); course.play(); course.setEffectiveWeight(0);
+    return { racine, modele, B, mixer, attente, course, raq, haut: true };
+  }
+
+  // à chaque image : animations enregistrées (bas du corps) puis geste de tennis (haut du corps)
+  function animerHumain(h, j, course, dt, regardBalle) {
+    h.mixer.update(pause ? 0 : dt * vitesse * (0.8 + course * 0.6));
+    h.course.setEffectiveWeight(course); h.attente.setEffectiveWeight(1 - course);
+    h.racine.updateWorldMatrix(true, true);
+    // geste en cours
+    let type = 'garde', t = 0, poids = 0.85;
+    const f = j.frappe;
+    if (f) { const k = (horloge - f.t) / f.d; if (k >= 0 && k <= 1) { type = f.type; t = k; poids = 1; } }
+    if (type === 'garde' && j.celeb) { const kc = (horloge - j.celeb.t) / 1.3; if (kc >= 0 && kc <= 1) { type = j.celeb.type; poids = Math.sin(Math.PI * Math.min(1, kc * 1.15)); } }
+    if (type === 'garde' && course > 0.35) poids = Math.max(0, 0.85 - course); // en courant, les bras suivent l'animation de course
+    const p = poseGeste(type, t);
+    const qRac = h.racine.getWorldQuaternion(HQ.qr);
+    const haut = HQ.v2.copy(HQ.Y).applyQuaternion(qRac);
+    const lateral = new THREE.Vector3(1, 0, 0).applyQuaternion(qRac);
+    // buste : rotation des épaules et inclinaison
+    tournerMonde(h.B.dos, haut, p[1] * 0.45 * poids);
+    tournerMonde(h.B.dos2, haut, p[1] * 0.55 * poids);
+    tournerMonde(h.B.dos, lateral, p[2] * poids);
+    // bras : directions exprimées dans le repère du buste tourné
+    const qBuste = new THREE.Quaternion().setFromAxisAngle(HQ.Y, p[1] * poids).premultiply(qRac);
+    const dir = d => new THREE.Vector3(d[0], d[1], d[2]).normalize().applyQuaternion(qBuste);
+    viser(h.B.brasD, h.B.avantD, dir(p[3]), poids);
+    viser(h.B.avantD, h.B.mainD, dir(p[4]), poids);
+    viser(h.B.brasG, h.B.avantG, dir(p[5]), poids);
+    viser(h.B.avantG, h.B.mainG, dir(p[6]), poids);
+    // raquette : manche dans la main droite, tamis dans la direction voulue
+    h.B.mainD.updateWorldMatrix(true, false);
+    const yR = dir(p[7]), indice = dir(p[8]);
+    const zR = indice.sub(yR.clone().multiplyScalar(indice.dot(yR))).normalize(), xR = new THREE.Vector3().crossVectors(yR, zR);
+    h.raq.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xR, yR, zR));
+    h.B.mainD.getWorldPosition(h.raq.position).addScaledVector(yR, -0.04);
+    // la tête suit la balle
+    if (regardBalle) tournerMonde(h.B.cou, haut, regardBalle * 0.8);
+  }
+
+  // Remplace le joueur en formes simples par le modèle 3D réaliste (si le fichier se charge)
+  function chargerJoueurRealiste(c) {
+    if (!THREE.GLTFLoader) return;
+    new THREE.GLTFLoader().load('modeles/joueur.glb', gltf => {
+      const j = joueurs3d[c];
+      const hm = construireHumain(gltf, '#74ACDF', '#F2F2F2');
+      j.g.add(hm.racine); scene.add(hm.raq);
+      j.bassin.visible = false;
+      j.humain = hm;
+    }, undefined, () => {});
+  }
   function majApparence() {
     if (!renderer) return;
     for (const c of ['A', 'B']) {
@@ -926,6 +1088,7 @@ body { font-family: var(--texte); color: var(--gris); }
 
     joueurs3d.A = creerJoueur('A');
     joueurs3d.B = creerJoueur('B');
+    chargerJoueurRealiste('A');
     majApparence();
 
     // balle : feutre jaune et couture blanche (sa taille à l'écran s'adapte à la distance de la caméra)
@@ -1810,6 +1973,7 @@ body { font-family: var(--texte); color: var(--gris); }
       const cibleTete = balle.visible ? Math.max(-1.2, Math.min(1.2, angleVers(0, Math.atan2(bW.x - pos.x, bW.z - pos.z) - j.yaw - j.buste.rotation.y, 1))) : 0;
       j.regard = lerp(j.regard, cibleTete, Math.min(1, dt * 8));
       j.tete.rotation.y = j.regard;
+      if (j.humain) animerHumain(j.humain, j, course, dt, j.regard);
     }
     // officiels : la tête suit la balle (ou le joueur au service)
     for (const h of regards) {
