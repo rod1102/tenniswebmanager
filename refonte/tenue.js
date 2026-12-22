@@ -236,7 +236,7 @@ var horloge = 0, pause = false, vitesse = 1;
         app = Object.assign({}, DEFAUT[p.type === 'joueuse' ? 'joueuse' : 'joueur'], lu);
         enregistre = JSON.parse(JSON.stringify(app));
         document.querySelectorAll('#te-onglets .tab-btn').forEach(b => { const a = Number(b.dataset.id) === p.id; b.classList.toggle('active', a); b.setAttribute('aria-selected', a); });
-        if (vue3d.raq) { vue3d.plateau.remove(vue3d.raq); vue3d.raq = null; }
+        if (vue3d.raq) { vue3d.scene.remove(vue3d.raq); vue3d.raq = null; }
         vue3d.sig = '';
         rendreReglages(); majApercu(true);
         $('#te-etat').textContent = ''; majBarre();
