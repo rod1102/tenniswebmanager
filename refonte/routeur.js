@@ -13,14 +13,14 @@ const PAGES = ['joueur', 'planification-saison', 'tournois', 'tournoi-detail', '
     'presse', 'presse-detail', 'annuaire', 'capitanat', 'statistiques', 'collection', 'regles', 'admin', 'adversaire',
     'coach', 'pays', 'coupe', 'coupe-tableau', 'connexion', 'inscription', 'creation-joueurs', 'mot-de-passe-oublie',
     'reinitialiser-mot-de-passe', 'confidentialite', 'scouting', 'scouting-joueur', 'scouting-simulation',
-    'forum', 'ma-semaine']; // pages propres a la refonte : refonte/forum.html (relie a Discord, forum-discord.js) et refonte/ma-semaine.html (« Ma semaine », seulement depuis l'accueil)
+    'forum', 'ma-semaine', 'tenue-et-style']; // tenue-et-style : refonte/tenue-et-style.html (personnage 3D personnalisable, 2026-12-22) ; pages propres a la refonte : refonte/forum.html (relie a Discord, forum-discord.js) et refonte/ma-semaine.html (« Ma semaine », seulement depuis l'accueil)
 
 const DISCORD = 'https://discord.gg/G4NrCJQaxC';
 // Memes groupes et memes icones que la version ordinateur de l'appli (menu a gauche).
 const MENU = [
     // 1er groupe : titre cache dans le menu de gauche (ce sont les pages de tous les jours)
     ['Mon équipe', [['Accueil', './', 'accueil'], ['Mes joueurs', 'joueur', 'joueurs'], ['Planifier la saison', 'planification-saison', 'plan'],
-        ['Résultats', 'matchs', 'matchs']]],
+        ['Tenue et style', 'tenue-et-style', 'cintre'], ['Résultats', 'matchs', 'matchs']]],
     ['Le circuit', [['Calendrier', 'tournois', 'tournois'], ['Classements', 'classements', 'podium'],
         ['Coupe Davis et BJK Cup', 'coupe-tableau', 'coupe'], ['Capitanat', 'capitanat', 'drapeau', 'rf-capitaine'], ['Statistiques', 'statistiques', 'stats']]],
     ['Communauté', [['Forum', 'forum', 'forum'], ['Presse', 'presse', 'journal'], ['Pronostics', 'pronostics', 'medaille'], ['Annuaire', 'annuaire', 'livre']]], // Discord : lien a cote du titre du Forum (2026-12-20)
@@ -54,7 +54,8 @@ const IC = {
     regles: '<path d="M6 3.500h8l4 4V20.500H6zM14 3.500v4h4M9 12h6M9 16h6"/>',
     outil: '<path d="M14.500 6.500a4 4 0 0 1 5-2l-2.500 2.700 1.800 1.800 2.700-2.500a4 4 0 0 1-5.500 4.800L8 19.500a2.100 2.100 0 0 1-3-3l8.200-8a4 4 0 0 1 1.300-2z"/>',
     sortir: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>',
-    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>'
+    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    cintre: '<path d="M12 7.5a2 2 0 1 1 2-2c0 1.2-2 1.600-2 3v.800M12 9.300 3.500 15.500c-.8.600-.4 1.800.6 1.800h15.800c1 0 1.400-1.200.6-1.800z"/>'
 };
 const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const lien = u => /^https?:/.test(u) || u.includes('.html') || u.startsWith('./') ? u : u + '.html';
@@ -108,7 +109,7 @@ function cacherAncienEntete(html) {
 }
 
 function transformer(racine, page, v) {
-    let html = fs.readFileSync(path.join(racine, page === 'accueil' ? 'abcef.html' : page === 'forum' || page === 'ma-semaine' ? 'refonte/' + page + '.html' : page + '.html'), 'utf8');
+    let html = fs.readFileSync(path.join(racine, page === 'accueil' ? 'abcef.html' : page === 'forum' || page === 'ma-semaine' || page === 'tenue-et-style' ? 'refonte/' + page + '.html' : page + '.html'), 'utf8');
     const css = f => `<link rel="stylesheet" href="refonte/${f}?v=${v}">`;
     // teinte des Grands Chelems : theme-saison.js sur toutes les pages de la proposition (l'accueil et le forum ne l'avaient pas)
     const theme = html.includes('theme-saison.js') ? '' : '<script src="theme-saison.js?v=20261219"></script>';
@@ -129,7 +130,7 @@ module.exports = function (racine) {
     const dossier = path.join(racine, 'refonte');
     const version = () => {
         const h = crypto.createHash('sha1');
-        ['cadre.css', 'refonte.css', 'refonte.js', 'forum.css', 'forum.js', 'semaine.css', 'semaine.js'].forEach(f => h.update(fs.readFileSync(path.join(dossier, f))));
+        ['cadre.css', 'refonte.css', 'refonte.js', 'forum.css', 'forum.js', 'semaine.css', 'semaine.js', 'tenue.css', 'tenue.js', 'perso3d.js'].forEach(f => h.update(fs.readFileSync(path.join(dossier, f))));
         return h.digest('hex').slice(0, 10);
     };
     const enLigne = !!process.env.DATA_DIR && !process.env.REFONTE_DEV; // en local : relu a chaque affichage

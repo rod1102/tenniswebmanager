@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <link rel="icon" type="image/png" href="logo-icone.png">
+    <title>Tenue et style — Tennis Web Manager</title>
+    <link rel="stylesheet" href="style.css?v=20261127b">
+    <link rel="stylesheet" href="refonte/tenue.css?v=auto">
+</head>
+<body>
+    <div class="dashboard-page">
+        <div class="dashboard-inner">
+            <h1 class="dashboard-title">Tenue et style</h1>
+            <p class="te-intro">Choisis l'apparence de ton joueur et de ta joueuse dans les matchs en 3D. Une fois enregistrée, tous les coachs les verront comme ça.</p>
+            <div class="tabs-nav te-onglets" id="te-onglets" role="tablist" aria-label="Personnage"></div>
+            <div class="te" id="te">
+                <section class="te-apercu" aria-label="Aperçu en 3D">
+                    <div class="te-vue" id="te-vue">
+                        <canvas id="te-canvas" aria-label="Le personnage en 3D"></canvas>
+                        <p class="te-fabrique" id="te-fabrique" hidden>Fabrication…</p>
+                        <p class="te-erreur" id="te-erreur" hidden>Ton navigateur n'arrive pas à afficher la 3D. Tes choix peuvent quand même être enregistrés.</p>
+                    </div>
+                    <div class="te-poses" role="group" aria-label="Mouvement">
+                        <button type="button" data-pose="repos" aria-pressed="true">Repos</button>
+                        <button type="button" data-pose="course" aria-pressed="false">Course</button>
+                        <button type="button" data-pose="coup" aria-pressed="false">Coup droit</button>
+                        <button type="button" data-pose="revers" aria-pressed="false">Revers</button>
+                        <button type="button" data-pose="service" aria-pressed="false">Service</button>
+                    </div>
+                    <p class="te-aide">Fais glisser l'aperçu pour tourner autour du personnage.</p>
+                </section>
+                <div class="te-col">
+                    <section class="te-reglages" id="te-reglages" aria-label="Réglages"><p class="match-hint">Chargement...</p></section>
+                    <div class="te-barre" id="te-barre" hidden>
+                        <span class="te-etat" id="te-etat" role="status"></span>
+                        <button type="button" class="cta cta-secondary" id="te-annuler">Annuler mes changements</button>
+                        <button type="button" class="cta cta-primary" id="te-enregistrer">Enregistrer</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="refonte/perso3d.js?v=auto"></script>
+    <script src="refonte/tenue.js?v=auto"></script>
+    <script src="retour.js?v=20260829"></script>
+    <script src="cloche.js?v=20261204c"></script>
+</body>
+</html>

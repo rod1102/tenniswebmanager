@@ -255,7 +255,7 @@ function estFichierPublic(chemin) {
     const js = /^\/([\w-]+)\.js$/.exec(p);
     if (js) return JS_PUBLICS.includes(js[1]);
     if (/^\/[\w-]+\.(html|css|png|jpe?g|svg|ico|webp|txt|xml)$/.test(p)) return true;
-    return /^\/refonte\/(cadre|refonte|forum|semaine)\.(css|js)$/.test(p) || p === '/refonte/drapeaux.woff2' || /^\/videos\/[\w-]+\.(mp4|webm|jpe?g|png)$/.test(p) || /^\/modeles\/[\w-]+\.glb$/.test(p);
+    return /^\/refonte\/(cadre|refonte|forum|semaine|tenue|perso3d)\.(css|js)$/.test(p) || p === '/refonte/drapeaux.woff2' || /^\/videos\/[\w-]+\.(mp4|webm|jpe?g|png)$/.test(p) || /^\/modeles\/[\w-]+\.glb$/.test(p);
 }
 // Releve des lenteurs (2026-12-19, pages jugees lentes par l'utilisateur) : toute requete
 // de plus de 500 ms est notee dans le journal ([lent]), avec le nombre de requetes en
@@ -1335,6 +1335,41 @@ app.post('/api/joueur/bio/:playerId', (req, res) => {
         }
         db.prepare('UPDATE players SET bio = ? WHERE id = ?').run(bio || null, player.id);
         res.json({ success: true, bio: bio });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'ERREUR : ' + err.message });
+    }
+});
+
+// Tenue et style du personnage en 3D (page « Tenue et style » de la refonte, 2026-12-22) :
+// JSON a plat, chaque champ verifie (liste de choix, couleur #rrggbb, nombre borne) ; tout
+// champ inconnu ou invalide est simplement ignore. Lisible par tous via /api/joueurs et les
+// fiches ; modifiable uniquement par le coach du personnage.
+const APPARENCE_CHOIX = {
+    cheveux: ['court', 'ondules', 'longs', 'queue', 'dreads', 'aucun'], barbe: ['aucune', 'courte', 'pleine'],
+    tenue: ['short', 'robe', 'jupe'], motif: ['uni', 'rayures', 'fleurs', 'pois'], coiffe: ['aucun', 'visiere', 'bandeau'],
+    poignets: ['aucun', 'D', 'G', 'deux']
+};
+const APPARENCE_COULEURS = ['peau', 'yeux', 'couleurCheveux', 'pointes', 'c1', 'c2', 'lisere', 'bas', 'chaussettes', 'chaussures', 'semelle', 'couleurCoiffe', 'chouchou', 'couleurPoignets'];
+const APPARENCE_NOMBRES = { carrure: [0.85, 1.15], longueur: [0, 1] };
+function nettoyerApparence(brut) {
+    const a = {};
+    if (!brut || typeof brut !== 'object') return a;
+    for (const [k, l] of Object.entries(APPARENCE_CHOIX)) if (l.includes(brut[k])) a[k] = brut[k];
+    for (const k of APPARENCE_COULEURS) if (typeof brut[k] === 'string' && /^#[0-9a-fA-F]{6}$/.test(brut[k])) a[k] = brut[k].toUpperCase();
+    for (const [k, [mn, mx]] of Object.entries(APPARENCE_NOMBRES)) { const v = Number(brut[k]); if (Number.isFinite(v)) a[k] = Math.round(Math.min(mx, Math.max(mn, v)) * 100) / 100; }
+    for (const k of ['taches', 'manches', 'avecLisere']) if (typeof brut[k] === 'boolean') a[k] = brut[k];
+    return a;
+}
+app.post('/api/joueur/apparence/:playerId', (req, res) => {
+    try {
+        const player = db.prepare('SELECT id, user_id FROM players WHERE id = ?').get(Number(req.params.playerId));
+        if (!player || Number(player.user_id) !== Number(req.userId)) {
+            return res.status(403).json({ error: 'Seul le coach de ce personnage peut modifier sa tenue.' });
+        }
+        const apparence = nettoyerApparence(req.body && req.body.apparence);
+        db.prepare('UPDATE players SET apparence = ? WHERE id = ?').run(Object.keys(apparence).length ? JSON.stringify(apparence) : null, player.id);
+        res.json({ success: true, apparence });
     } catch (err) {
         console.error(err);
         res.status(500).json({ error: 'ERREUR : ' + err.message });

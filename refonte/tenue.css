@@ -1,0 +1,52 @@
+/* « Tenue et style » (refonte /abcef/) : aperçu 3D à gauche, réglages à droite. */
+.te-intro{margin:-6px 0 18px;color:var(--doux,#b4c1d0);font-size:16px;max-width:760px}
+.te-onglets{display:flex;gap:6px;margin:0 0 20px;flex-wrap:wrap}
+.te-onglets .tab-btn small{margin-left:8px;opacity:.7;font-weight:500}
+.te{display:grid;grid-template-columns:minmax(300px,440px) 1fr;gap:24px;align-items:start}
+.te-apercu{position:sticky;top:16px;display:grid;gap:10px}
+.te-vue{position:relative;aspect-ratio:3/4;border-radius:20px;overflow:hidden;background:radial-gradient(120% 80% at 50% 20%,#2a4a6e 0%,#122238 55%,#0a1628 100%)}
+.te-vue canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.te-vue canvas:active{cursor:grabbing}
+.te-fabrique{position:absolute;left:50%;top:14px;transform:translateX(-50%);margin:0;background:#0a1628d9;color:var(--lime,#d4f000);font-weight:600;font-size:14px;padding:6px 14px;border-radius:20px}
+.te-erreur{position:absolute;inset:auto 16px 16px;margin:0;font-size:14px;color:#ffd7d3}
+.te-poses{display:flex;gap:6px;flex-wrap:wrap}
+.te-poses button,.te-choix button{border:2px solid #ffffff2e;background:#0a1628;color:#f5f7fa;font:600 14px 'IBM Plex Sans',sans-serif;padding:8px 14px;border-radius:20px;cursor:pointer;min-height:40px}
+.te-poses button:hover,.te-choix button:hover{border-color:#ffffff66}
+.te-poses button[aria-pressed="true"],.te-choix button[aria-pressed="true"]{background:var(--lime,#d4f000);border-color:var(--lime,#d4f000);color:#0a1628}
+.te-aide{margin:0;font-size:13.5px;color:var(--doux,#b4c1d0)}
+.te-reglages{display:grid;gap:14px}
+.te-bloc{background:var(--bloc,#122238);border-radius:18px;padding:4px 20px}
+.te-bloc[open]{padding-bottom:16px}
+.te-bloc summary{cursor:pointer;font:700 20px 'Big Shoulders Display','IBM Plex Sans',sans-serif;letter-spacing:.02em;padding:14px 0;list-style-position:inside}
+.te-ligne{display:grid;grid-template-columns:170px 1fr;gap:14px;align-items:center;padding:9px 0;border-top:1px solid var(--trait,#ffffff1f)}
+.te-titre{font-weight:600;font-size:15px}
+.te-choix{display:flex;gap:6px;flex-wrap:wrap}
+.te-nuancier{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.te-past{width:32px;height:32px;border-radius:50%;border:2px solid #ffffff38;background:var(--c);cursor:pointer;padding:0;box-shadow:inset 0 0 0 1px #0000001f}
+.te-past:hover{transform:scale(1.08)}
+.te-past[aria-pressed="true"]{outline:3px solid var(--lime,#d4f000);outline-offset:2px}
+.te-pareil{background:#0a1628;color:#f5f7fa;font-weight:700}
+.te-libre{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--doux,#b4c1d0);cursor:pointer;border:2px dashed #ffffff38;border-radius:18px;padding:2px 10px 2px 3px}
+.te-libre.actif{border-color:var(--lime,#d4f000);color:var(--lime,#d4f000)}
+.te-libre input[type=color]{-webkit-appearance:none;appearance:none;box-sizing:border-box;flex:none;width:26px!important;height:26px!important;min-width:0!important;min-height:0!important;max-width:26px;border:0!important;padding:0!important;margin:0;background:none;cursor:pointer;border-radius:50%;overflow:hidden;box-shadow:none}
+.te-libre input::-webkit-color-swatch-wrapper{padding:0}
+.te-libre input::-webkit-color-swatch{border:0;border-radius:50%}
+.te-libre input::-moz-color-swatch{border:0;border-radius:50%}
+.te-curseur{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
+.te-curseur small{color:var(--doux,#b4c1d0);font-size:13px}
+.te-curseur input{width:100%;accent-color:var(--lime,#d4f000)}
+.te-col{display:grid;gap:14px;min-width:0}
+.te-barre{position:sticky;bottom:12px;z-index:5;display:flex;justify-content:flex-end;align-items:center;gap:12px;flex-wrap:wrap;background:#0a1628e6;border:1px solid #ffffff24;border-radius:18px;padding:10px 14px;backdrop-filter:blur(6px)}
+.te-barre .cta{padding:10px 20px;font-size:15px}
+.te-barre .cta:disabled{opacity:.45;cursor:default}
+.te-etat{margin-right:auto;font-weight:600;font-size:14px;color:var(--doux,#b4c1d0)}
+.te-etat.ok{color:#7fdc9c}
+.te-etat.ko,.ko{color:#ff8d84}
+@media(max-width:900px){
+    .te{grid-template-columns:1fr}
+    .te-apercu{position:static;max-width:420px;margin:0 auto;width:100%}
+}
+@media(max-width:560px){
+    .te-ligne{grid-template-columns:1fr;gap:8px}
+    .te-past{width:30px;height:30px}
+}

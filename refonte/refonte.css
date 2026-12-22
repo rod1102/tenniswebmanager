@@ -42,7 +42,7 @@ body.rf{display:flex;flex-direction:column;min-height:100vh}.rf>:is(.rf-haut,.da
 .rf :is(.tab-btn,.mx-filter).active{background:var(--lime);color:#0a1628}
 .rf .surface-btn-dur.active{background:var(--dur);color:#fff}.rf .surface-btn-terre.active{background:var(--terre);color:#fff}.rf .surface-btn-herbe.active{background:var(--herbe);color:#fff}
 .rf .mx-filters{background:var(--bloc);border-radius:26px;padding:4px;width:fit-content;gap:4px}
-.rf :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){background-color:#0b1729!important;border:1.5px solid #5d7189!important;border-radius:10px!important;color:var(--txt)!important;font:16px 'Drapeaux TWM','IBM Plex Sans',sans-serif!important;padding:10px 12px!important;min-height:44px;max-width:100%}
+.rf :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]),select,textarea){background-color:#0b1729!important;border:1.5px solid #5d7189!important;border-radius:10px!important;color:var(--txt)!important;font:16px 'Drapeaux TWM','IBM Plex Sans',sans-serif!important;padding:10px 12px!important;min-height:44px;max-width:100%}
 .rf select{text-overflow:ellipsis}
 .rf :is(.form-group,.planning-week-card,.style-tour-card) label{font-size:15px;font-weight:600;color:var(--txt);margin-bottom:6px}
 .rf :is(.info-icon,.pts-detail-btn){width:22px;height:22px;font-size:13px;background:#ffffff24;border:0;color:var(--txt)}
