@@ -258,7 +258,7 @@
                 const selects = Array.from(document.querySelectorAll('.planning-select'))
                     .sort(function (a, b) { return (b.value === 'repos') - (a.value === 'repos'); });
                 let modifs = 0, erreurs = 0;
-                const desinscriptions = [];
+                const desinscriptions = [], messagesErreur = [];
                 for (const sel of selects) {
                     const initial = sel.getAttribute('data-initial') || '';
                     if (sel.value === initial) continue;
@@ -281,10 +281,18 @@
                             const d = await r.json().catch(function () { return {}; });
                             (d.desinscriptions || []).forEach(function (nom) { desinscriptions.push(nom); });
                         }
-                        else { erreurs++; }
-                    } catch (e) { erreurs++; }
+                        else {
+                            erreurs++;
+                            const d = await r.json().catch(function () { return {}; });
+                            const libelle = sel.closest('.planning-week-card') && sel.closest('.planning-week-card').querySelector('label');
+                            messagesErreur.push((libelle ? libelle.textContent.trim() : 'Semaine ' + semaine) + ' : ' + (d.error || 'erreur ' + r.status));
+                        }
+                    } catch (e) { erreurs++; messagesErreur.push('Semaine ' + semaine + ' : connexion impossible, réessaie.'); }
                 }
                 btn.disabled = false;
+                // Refus du serveur affiches en clair (2026-12-22) : avant, seul un compteur
+                // « N en échec » apparaissait, facile a rater.
+                if (messagesErreur.length > 0) alert('Attention, certains ordres n\'ont PAS été enregistrés :\n\n' + messagesErreur.join('\n'));
                 if (desinscriptions.length > 0) {
                     alert('Joueur blessé sans repos prévu avant : désinscription obligatoire de ' + desinscriptions.join(', ') + '.');
                     window.location.reload();

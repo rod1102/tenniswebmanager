@@ -521,20 +521,32 @@
                 const selects = Array.from(document.querySelectorAll('.planning-select'))
                     .sort(function (a, b) { return (b.value === 'repos') - (a.value === 'repos'); });
                 const desinscriptions = [];
+                // Refus du serveur affiches (2026-12-22) : avant, « Planification
+                // enregistrée » s'affichait meme quand un ordre etait refuse.
+                const erreurs = [];
                 for (const select of selects) {
                     if (select.value === '') continue;
-                    const r = await fetch('/api/planification', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            userId,
-                            playerId: player.id,
-                            semaine: Number(select.getAttribute('data-semaine')),
-                            action: select.value
-                        })
-                    });
-                    const d = await r.json().catch(function () { return {}; });
-                    (d.desinscriptions || []).forEach(function (nom) { desinscriptions.push(nom); });
+                    const semaine = Number(select.getAttribute('data-semaine'));
+                    const libelle = select.closest('.planning-week-card') && select.closest('.planning-week-card').querySelector('label');
+                    const nomSemaine = libelle ? libelle.textContent.trim() : 'Semaine ' + semaine;
+                    try {
+                        const r = await fetch('/api/planification', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ userId, playerId: player.id, semaine, action: select.value })
+                        });
+                        const d = await r.json().catch(function () { return {}; });
+                        if (!r.ok) { erreurs.push(nomSemaine + ' : ' + (d.error || 'erreur ' + r.status)); continue; }
+                        (d.desinscriptions || []).forEach(function (nom) { desinscriptions.push(nom); });
+                    } catch (e) {
+                        erreurs.push(nomSemaine + ' : connexion impossible, réessaie.');
+                    }
+                }
+                if (erreurs.length > 0) {
+                    alert('Attention, certains ordres n\'ont PAS été enregistrés :\n\n' + erreurs.join('\n')
+                        + (desinscriptions.length ? '\n\nJoueur blessé sans repos prévu avant : désinscription obligatoire de ' + desinscriptions.join(', ') + '.' : ''));
+                    window.location.reload();
+                    return;
                 }
                 if (desinscriptions.length > 0) {
                     alert('Planification enregistrée.\n\nJoueur blessé sans repos prévu avant : désinscription obligatoire de ' + desinscriptions.join(', ') + '.');
