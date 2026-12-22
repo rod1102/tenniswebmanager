@@ -344,8 +344,8 @@ body { font-family: var(--texte); color: var(--gris); }
 
   const NIV = { A: { N: 525, M: 525 }, B: { N: 500, M: 540 } };
   let vue = 'moi';
-  const NOMS = { moi: { A: 'Aurore Lullaby', B: 'Hana Tsukino' }, autre: { A: 'Aurore Lullaby', B: 'Hana Tsukino' } };
-  const ETIQ = { moi: { A: 'A. LULLABY', B: 'H. TSUKINO' }, autre: { A: 'A. LULLABY', B: 'H. TSUKINO' } };
+  const NOMS = { moi: { A: 'Aurore Lullaby', B: 'Sergey Yorkovich' }, autre: { A: 'Aurore Lullaby', B: 'Sergey Yorkovich' } };
+  const ETIQ = { moi: { A: 'A. LULLABY', B: 'S. YORKOVICH' }, autre: { A: 'A. LULLABY', B: 'S. YORKOVICH' } };
   const nom = c => NOMS[vue][c];
   const PALETTE = [
     ['Jaune balle', '#D4F000'], ['Orange', '#FF8A1F'], ['Rouge', '#E2403B'], ['Rose', '#FF5FA2'],
@@ -1645,10 +1645,10 @@ body { font-family: var(--texte); color: var(--gris); }
     os.quaternion.setFromEuler(new THREE.Euler(e.ax, 0, e.az));
   }
 
-  // Remplace le joueur en formes simples par le personnage fabriqué en code (Aurore Lullaby, Hana Tsukino)
+  // Remplace le joueur en formes simples par le personnage fabriqué en code (en attendant les modèles 3D)
   function habillerJoueurs() {
     for (const c of ['A', 'B']) {
-      const j = joueurs3d[c], base = PROFILS[c === 'A' ? 'aurore' : 'hana'];
+      const j = joueurs3d[c], base = PROFILS[c === 'A' ? 'aurore' : 'heinzo'];
       const P = Object.assign({}, base, { maillot: Object.assign({}, base.maillot, { c1: couleurs[c] }), semelle: surface === 'terre' ? '#C98A66' : base.semelle });
       let h;
       try { h = construirePerso(P); } catch (e) { continue; }
@@ -1659,10 +1659,10 @@ body { font-family: var(--texte); color: var(--gris); }
     }
     habillerSeed();
   }
-  // Modèles 3D d'Aurore Lullaby et de Hana Tsukino (fournis par l'utilisateur, 2026-12-22), avec leur tenue d'origine ;
+  // Modèles 3D d'Aurore Lullaby et de Sergey Yorkovich (fournis par l'utilisateur, 2026-12-22), avec leur tenue d'origine ;
   // ils remplacent les personnages fabriqués en code dès qu'ils sont chargés (ceux-ci restent si le chargement échoue).
   // La couleur choisie dans la page ne recolore la tenue que si elle a été changée.
-  const MODELE_SEED = { A: 'joueuse-aurore', B: 'joueuse-hana' }, COULEURS_DEPART = Object.assign({}, couleurs);
+  const MODELE_SEED = { A: 'joueuse-aurore', B: 'joueur-yorkovich' }, COULEURS_DEPART = Object.assign({}, couleurs);
   function colorerSeed(c) {
     const h = joueurs3d[c].perso;
     if (!h || !h.seed) return;
@@ -3054,7 +3054,7 @@ body { font-family: var(--texte); color: var(--gris); }
     let h = '', mini = '';
     for (const c of ['A', 'B']) {
       h += '<tr><td class="srv"><span class="' + (srv === c ? 'on' : '') + '"></span></td>';
-      h += '<td class="nom"><span class="pastille" style="background:' + couleurs[c] + '"></span>' + nom(c) + '<small>' + (c === 'A' ? 'Canada · joueuse réelle' : 'Japon · niveau d\'un bot (+40 points importants)') + '</small></td>';
+      h += '<td class="nom"><span class="pastille" style="background:' + couleurs[c] + '"></span>' + nom(c) + '<small>' + (c === 'A' ? 'Canada · joueuse réelle' : 'Monténégro · niveau d\'un bot (+40 points importants)') + '</small></td>';
       for (const st of etat.sets) h += '<td class="set">' + st[c] + (st.tb && st[c] < st[autre(c)] ? '<sup>' + st.tb[c] + '</sup>' : '') + '</td>';
       if (!etat.fini) h += '<td class="set courant">' + etat.jeux[c] + '</td>';
       h += '<td class="pts">' + affichePoints(c) + '</td></tr>';
@@ -3064,7 +3064,7 @@ body { font-family: var(--texte); color: var(--gris); }
     majMarqueur();
   }
   let tournoi = 'au';
-  const ID = { A: { nom: 'LULLABY', complet: 'Aurore Lullaby', tete: 1, pays: 'CAN' }, B: { nom: 'TSUKINO', complet: 'Hana Tsukino', tete: 3, pays: 'JPN' } };
+  const ID = { A: { nom: 'LULLABY', complet: 'Aurore Lullaby', tete: 1, pays: 'CAN' }, B: { nom: 'YORKOVICH', complet: 'Sergey Yorkovich', tete: 3, pays: 'MNE' } };
   function duree(sec) { const t = Math.floor(sec), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, x = t % 60; return [h, m, x].map(v => String(v).padStart(2, '0')).join(':'); }
   function carteAutresTournois() {
     const srv = etat.fini ? null : serveurCourant();
@@ -3089,6 +3089,7 @@ body { font-family: var(--texte); color: var(--gris); }
   }
   function drapeau(p) {
     if (p === 'CAN') return '<span class="drap jam"><svg viewBox="0 0 12 6" preserveAspectRatio="none" aria-hidden="true"><rect width="12" height="6" fill="#FFFFFF"/><rect width="3" height="6" fill="#D52B1E"/><rect x="9" width="3" height="6" fill="#D52B1E"/><path d="M6 1.1L6.5 2.3L7.3 2L7 3.3L7.6 3.5L6.2 4.3L6.2 5H5.8L5.8 4.3L4.4 3.5L5 3.3L4.7 2L5.5 2.3Z" fill="#D52B1E"/></svg></span>';
+    if (p === 'MNE') return '<span class="drap jam"><svg viewBox="0 0 12 6" preserveAspectRatio="none" aria-hidden="true"><rect width="12" height="6" fill="#C6A84B"/><rect x="0.5" y="0.5" width="11" height="5" fill="#D3121D"/><ellipse cx="6" cy="3" rx="1.1" ry="1.5" fill="#C6A84B"/></svg></span>';
     if (p === 'JPN') return '<span class="drap jam"><svg viewBox="0 0 12 6" preserveAspectRatio="none" aria-hidden="true"><rect width="12" height="6" fill="#FFFFFF"/><ellipse cx="6" cy="3" rx="1.3" ry="1.8" fill="#BC002D"/></svg></span>';
     if (p === 'ARG') return '<span class="drap jam"><svg viewBox="0 0 12 6" preserveAspectRatio="none" aria-hidden="true"><rect width="12" height="6" fill="#74ACDF"/><rect y="2" width="12" height="2" fill="#FFFFFF"/><circle cx="6" cy="3" r="0.7" fill="#F6B40E"/></svg></span>';
     if (p === 'JAM') return '<span class="drap jam"><svg viewBox="0 0 12 6" preserveAspectRatio="none" aria-hidden="true"><rect width="12" height="6" fill="#009B3A"/><path d="M0 0L6 3L0 6Z M12 0L6 3L12 6Z" fill="#111"/><path d="M0 0L12 6M12 0L0 6" stroke="#FED100" stroke-width="1.2"/></svg></span>';
