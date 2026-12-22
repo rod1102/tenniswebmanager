@@ -105,7 +105,7 @@ var horloge = 0, pause = false, vitesse = 1;
                 if (DUREE[vue3d.pose] && horloge - vue3d.dernierCoup > DUREE[vue3d.pose] + 1.1) { j.frappe = { t: horloge, d: DUREE[vue3d.pose], type: vue3d.pose }; vue3d.dernierCoup = horloge; }
                 animerPerso(h, j, course, dt, 0);
                 const k = h.repos.teteFin[1];
-                camera.position.set(0, k * 0.66, k * 2.45); camera.lookAt(0, k * 0.56, 0);
+                camera.position.set(0, k * 0.72, k * 2.75); camera.lookAt(0, k * 0.62, 0);
             }
             r.render(scene, camera);
         };
@@ -123,7 +123,7 @@ var horloge = 0, pause = false, vitesse = 1;
             try {
                 const h = construirePerso(P);
                 if (vue3d.perso) { vue3d.plateau.remove(vue3d.perso.racine); vue3d.perso.corps.geometry.dispose(); }
-                if (!vue3d.raq) { vue3d.raq = creerRaquette(courant.type === 'joueuse' ? '#F2F0F1' : '#2A3B66'); vue3d.plateau.add(vue3d.raq); }
+                if (!vue3d.raq) { vue3d.raq = creerRaquette(courant.type === 'joueuse' ? '#F2F0F1' : '#2A3B66'); vue3d.scene.add(vue3d.raq); } // raquette dans la scène, pas sur le plateau tournant : animerPerso la place en coordonnées du monde
                 h.raq = vue3d.raq; vue3d.plateau.add(h.racine);
                 vue3d.perso = h; vue3d.sig = sig;
             } catch (e) { console.error(e); }
