@@ -10087,7 +10087,7 @@ app.get('/api/bot/affiches', routeBot(function (req) {
                 const a = vivants[i], b = vivants[i + 1];
                 if (a.nom === 'BYE' || b.nom === 'BYE') continue;
                 affiches.push({ moyenne: (niveau(a) + niveau(b)) / 2,
-                    tournoi: { id: t.id, nom: t.nom, categorie: t.categorie, surface: t.surface, indoor: indoor }, tour,
+                    tournoi: { id: t.id, calendrierId: t.calendrier_id, semaineAbsolue: t.semaine, nom: t.nom, categorie: t.categorie, surface: t.surface, indoor: indoor }, tour,
                     joueur1: joueur(a), joueur2: joueur(b) });
             }
         });
