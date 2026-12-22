@@ -137,7 +137,7 @@ var horloge = 0, pause = false, vitesse = 1;
             ${l('Cheveux', 'couleurCheveux', CHEVEUX)}
         </details>
         <details class="te-bloc" open><summary>Tenue</summary>
-            ${l(M.blancHaut ? 'Débardeur' : 'Couleur du haut', 'c1', TISSUS)}
+            ${l(M.blancHaut ? (/t-shirt/i.test(M.nom) ? 'T-shirt' : 'Débardeur') : 'Couleur du haut', 'c1', TISSUS)}
             ${l('Détails du haut', 'c2', TISSUS)}
             ${l(jupe ? 'Jupe' : 'Short', 'bas', TISSUS)}
             ${l('Chaussettes', 'chaussettes', TISSUS)}

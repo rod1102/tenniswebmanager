@@ -334,7 +334,8 @@ body { font-family: var(--texte); color: var(--gris); }
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
-<script src="refonte/seed3d.js?v=20261222b"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js"></script>
+<script src="refonte/seed3d.js?v=20261222c"></script>
 <script>
 (function () {
   // ---------- Dimensions (mètres) : x le long du court, y en travers, h en hauteur ----------
@@ -1658,24 +1659,28 @@ body { font-family: var(--texte); color: var(--gris); }
     }
     habillerSeed();
   }
-  // Essai 2026-12-22 : modèles Seed3D fournis par l'utilisateur, recolorés par zones (seed3d), à la place
-  // des personnages fabriqués en code dès qu'ils sont chargés (ceux-ci restent si le chargement échoue).
-  const COULEURS_SEED = {
-    A: { peau: '#E9C0A3', cheveux: '#9C3F1A', c2: '#7A1F2B', bas: '#F6F6F4', chaussettes: '#F6F6F4', chaussures: '#F6F6F4', bandeau: '#1FB5B0', poignets: '#F6F6F4' },
-    B: { peau: '#E6BC98', cheveux: '#17100D', c2: '#F6F6F4', bas: '#E2689A', chaussettes: '#F6F6F4', chaussures: '#F6F6F4', bandeau: '#E2689A', poignets: '#E2689A' }
-  };
+  // Modèles 3D d'Aurore Lullaby et de Hana Tsukino (fournis par l'utilisateur, 2026-12-22), avec leur tenue d'origine ;
+  // ils remplacent les personnages fabriqués en code dès qu'ils sont chargés (ceux-ci restent si le chargement échoue).
+  // La couleur choisie dans la page ne recolore la tenue que si elle a été changée.
+  const MODELE_SEED = { A: 'joueuse-aurore', B: 'joueuse-hana' }, COULEURS_DEPART = Object.assign({}, couleurs);
+  function colorerSeed(c) {
+    const h = joueurs3d[c].perso;
+    if (!h || !h.seed) return;
+    if (couleurs[c] === COULEURS_DEPART[c]) h.UZ.uZ.value[2].copy(h.UZ.uO.value[2]);
+    else h.UZ.uZ.value[2].set(couleurs[c]).convertSRGBToLinear();
+  }
   function habillerSeed() {
     if (!window.SEED3D || !THREE.GLTFLoader) return;
     for (const c of ['A', 'B']) {
-      SEED3D.construireSeed('joueuse', Object.assign({ c1: couleurs[c] }, COULEURS_SEED[c])).then(h => {
+      SEED3D.construireSeed(MODELE_SEED[c]).then(h => {
         const j = joueurs3d[c], ancien = j.perso;
-        h.U.uC1.value.set(couleurs[c]).convertSRGBToLinear();
         if (ancien) { j.g.remove(ancien.racine); h.raq = ancien.raq; }
         else { h.raq = creerRaquette(c === 'B' ? '#F2F0F1' : '#2A3B66'); scene.add(h.raq); }
         j.g.add(h.racine); j.bassin.visible = false;
         if (j.anneau.parent) j.anneau.parent.remove(j.anneau);
         h.B.dos2.add(j.anneau); j.anneau.position.set(0, 0.04, 0);
         j.perso = h;
+        colorerSeed(c);
       }).catch(e => console.warn('Modèle Seed3D non chargé', e));
     }
   }
@@ -1684,7 +1689,8 @@ body { font-family: var(--texte); color: var(--gris); }
     for (const c of ['A', 'B']) {
       const j = joueurs3d[c];
       j.matCorps.color.set(couleurs[c]);
-      if (j.perso) j.perso.U.uC1.value.set(couleurs[c]).convertSRGBToLinear();
+      if (j.perso && j.perso.seed) colorerSeed(c);
+      else if (j.perso) j.perso.U.uC1.value.set(couleurs[c]).convertSRGBToLinear();
       if (j.texte !== ETIQ[vue][c]) {
         j.g.remove(j.etiq); j.etiq = etiquetteSprite(ETIQ[vue][c]); j.etiq.position.y = 2.35; j.g.add(j.etiq); j.texte = ETIQ[vue][c];
       }

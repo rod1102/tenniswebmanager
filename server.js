@@ -1349,7 +1349,7 @@ const APPARENCE_CHOIX = {
     cheveux: ['court', 'ondules', 'longs', 'queue', 'dreads', 'aucun'], barbe: ['aucune', 'courte', 'pleine'],
     tenue: ['short', 'robe', 'jupe'], motif: ['uni', 'rayures', 'fleurs', 'pois'], coiffe: ['aucun', 'visiere', 'bandeau'],
     poignets: ['aucun', 'D', 'G', 'deux'],
-    modele: ['joueur-classique', 'joueur-dreads', 'joueur-attaches', 'joueuse-classique', 'joueuse-dreads'] // modèles Seed3D (refonte/seed3d.js)
+    modele: ['joueur-classique', 'joueur-dreads', 'joueur-attaches', 'joueur-tshirt', 'joueuse-classique', 'joueuse-dreads', 'joueuse-jupe', 'joueuse-short'] // modèles Seed3D (refonte/seed3d.js)
 };
 const APPARENCE_COULEURS = ['peau', 'yeux', 'couleurCheveux', 'pointes', 'c1', 'c2', 'lisere', 'bas', 'chaussettes', 'chaussures', 'semelle', 'couleurCoiffe', 'chouchou', 'couleurPoignets'];
 const APPARENCE_NOMBRES = { carrure: [0.85, 1.15], longueur: [0, 1] };
