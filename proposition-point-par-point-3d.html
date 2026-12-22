@@ -2503,7 +2503,6 @@ body { font-family: var(--texte); color: var(--gris); }
     const zC = W / 2 + MY - 0.55;
     // juges de ligne assis le long des côtés, debout au fond
     for (const x of [-11.2, -5.6, 5.6, 11.2]) poser(juge('assis'), x, zC, Math.PI, true);
-    for (const x of [-9.5, 9.5]) poser(juge('assis'), x, -zC, 0, true);
     for (const sx of [-1, 1]) for (const z of [-3.2, 3.2]) poser(juge('debout'), sx * (L / 2 + MX - 0.45), z, sx > 0 ? -Math.PI / 2 : Math.PI / 2, false);
     // ramasseurs : un à genou de chaque côté du filet, un debout dans chaque coin
     poser(gamin('genou'), 0.4, W / 2 + 1.15, Math.PI, false);
