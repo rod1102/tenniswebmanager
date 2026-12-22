@@ -14,8 +14,10 @@ var horloge = 0, pause = false, vitesse = 1;
         if (!r.ok) throw new Error(d.error || 'Erreur ' + r.status);
         return d;
     }
+    // Mode démo (page publique « proposition point par point ») : 2 personnages fictifs, rien n'est enregistré.
+    const DEMO = !!window.TENUE_DEMO;
     const userId = localStorage.getItem('currentUserId');
-    if (!userId) { location.href = 'connexion.html'; return; }
+    if (!userId && !DEMO) { location.href = 'connexion.html'; return; }
 
     // ---------- choix proposés ----------
     const PEAUX = ['#F3D5BE', '#E9C0A3', '#E0B08A', '#D09A72', '#B97E56', '#99643F', '#7A4E32', '#5A3824', '#3E2617'];
@@ -209,6 +211,7 @@ var horloge = 0, pause = false, vitesse = 1;
     }
     function majBarre() {
         const modifie = JSON.stringify(app) !== JSON.stringify(enregistre);
+        if (DEMO) { $('#te-barre').hidden = !modifie; return; }
         $('#te-barre').hidden = false;
         $('#te-enregistrer').disabled = !modifie; $('#te-annuler').disabled = !modifie;
         const e = $('#te-etat');
@@ -229,7 +232,7 @@ var horloge = 0, pause = false, vitesse = 1;
     });
 
     function choisir(p) {
-        if (app && JSON.stringify(app) !== JSON.stringify(enregistre) && !confirm('Tes changements ne sont pas enregistrés. Les abandonner ?')) return;
+        if (!DEMO && app && JSON.stringify(app) !== JSON.stringify(enregistre) && !confirm('Tes changements ne sont pas enregistrés. Les abandonner ?')) return;
         courant = p;
         let lu = {};
         try { lu = JSON.parse(p.apparence || '{}') || {}; } catch (e) { lu = {}; }
@@ -244,16 +247,17 @@ var horloge = 0, pause = false, vitesse = 1;
 
     (async function () {
         init3D();
-        try {
+        if (DEMO) joueurs = [{ id: 1, type: 'joueur', prenom: 'Ton', nom: 'joueur', taille: 185 }, { id: 2, type: 'joueuse', prenom: 'Ta', nom: 'joueuse', taille: 172 }];
+        else try {
             const d = await api('joueurs/' + userId);
             joueurs = (Array.isArray(d) ? d : d.players || d.joueurs || []).filter(p => p.statut !== 'refuse')
                 .sort((a, b) => (a.type === 'joueur' ? 0 : 1) - (b.type === 'joueur' ? 0 : 1));
         } catch (e) { $('#te-reglages').innerHTML = '<p class="ko">' + esc(e.message) + '</p>'; return; }
         if (!joueurs.length) { $('#te').innerHTML = '<p class="match-hint">Crée d\'abord tes personnages pour choisir leur tenue.</p>'; return; }
-        $('#te-onglets').innerHTML = joueurs.map(p => `<button type="button" class="tab-btn" role="tab" data-id="${p.id}">${esc(nomJ(p))}<small>${p.type === 'joueuse' ? 'WTA' : 'ATP'}</small></button>`).join('');
+        $('#te-onglets').innerHTML = joueurs.map(p => `<button type="button" class="tab-btn" role="tab" data-id="${p.id}">${esc(DEMO ? p.prenom + ' ' + p.nom : nomJ(p))}<small>${p.type === 'joueuse' ? 'WTA' : 'ATP'}</small></button>`).join('');
         $('#te-onglets').addEventListener('click', e => { const b = e.target.closest('.tab-btn'); if (b) { const p = joueurs.find(x => x.id === Number(b.dataset.id)); if (p && p !== courant) choisir(p); } });
         const voulu = new URLSearchParams(location.search).get('type');
         choisir(joueurs.find(p => p.type === voulu) || joueurs[0]);
     })();
-    window.addEventListener('beforeunload', e => { if (app && JSON.stringify(app) !== JSON.stringify(enregistre)) { e.preventDefault(); e.returnValue = ''; } });
+    if (!DEMO) window.addEventListener('beforeunload', e => { if (app && JSON.stringify(app) !== JSON.stringify(enregistre)) { e.preventDefault(); e.returnValue = ''; } });
 })();
