@@ -818,6 +818,7 @@
     // ---- tête : suit la balle ----
     if (regard) tournerMonde(B.cou, vHaut, regard * 0.8);
     if (j.celeb && j.celeb.type === 'abattu') tournerMonde(B.tete, lat, 0.35);
+    if (h.apres) h.apres(); // modèles Seed3D : recopie du squelette fantôme sur le vrai squelette
     if (B.queue) balancerQueue(h, B.queue, (typeof pause !== 'undefined' && pause) ? 0 : dt * (typeof vitesse !== 'undefined' ? vitesse : 1));
   }
 

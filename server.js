@@ -255,7 +255,7 @@ function estFichierPublic(chemin) {
     const js = /^\/([\w-]+)\.js$/.exec(p);
     if (js) return JS_PUBLICS.includes(js[1]);
     if (/^\/[\w-]+\.(html|css|png|jpe?g|svg|ico|webp|txt|xml)$/.test(p)) return true;
-    return /^\/refonte\/(cadre|refonte|forum|semaine|tenue|perso3d)\.(css|js)$/.test(p) || p === '/refonte/drapeaux.woff2' || /^\/videos\/[\w-]+\.(mp4|webm|jpe?g|png)$/.test(p) || /^\/modeles\/[\w-]+\.glb$/.test(p);
+    return /^\/refonte\/(cadre|refonte|forum|semaine|tenue|perso3d|seed3d)\.(css|js)$/.test(p) || p === '/refonte/drapeaux.woff2' || /^\/videos\/[\w-]+\.(mp4|webm|jpe?g|png)$/.test(p) || /^\/modeles\/[\w-]+\.glb$/.test(p);
 }
 // Releve des lenteurs (2026-12-19, pages jugees lentes par l'utilisateur) : toute requete
 // de plus de 500 ms est notee dans le journal ([lent]), avec le nombre de requetes en
@@ -1348,7 +1348,8 @@ app.post('/api/joueur/bio/:playerId', (req, res) => {
 const APPARENCE_CHOIX = {
     cheveux: ['court', 'ondules', 'longs', 'queue', 'dreads', 'aucun'], barbe: ['aucune', 'courte', 'pleine'],
     tenue: ['short', 'robe', 'jupe'], motif: ['uni', 'rayures', 'fleurs', 'pois'], coiffe: ['aucun', 'visiere', 'bandeau'],
-    poignets: ['aucun', 'D', 'G', 'deux']
+    poignets: ['aucun', 'D', 'G', 'deux'],
+    modele: ['joueur-classique', 'joueur-dreads', 'joueur-attaches', 'joueuse-classique', 'joueuse-dreads'] // modèles Seed3D (refonte/seed3d.js)
 };
 const APPARENCE_COULEURS = ['peau', 'yeux', 'couleurCheveux', 'pointes', 'c1', 'c2', 'lisere', 'bas', 'chaussettes', 'chaussures', 'semelle', 'couleurCoiffe', 'chouchou', 'couleurPoignets'];
 const APPARENCE_NOMBRES = { carrure: [0.85, 1.15], longueur: [0, 1] };

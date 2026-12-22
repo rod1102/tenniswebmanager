@@ -130,7 +130,7 @@ module.exports = function (racine) {
     const dossier = path.join(racine, 'refonte');
     const version = () => {
         const h = crypto.createHash('sha1');
-        ['cadre.css', 'refonte.css', 'refonte.js', 'forum.css', 'forum.js', 'semaine.css', 'semaine.js', 'tenue.css', 'tenue.js', 'perso3d.js'].forEach(f => h.update(fs.readFileSync(path.join(dossier, f))));
+        ['cadre.css', 'refonte.css', 'refonte.js', 'forum.css', 'forum.js', 'semaine.css', 'semaine.js', 'tenue.css', 'tenue.js', 'perso3d.js', 'seed3d.js'].forEach(f => h.update(fs.readFileSync(path.join(dossier, f))));
         return h.digest('hex').slice(0, 10);
     };
     const enLigne = !!process.env.DATA_DIR && !process.env.REFONTE_DEV; // en local : relu a chaque affichage

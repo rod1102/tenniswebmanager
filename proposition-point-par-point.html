@@ -239,7 +239,7 @@ canvas { display: block; width: 100%; }
   .carte { padding: 18px 16px; }
 }
 </style>
-<link rel="stylesheet" href="refonte/tenue.css?v=20261222">
+<link rel="stylesheet" href="refonte/tenue.css?v=20261222b">
 <style>
 #tenue-et-style .te-onglets .tab-btn small { margin-left: 6px; }
 #tenue-et-style .te-titre { color: var(--blanc); }
@@ -881,7 +881,7 @@ canvas { display: block; width: 100%; }
 
     <div class="regle-section large" id="tenue-et-style">
       <h2 class="regle-titre">Tenue et style : habille ton joueur et ta joueuse</h2>
-      <p class="regle-texte">Avec la 3D, chaque coach pourra choisir l&#39;apparence de ses personnages : peau, cheveux, tenue (robe, jupe ou short), couleurs, motifs, accessoires et chaussures. Tous les coachs les verront ensuite comme ça pendant les matchs. Essaie : ici rien n&#39;est enregistré.</p>
+      <p class="regle-texte">Avec la 3D, chaque coach pourra choisir l&#39;apparence de ses personnages : un modèle (coiffure et type de tenue), puis les couleurs de la peau, des cheveux, de la tenue, des accessoires et des chaussures. Tous les coachs les verront ensuite comme ça pendant les matchs. Essaie : ici rien n&#39;est enregistré.</p>
       <div class="tabs-nav te-onglets" id="te-onglets" role="tablist" aria-label="Personnage"></div>
       <div class="te" id="te">
         <section class="te-apercu" aria-label="Aperçu en 3D">
@@ -1470,8 +1470,11 @@ canvas { display: block; width: 100%; }
 </script>
 <script>window.TENUE_DEMO = true;</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="refonte/perso3d.js?v=20261222"></script>
-<script src="refonte/tenue.js?v=20261222"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
+<script src="refonte/perso3d.js?v=20261222b"></script>
+<script src="refonte/seed3d.js?v=20261222b"></script>
+<script src="refonte/tenue.js?v=20261222b"></script>
 <script>
 window.addEventListener('message', function (e) {
   if (e.data && e.data.twmHauteur3d) document.getElementById('cadre-3d').style.height = Math.ceil(e.data.twmHauteur3d) + 'px';

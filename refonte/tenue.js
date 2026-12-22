@@ -1,7 +1,8 @@
 // « Tenue et style » (refonte /abcef/, 2026-12-22, demande utilisateur) : le coach choisit
-// l'apparence 3D de son joueur et de sa joueuse (peau, cheveux, tenue, accessoires...).
-// Aperçu en direct avec le générateur refonte/perso3d.js ; enregistrement en JSON dans
-// players.apparence (POST /api/joueur/apparence/:id, contrôlé côté serveur).
+// l'apparence 3D de son joueur et de sa joueuse : un modèle (coiffure et type de tenue, parmi les
+// modèles Seed3D de refonte/seed3d.js) puis les couleurs de chaque zone (peau, cheveux, haut...).
+// Animation : animerPerso de refonte/perso3d.js. Enregistrement en JSON dans players.apparence
+// (POST /api/joueur/apparence/:id, contrôlé côté serveur).
 // Variables globales lues par l'animation du personnage (perso3d.js).
 var horloge = 0, pause = false, vitesse = 1;
 (function () {
@@ -21,42 +22,20 @@ var horloge = 0, pause = false, vitesse = 1;
 
     // ---------- choix proposés ----------
     const PEAUX = ['#F3D5BE', '#E9C0A3', '#E0B08A', '#D09A72', '#B97E56', '#99643F', '#7A4E32', '#5A3824', '#3E2617'];
-    const YEUX = ['#2A1A10', '#4A3020', '#6B4A2A', '#4C5A3C', '#3F6B8C', '#7A8C9A'];
     const CHEVEUX = ['#120C0A', '#2A1A12', '#4A2E1C', '#6E4A2E', '#8E3B1C', '#B4521F', '#9C7A4C', '#C9A15A', '#E3CD95', '#9A9A9A', '#E8E4DC'];
     const TISSUS = ['#F6F6F4', '#111827', '#1E3A8A', '#74ACDF', '#0E7C66', '#2F8F5B', '#D4F000', '#F6C445', '#F08A24', '#E0403A', '#B8123E', '#E2689A', '#7B2CBF', '#7A1F2B'];
-    const COIFFURES = [['court', 'Courts'], ['ondules', 'Mi-longs'], ['longs', 'Longs'], ['queue', 'Queue de cheval'], ['dreads', 'Dreadlocks'], ['aucun', 'Rasés']];
-
-    const DEFAUT = {
-        joueur: { peau: '#D09A72', yeux: '#2A1A10', taches: false, barbe: 'aucune', carrure: 1, cheveux: 'court', longueur: 0.5, couleurCheveux: '#2A1A12', pointes: '',
-            tenue: 'short', manches: true, c1: '#F6F6F4', motif: 'uni', c2: '#1E3A8A', avecLisere: false, lisere: '#1E3A8A', bas: '#F6F6F4', chaussettes: '#F6F6F4',
-            chaussures: '#F6F6F4', semelle: '#C9CED6', coiffe: 'aucun', couleurCoiffe: '#F6F6F4', chouchou: '#F6F6F4', poignets: 'aucun', couleurPoignets: '#F6F6F4' },
-        joueuse: { peau: '#E0B08A', yeux: '#2A1A10', taches: false, barbe: 'aucune', carrure: 0.92, cheveux: 'queue', longueur: 0.55, couleurCheveux: '#4A2E1C', pointes: '',
-            tenue: 'robe', manches: false, c1: '#F6F6F4', motif: 'uni', c2: '#E2689A', avecLisere: true, lisere: '#E2689A', bas: '#F6F6F4', chaussettes: '#F6F6F4',
-            chaussures: '#F6F6F4', semelle: '#C9CED6', coiffe: 'aucun', couleurCoiffe: '#F6F6F4', chouchou: '#E2689A', poignets: 'aucun', couleurPoignets: '#F6F6F4' }
-    };
+    // réglage enregistré (à plat) -> zone du modèle 3D
+    const CLES = { peau: 'peau', couleurCheveux: 'cheveux', c1: 'c1', c2: 'c2', bas: 'bas', chaussettes: 'chaussettes', chaussures: 'chaussures', couleurCoiffe: 'bandeau', couleurPoignets: 'poignets' };
+    const M3D = window.SEED3D;
+    const modeles = p => M3D.PAR_TYPE[p.type === 'joueuse' ? 'joueuse' : 'joueur'];
+    function defautModele(id) {
+        const d = M3D.MODELES[id].defaut, a = { modele: id };
+        for (const [k, z] of Object.entries(CLES)) a[k] = d[z].toUpperCase();
+        return a;
+    }
+    const versCouleurs = a => { const c = {}; for (const [k, z] of Object.entries(CLES)) c[z] = a[k]; return c; };
 
     let joueurs = [], courant = null, app = null, enregistre = null;
-
-    // réglages (à plat) -> profil du générateur 3D
-    function versProfil(a, p) {
-        const F = p.type === 'joueuse';
-        const taille = Math.min(2.1, Math.max(1.5, (Number(p.taille) || (F ? 172 : 185)) / 100));
-        const pg = a.poignets, cp = a.couleurPoignets;
-        return {
-            femme: F, taille, carrure: a.carrure, peau: a.peau, yeux: a.yeux, taches: a.taches,
-            barbe: F ? 'aucune' : a.barbe, couleurBarbe: a.couleurCheveux,
-            cheveux: a.cheveux, longueur: a.longueur, couleurCheveux: a.couleurCheveux, pointes: a.pointes || a.couleurCheveux,
-            maillot: { c1: a.c1, c2: a.c2, motif: a.motif, lisere: a.avecLisere ? a.lisere : null, manches: !F && a.manches },
-            tenue: F ? a.tenue : 'short', short: a.bas, jupe: { bas: a.tenue === 'robe' ? 0.72 : 0.74, largeur: 0.255, plis: 0.006 },
-            chaussettes: a.chaussettes, chaussures: a.chaussures, semelle: a.semelle,
-            visiere: a.coiffe === 'visiere' ? a.couleurCoiffe : null, bandeau: a.coiffe === 'bandeau' ? a.couleurCoiffe : null,
-            chouchou: a.cheveux === 'queue' ? a.chouchou : null,
-            poignets: { D: pg === 'D' || pg === 'deux' ? cp : null, G: pg === 'G' || pg === 'deux' ? cp : null }
-        };
-    }
-    // ce qui change la forme (il faut refabriquer) ; le reste n'est que de la couleur
-    const forme = (a, p) => JSON.stringify([p.type, a.carrure, a.cheveux, a.cheveux === 'longs' || a.cheveux === 'queue' ? a.longueur : 0, p.type === 'joueuse' ? a.tenue : a.manches,
-        a.barbe === 'pleine' && p.type !== 'joueuse', a.coiffe, a.poignets]);
 
     // ---------- 3D ----------
     const vue3d = { ok: false };
@@ -113,24 +92,23 @@ var horloge = 0, pause = false, vitesse = 1;
         };
         requestAnimationFrame(boucle);
     }
-    let minuteur = null;
-    function majApercu(immediat) {
+    let demande = 0;
+    async function majApercu() {
         if (!vue3d.ok || !courant) return;
-        const P = versProfil(app, courant), sig = forme(app, courant);
-        if (vue3d.perso && sig === vue3d.sig) { colorerPerso(vue3d.perso, P); return; }
-        clearTimeout(minuteur);
+        const id = app.modele, couleurs = versCouleurs(app);
+        if (vue3d.perso && id === vue3d.sig) { vue3d.perso.colorer(couleurs); return; }
+        const n = ++demande;
         $('#te-fabrique').hidden = false;
-        // laisser l'indicateur s'afficher avant le calcul (environ une seconde)
-        minuteur = setTimeout(() => {
-            try {
-                const h = construirePerso(P);
-                if (vue3d.perso) { vue3d.plateau.remove(vue3d.perso.racine); vue3d.perso.corps.geometry.dispose(); }
-                if (!vue3d.raq) { vue3d.raq = creerRaquette(courant.type === 'joueuse' ? '#F2F0F1' : '#2A3B66'); vue3d.scene.add(vue3d.raq); } // raquette dans la scène, pas sur le plateau tournant : animerPerso la place en coordonnées du monde
-                h.raq = vue3d.raq; vue3d.plateau.add(h.racine);
-                vue3d.perso = h; vue3d.sig = sig;
-            } catch (e) { console.error(e); }
-            $('#te-fabrique').hidden = true;
-        }, immediat ? 30 : 220);
+        try {
+            const h = await M3D.construireSeed(id, couleurs);
+            if (n !== demande) return; // un autre modèle a été choisi entre-temps
+            h.colorer(versCouleurs(app));
+            if (vue3d.perso) vue3d.plateau.remove(vue3d.perso.racine);
+            if (!vue3d.raq) { vue3d.raq = creerRaquette(courant.type === 'joueuse' ? '#F2F0F1' : '#2A3B66'); vue3d.scene.add(vue3d.raq); } // raquette dans la scène, pas sur le plateau tournant : animerPerso la place en coordonnées du monde
+            h.raq = vue3d.raq; vue3d.plateau.add(h.racine);
+            vue3d.perso = h; vue3d.sig = id;
+        } catch (e) { console.error(e); $('#te-erreur').hidden = false; }
+        if (n === demande) $('#te-fabrique').hidden = true;
     }
     document.querySelectorAll('.te-poses button').forEach(b => b.addEventListener('click', () => {
         document.querySelectorAll('.te-poses button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
@@ -143,44 +121,31 @@ var horloge = 0, pause = false, vitesse = 1;
     const choix = (cle, liste) => `<div class="te-choix" data-cle="${cle}">${liste.map(([v, t]) => `<button type="button" data-val="${v}" aria-pressed="${String(app[cle]) === String(v)}">${t}</button>`).join('')}</div>`;
     const ligne = (titre, contenu, cache) => cache ? '' : `<div class="te-ligne"><span class="te-titre">${titre}</span>${contenu}</div>`;
 
+    // la couleur d'origine du modèle est toujours proposée en premier
+    const avecOrigine = (liste, cle) => { const o = defautModele(app.modele)[cle]; return liste.includes(o) ? liste : [o].concat(liste); };
     function rendreReglages() {
-        const F = courant.type === 'joueuse', a = app;
-        const longueurVisible = a.cheveux === 'longs' || a.cheveux === 'queue';
-        const bas = F ? (a.tenue === 'jupe' ? 'Couleur de la jupe' : a.tenue === 'short' ? 'Couleur du short' : '') : 'Couleur du short';
+        const zones = M3D.zonesDe(app.modele), a = app, M = M3D.MODELES[a.modele];
+        const jupe = a.modele === 'joueuse-classique';
+        const l = (titre, cle, liste) => zones.includes(CLES[cle]) ? ligne(titre, pastilles(cle, avecOrigine(liste, cle))) : '';
         $('#te-reglages').innerHTML = `
-        <details class="te-bloc" open><summary>Peau et visage</summary>
-            ${ligne('Teint', pastilles('peau', PEAUX))}
-            ${ligne('Yeux', pastilles('yeux', YEUX))}
-            ${ligne('Taches de rousseur', choix('taches', [[false, 'Non'], [true, 'Oui']]))}
-            ${ligne('Barbe', choix('barbe', [['aucune', 'Aucune'], ['courte', 'De quelques jours'], ['pleine', 'Pleine']]), F)}
-            ${ligne('Carrure', `<div class="te-curseur"><small>Fine</small><input type="range" min="0.85" max="1.15" step="0.01" value="${a.carrure}" data-cle="carrure" aria-label="Carrure"><small>Athlétique</small></div>`)}
+        <details class="te-bloc" open><summary>Modèle</summary>
+            ${ligne('Coiffure et tenue', choix('modele', modeles(courant).map(id => [id, M3D.MODELES[id].nom])))}
+            <p class="te-note">La couleur d'origine de chaque zone est proposée en premier.</p>
         </details>
-        <details class="te-bloc" open><summary>Cheveux</summary>
-            ${ligne('Coiffure', choix('cheveux', COIFFURES))}
-            ${ligne('Longueur', `<div class="te-curseur"><small>Courts</small><input type="range" min="0" max="1" step="0.05" value="${a.longueur}" data-cle="longueur" aria-label="Longueur des cheveux"><small>Très longs</small></div>`, !longueurVisible)}
-            ${ligne(F ? 'Couleur' : 'Couleur (cheveux et barbe)', pastilles('couleurCheveux', CHEVEUX))}
-            ${ligne('Reflets aux pointes', `<div class="te-nuancier" data-cle="pointes"><button type="button" class="te-past te-pareil" data-val="" aria-pressed="${!a.pointes}" aria-label="Comme les cheveux">=</button>${CHEVEUX.map(c => `<button type="button" class="te-past" style="--c:${c}" data-val="${c}" aria-label="Couleur ${c}" aria-pressed="${a.pointes === c}"></button>`).join('')}</div>`, a.cheveux === 'aucun')}
+        <details class="te-bloc" open><summary>Peau et cheveux</summary>
+            ${l('Teint', 'peau', PEAUX)}
+            ${l('Cheveux', 'couleurCheveux', CHEVEUX)}
         </details>
         <details class="te-bloc" open><summary>Tenue</summary>
-            ${ligne('Type', F ? choix('tenue', [['robe', 'Robe'], ['jupe', 'Jupe et haut'], ['short', 'Short et haut']]) : choix('manches', [[true, 'Maillot à manches'], [false, 'Débardeur']]))}
-            ${ligne(F && a.tenue === 'robe' ? 'Couleur de la robe' : 'Couleur du haut', pastilles('c1', TISSUS))}
-            ${ligne('Motif', choix('motif', [['uni', 'Uni'], ['rayures', 'Rayures'], ['fleurs', 'Fleurs'], ['pois', 'Pois']]))}
-            ${ligne('Couleur du motif', pastilles('c2', TISSUS), a.motif === 'uni')}
-            ${ligne('Liseré', choix('avecLisere', [[false, 'Sans'], [true, 'Avec']]))}
-            ${ligne('Couleur du liseré', pastilles('lisere', TISSUS), !a.avecLisere)}
-            ${ligne(bas, pastilles('bas', TISSUS), !bas)}
-            ${ligne('Chaussettes', pastilles('chaussettes', TISSUS))}
+            ${l(M.blancHaut ? 'Débardeur' : 'Couleur du haut', 'c1', TISSUS)}
+            ${l('Détails du haut', 'c2', TISSUS)}
+            ${l(jupe ? 'Jupe' : 'Short', 'bas', TISSUS)}
+            ${l('Chaussettes', 'chaussettes', TISSUS)}
+            ${l('Chaussures', 'chaussures', TISSUS)}
         </details>
-        <details class="te-bloc"><summary>Accessoires</summary>
-            ${ligne('Sur la tête', choix('coiffe', [['aucun', 'Rien'], ['visiere', 'Visière'], ['bandeau', 'Bandeau']]))}
-            ${ligne('Couleur', pastilles('couleurCoiffe', TISSUS), a.coiffe === 'aucun')}
-            ${ligne('Chouchou', pastilles('chouchou', TISSUS), a.cheveux !== 'queue')}
-            ${ligne('Poignets éponge', choix('poignets', [['aucun', 'Aucun'], ['D', 'Bras droit'], ['G', 'Bras gauche'], ['deux', 'Les deux']]))}
-            ${ligne('Couleur des poignets', pastilles('couleurPoignets', TISSUS), a.poignets === 'aucun')}
-        </details>
-        <details class="te-bloc"><summary>Chaussures</summary>
-            ${ligne('Chaussures', pastilles('chaussures', TISSUS))}
-            ${ligne('Semelle', pastilles('semelle', ['#C9CED6', '#F6F6F4', '#111827', '#E2689A', '#D4F000', '#74ACDF', '#B8643E']))}
+        <details class="te-bloc" open><summary>Accessoires</summary>
+            ${l('Bandeau', 'couleurCoiffe', TISSUS)}
+            ${l('Poignets éponge', 'couleurPoignets', TISSUS)}
         </details>`;
     }
     // un seul écouteur pour tous les réglages
@@ -202,8 +167,13 @@ var horloge = 0, pause = false, vitesse = 1;
         rendreReglages();
         document.querySelectorAll('.te-bloc').forEach((d, i) => { if (ouverts[i] !== undefined) d.open = ouverts[i]; });
     }
-    const STRUCTURE = ['cheveux', 'tenue', 'motif', 'avecLisere', 'coiffe', 'poignets', 'manches'];
+    const STRUCTURE = ['modele'];
     function changer(cle, v, clic) {
+        if (cle === 'modele') {
+            // les couleurs laissées d'origine suivent le nouveau modèle, celles choisies sont gardées
+            const avant = defautModele(app.modele), apres = defautModele(v);
+            for (const k of Object.keys(CLES)) if (app[k] === avant[k]) app[k] = apres[k];
+        }
         app[cle] = v;
         if (clic || STRUCTURE.includes(cle)) rendreGarde();
         majApercu();
@@ -236,12 +206,14 @@ var horloge = 0, pause = false, vitesse = 1;
         courant = p;
         let lu = {};
         try { lu = JSON.parse(p.apparence || '{}') || {}; } catch (e) { lu = {}; }
-        app = Object.assign({}, DEFAUT[p.type === 'joueuse' ? 'joueuse' : 'joueur'], lu);
+        const id = modeles(p).includes(lu.modele) ? lu.modele : modeles(p)[0];
+        app = defautModele(id);
+        for (const k of Object.keys(CLES)) if (typeof lu[k] === 'string' && /^#[0-9a-fA-F]{6}$/.test(lu[k])) app[k] = lu[k].toUpperCase();
         enregistre = JSON.parse(JSON.stringify(app));
         document.querySelectorAll('#te-onglets .tab-btn').forEach(b => { const a = Number(b.dataset.id) === p.id; b.classList.toggle('active', a); b.setAttribute('aria-selected', a); });
         if (vue3d.raq) { vue3d.scene.remove(vue3d.raq); vue3d.raq = null; }
         vue3d.sig = '';
-        rendreReglages(); majApercu(true);
+        rendreReglages(); majApercu();
         $('#te-etat').textContent = ''; majBarre();
     }
 
