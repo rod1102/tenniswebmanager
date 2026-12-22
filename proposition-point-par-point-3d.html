@@ -1045,11 +1045,11 @@ body { font-family: var(--texte); color: var(--gris); }
     volee: { taille: 1.88, carrure: 1.03, peau: '#4A2C1A', cheveux: 'dreads', couleurCheveux: '#24160D', pointes: '#6B4A2B', barbe: 'courte', couleurBarbe: '#140C07',
       maillot: { c1: '#F5F7FA', c2: '#F5F7FA', motif: 'uni', manches: false }, short: '#F4F4F2', chaussettes: '#F4F4F2', chaussures: '#F2F4F6', semelle: '#C98A66', bandeau: '#F4F5F3' },
     // Aurore Lullaby (Canada) : longs cheveux roux ondulés, visière turquoise, robe blanche à liseré bordeaux, poignets blancs
-    aurore: { femme: true, taille: 1.78, carrure: 0.92, peau: '#E9C0A3', cheveux: 'longs', couleurCheveux: '#9C3F1A', pointes: '#C0602C', barbe: 'aucune', yeux: '#4C5A3C',
+    aurore: { femme: true, taille: 1.78, carrure: 0.92, peau: '#E9C0A3', cheveux: 'longs', couleurCheveux: '#9C3F1A', pointes: '#C0602C', barbe: 'aucune', yeux: '#4C5A3C', taches: true, sourcils: '#8A4A2A', levres: '#C0626A',
       maillot: { c1: '#F6F6F4', c2: '#F6F6F4', motif: 'uni', lisere: '#7A1F2B' }, tenue: 'robe', jupe: { bas: 0.71, largeur: 0.25, plis: 0.003 },
       chaussettes: '#F4F4F2', chaussures: '#F2F4F6', semelle: '#C98A66', visiere: '#7CC8D6', poignets: { D: '#F6F6F4', G: '#F6F6F4' } },
     // Hana Tsukino (Japon) : queue de cheval haute, frange, chouchou rose, robe rose à fleurs de cerisier, poignet rose
-    hana: { femme: true, taille: 1.65, carrure: 0.93, peau: '#E6BC98', cheveux: 'queue', couleurCheveux: '#17100D', pointes: '#2A1C15', barbe: 'aucune', yeux: '#24150D',
+    hana: { femme: true, taille: 1.65, carrure: 0.93, peau: '#E6BC98', cheveux: 'queue', couleurCheveux: '#17100D', pointes: '#2A1C15', barbe: 'aucune', yeux: '#24150D', levres: '#C25A6A',
       maillot: { c1: '#E2689A', c2: '#FBE4EE', motif: 'fleurs', lisere: '#F7D3E2' }, tenue: 'robe', jupe: { bas: 0.745, largeur: 0.27, plis: 0.009 },
       chaussettes: '#F6F6F4', chaussures: '#F7EEF2', semelle: '#E884A8', chouchou: '#F08CB4', poignets: { D: '#E86C9E' } }
   };
@@ -1077,6 +1077,7 @@ body { font-family: var(--texte); color: var(--gris); }
     const PARENT = { dos: 'hanches', dos2: 'dos', cou: 'dos2', tete: 'cou', teteFin: 'tete',
       brasD: 'dos2', avantD: 'brasD', mainD: 'avantD', mainFinD: 'mainD', brasG: 'dos2', avantG: 'brasG', mainG: 'avantG', mainFinG: 'mainG',
       cuisseD: 'hanches', genouD: 'cuisseD', chevilleD: 'genouD', orteilsD: 'chevilleD', cuisseG: 'hanches', genouG: 'cuisseG', chevilleG: 'genouG', orteilsG: 'chevilleG' };
+    if (P.cheveux === 'queue') { R.queue = Vy(0, 1.79, -0.13); PARENT.queue = 'tete'; }
     const NOMS = Object.keys(R), IDX = {}; NOMS.forEach((n, i) => { IDX[n] = i; });
 
     // ---- volumes du corps ----
@@ -1095,8 +1096,8 @@ body { font-family: var(--texte); color: var(--gris); }
       for (const sg of [-1, 1]) E(V(sg * 0.052, 1.285, 0.062), sc([0.06, 0.056, 0.048]), 'dos2', 'peau', { k: 0.03 });
       E(V(0, 1.39, -0.01), sc([0.19, 0.058, 0.078]), 'dos2');
       E(V(0, 1.43, -0.025), sc([0.1, 0.045, 0.055]), 'dos2');
-      C(Vy(0, 1.42, -0.014), Vy(0, 1.6, -0.006), 0.052, 0.046, 'cou');
-      E(V(0, 1.448, -0.03), sc([0.12, 0.04, 0.055]), 'dos2');
+      C(Vy(0, 1.42, -0.014), Vy(0, 1.6, -0.006), 0.056, 0.049, 'cou');
+      E(V(0, 1.455, -0.028), sc([0.125, 0.05, 0.058]), 'dos2');
     } else {
       E(V(0, 0.95, -0.005), sc([0.135, 0.105, 0.097]), 'hanches');
       E(V(0, 1.1, 0.005), sc([0.128, 0.12, 0.092]), 'dos');
@@ -1155,8 +1156,8 @@ body { font-family: var(--texte); color: var(--gris); }
       E(V(0, 0.98, -0.006), sc([0.16, 0.09, 0.113]), 'hanches', 'maillot', { k: 0.04 });
       // bretelles larges
       for (const sg of [-1, 1]) {
-        C(V(sg * 0.075, 1.34, 0.075), V(sg * 0.088, 1.452, 0.0), 0.024, 0.022, 'dos2', 'maillot', { k: 0.012 });
-        C(V(sg * 0.088, 1.452, 0.0), V(sg * 0.06, 1.35, -0.09), 0.022, 0.026, 'dos2', 'maillot', { k: 0.012 });
+        C(V(sg * 0.075, 1.345, 0.08), V(sg * 0.09, 1.462, 0.0), 0.027, 0.026, 'dos2', 'maillot', { k: 0.01 });
+        C(V(sg * 0.09, 1.462, 0.0), V(sg * 0.062, 1.355, -0.095), 0.026, 0.029, 'dos2', 'maillot', { k: 0.01 });
       }
       const J = P.jupe || { bas: 0.72, largeur: 0.25, plis: 0.004 };
       prims.push({ t: 'k', a: V(0, 1.03, -0.006), b: V(0, J.bas, -0.012), r1: 0.152 * s * cr, r2: J.largeur * s * cr, ez: 0.78, os: IDX.hanches, zone: 'maillot', jupe: true, k: 0.006,
@@ -1171,7 +1172,7 @@ body { font-family: var(--texte); color: var(--gris); }
     }
 
     const K = 0.035 * s;
-    const M = mailler(prims, creux, [-0.66 * s, -0.01, -0.22 * s, 0.66 * s, 1.84 * s, 0.25 * s], 0.0105 * s, K);
+    const M = mailler(prims, creux, [-0.66 * s, -0.01, -0.22 * s, 0.66 * s, 1.84 * s, 0.25 * s], 0.0088 * s, K);
     const nv = M.pos.length / 3;
     // poids des os (selon les volumes les plus proches) et zones (peau / maillot / short...)
     const skinIndex = new Uint16Array(nv * 4), skinWeight = new Float32Array(nv * 4);
@@ -1180,13 +1181,14 @@ body { font-family: var(--texte); color: var(--gris); }
       chaussette: new THREE.Color(P.chaussettes), semelle: new THREE.Color(P.semelle), levres: new THREE.Color(P.peau).lerp(new THREE.Color(F ? '#B24A58' : '#8A3B35'), F ? 0.55 : 0.35), sourcil: new THREE.Color(P.couleurCheveux),
       poignetD: new THREE.Color((P.poignets && P.poignets.D) || '#FFFFFF'), poignetG: new THREE.Color((P.poignets && P.poignets.G) || '#FFFFFF'), lisere: new THREE.Color(P.maillot.lisere || P.maillot.c1) };
     const RUGO = { peau: 0.5, maillot: 0.82, short: 0.85, chaussure: 0.45, chaussette: 0.95, semelle: 0.9, levres: 0.4, sourcil: 0.9, poignetD: 0.98, poignetG: 0.98, lisere: 0.7 };
-    const zones = new Array(nv);
+    const zones = new Array(nv), bord = new Float32Array(nv);
     const poids = new Float32Array(NOMS.length);
     for (let v = 0; v < nv; v++) {
       const x = M.pos[v * 3], y = M.pos[v * 3 + 1], z = M.pos[v * 3 + 2];
       poids.fill(0);
-      let dmin = 1e9, zone = 'peau', proche = null;
-      const ds = prims.map(q => { const d = (q.cote && x * q.cote < -0.03 * s) ? 1e9 : dPrim(q, x, y, z); if (d < dmin) { dmin = d; zone = q.zone; proche = q; } return d; });
+      let dmin = 1e9, zone = 'peau', proche = null, dVet = 1e9, dAutre = 1e9;
+      const ds = prims.map(q => { const d = (q.cote && x * q.cote < -0.03 * s) ? 1e9 : dPrim(q, x, y, z); if (d < dmin) { dmin = d; zone = q.zone; proche = q; } if (q.zone === 'maillot') dVet = Math.min(dVet, d); else dAutre = Math.min(dAutre, d); return d; });
+      bord[v] = PV.clamp(0.5 + (dAutre - dVet) / (0.02 * s), 0, 1);
       prims.forEach((q, i) => { if (ds[i] < 1e8) poids[q.os] += Math.exp(-(ds[i] - dmin) / (0.012 * s)); });
       if (zone === 'peau') {
         // un vêtement tout proche de la surface l'emporte sur la peau (pas de taches de peau sur la jupe)
@@ -1206,8 +1208,6 @@ body { font-family: var(--texte); color: var(--gris); }
       if (zone === 'peau' && yl < 0.2 && yl > 0.06) zone = 'chaussette';
       if (zone === 'chaussure' && yl < 0.022) zone = 'semelle';
       if (zone === 'peau' && yl > 1.55) {
-        if (yl > 1.617 && yl < 1.633 && zl > 0.07 && Math.abs(xl) < 0.024) zone = 'levres';
-        if (yl > (F ? 1.706 : 1.703) && yl < (F ? 1.714 : 1.716) && zl > 0.07 && Math.abs(xl) > 0.012 && Math.abs(xl) < 0.055) zone = 'sourcil';
         if (P.barbe !== 'aucune' && zl > -0.02) {
           const joue = yl < 1.665 - Math.max(0, Math.abs(xl) - 0.03) * 0.5 && yl > 1.56 && !(zone === 'levres');
           const nez = Math.abs(xl) < 0.02 && yl > 1.64;
@@ -1216,22 +1216,20 @@ body { font-family: var(--texte); color: var(--gris); }
       }
       zones[v] = zone;
     }
-    // liseré : bord du haut du maillot là où il rejoint la peau (encolure, emmanchures)
-    if (P.maillot.lisere) {
-      const I = M.idx;
-      for (let t = 0; t < I.length; t += 3) {
-        const a = I[t], b = I[t + 1], c = I[t + 2];
-        const za = zones[a], zb = zones[b], zc = zones[c];
-        const mix = (za === 'maillot' || zb === 'maillot' || zc === 'maillot') && (za === 'peau' || zb === 'peau' || zc === 'peau');
-        if (!mix || M.pos[a * 3 + 1] < 1.2 * s) continue;
-        for (const v of [a, b, c]) if (zones[v] === 'maillot') zones[v] = 'lisere';
-      }
-    }
+    // bords nets : un sommet du maillot prend la couleur de la zone voisine (peau, short...) ;
+    // c'est le masque aMaillot, seuillé au pixel dans le shader, qui dessine la limite
+    const voisin = new Array(nv).fill(null);
+    { const I = M.idx;
+      for (let t = 0; t < I.length; t += 3) for (let a = 0; a < 3; a++) {
+        const v = I[t + a];
+        if (zones[v] !== 'maillot' || voisin[v]) continue;
+        for (let b = 0; b < 3; b++) { const w = I[t + b]; if (zones[w] !== 'maillot') { voisin[v] = zones[w]; break; } }
+      } }
     for (let v = 0; v < nv; v++) {
       const zone = zones[v];
-      const cl = (COUL[zone] || COUL.peau).clone().convertSRGBToLinear();
+      const cl = (COUL[zone === 'maillot' ? (voisin[v] || 'peau') : zone] || COUL.peau).clone().convertSRGBToLinear();
       coul[v * 3] = cl.r; coul[v * 3 + 1] = cl.g; coul[v * 3 + 2] = cl.b;
-      aMaillot[v] = zone === 'maillot' ? 1 : 0;
+      aMaillot[v] = (zone === 'maillot' || zone === 'peau' || zone === 'short') ? bord[v] : 0;
       aRugo[v] = RUGO[zone] || 0.6;
     }
     const geo = new THREE.BufferGeometry();
@@ -1247,15 +1245,21 @@ body { font-family: var(--texte); color: var(--gris); }
 
     // matière : couleurs par zone, motif du maillot dessiné au pixel près, barbe de quelques jours
     const U = { uC1: { value: new THREE.Color(P.maillot.c1).convertSRGBToLinear() }, uC2: { value: new THREE.Color(P.maillot.c2).convertSRGBToLinear() },
-      uMotif: { value: P.maillot.motif === 'rayures' ? 1 : P.maillot.motif === 'fleurs' ? 2 : 0 }, uFreq: { value: 1 / (0.075 * s) }, uBarbe: { value: new THREE.Color(P.couleurBarbe || '#2B1A10').convertSRGBToLinear() } };
+      uMotif: { value: P.maillot.motif === 'rayures' ? 1 : P.maillot.motif === 'fleurs' ? 2 : 0 }, uFreq: { value: 1 / (0.075 * s) }, uBarbe: { value: new THREE.Color(P.couleurBarbe || '#2B1A10').convertSRGBToLinear() },
+      uS: { value: s }, uFemme: { value: F ? 1 : 0 }, uTaches: { value: P.taches ? 1 : 0 }, uLis: { value: P.maillot.lisere ? 1 : 0 },
+      uLisere: { value: new THREE.Color(P.maillot.lisere || '#FFFFFF').convertSRGBToLinear() },
+      uLevres: { value: new THREE.Color(P.peau).lerp(new THREE.Color(F ? (P.levres || '#B8505C') : '#8A3B35'), F ? 0.55 : 0.3).convertSRGBToLinear() },
+      uSourcil: { value: new THREE.Color(P.sourcils || P.couleurCheveux).convertSRGBToLinear() } };
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, skinning: true });
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = 'attribute float aMaillot; attribute float aRugo; attribute float aBarbe; varying float vMaillot; varying float vRugo; varying float vBarbe; varying vec3 vRepos; varying vec3 vNR;\n' + sh.vertexShader
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n vMaillot = aMaillot; vRugo = aRugo; vBarbe = aBarbe; vRepos = position; vNR = normal;');
-      sh.fragmentShader = 'uniform vec3 uC1; uniform vec3 uC2; uniform float uMotif; uniform float uFreq; uniform vec3 uBarbe; varying float vMaillot; varying float vRugo; varying float vBarbe; varying vec3 vRepos; varying vec3 vNR;\n' + sh.fragmentShader
+      sh.fragmentShader = 'uniform vec3 uC1; uniform vec3 uC2; uniform float uMotif; uniform float uFreq; uniform vec3 uBarbe; uniform float uS; uniform float uFemme; uniform float uTaches; uniform float uLis; uniform vec3 uLisere; uniform vec3 uLevres; uniform vec3 uSourcil; varying float vMaillot; varying float vRugo; varying float vBarbe; varying vec3 vRepos; varying vec3 vNR;\n' + sh.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
-          if (vMaillot > 0.01) {
+          vec3 pr = vRepos / uS;
+          float mM = smoothstep(0.47, 0.53, vMaillot);
+          if (mM > 0.0) {
             vec3 cm = uC1;
             if (uMotif > 1.5) {
               // fleurs de cerisier : 5 pétales, placées au hasard sur une grille
@@ -1268,7 +1272,36 @@ body { font-family: var(--texte); color: var(--gris); }
               cm = mix(uC1, uC2, fl);
               cm = mix(cm, uC1 * 0.85, fl * step(d, 0.07));
             } else { float r = step(0.5, fract(vRepos.x * uFreq + 0.5)); cm = mix(uC1, uC2, uMotif * r); }
-            diffuseColor.rgb = mix(diffuseColor.rgb, cm, vMaillot);
+            if (uLis > 0.5 && pr.y > 1.2) cm = mix(cm, uLisere, 1.0 - smoothstep(0.7, 0.76, vMaillot));
+            diffuseColor.rgb = mix(diffuseColor.rgb, cm, mM);
+          }
+          // visage peint au pixel : sourcils, lèvres, joues, taches de rousseur
+          if (pr.y > 1.55 && pr.z > 0.03 && mM < 0.5) {
+            float ax = abs(pr.x);
+            float tb = clamp((ax - 0.011) / 0.046, 0.0, 1.0);
+            float yb = 1.706 + 0.0045 * sin(3.1416 * min(1.0, tb * 1.3)) - 0.003 * tb;
+            float ep = mix(uFemme > 0.5 ? 0.0036 : 0.0055, 0.0012, tb);
+            float sourcil = (1.0 - smoothstep(ep * 0.55, ep, abs(pr.y - yb))) * step(0.011, ax) * step(ax, 0.058) * step(0.068, pr.z);
+            diffuseColor.rgb = mix(diffuseColor.rgb, uSourcil, sourcil * 0.88);
+            float dy = pr.y - 1.6245, w = uFemme > 0.5 ? 0.0205 : 0.0225, xn = pr.x / w;
+            float forme = sqrt(max(0.0, 1.0 - xn * xn * xn * xn));
+            float haut = (uFemme > 0.5 ? 0.0078 : 0.0058) - 0.0022 * exp(-pow(pr.x / 0.0055, 2.0));
+            float bas = uFemme > 0.5 ? 0.0088 : 0.0068;
+            float dl = dy > 0.0 ? dy - haut * forme : -dy - bas * forme;
+            float levre = (1.0 - smoothstep(-0.0006, 0.0006, dl)) * step(abs(xn), 1.0) * step(0.072, pr.z);
+            diffuseColor.rgb = mix(diffuseColor.rgb, uLevres, levre * 0.92);
+            float bouche = (1.0 - smoothstep(0.0003, 0.0011, abs(dy + 0.0004))) * step(abs(xn), 0.97) * step(0.072, pr.z);
+            diffuseColor.rgb = mix(diffuseColor.rgb, uLevres * 0.32, bouche * 0.85);
+            if (uFemme > 0.5) {
+              float joue = 1.0 - smoothstep(0.0, 0.026, length(vec2(ax - 0.047, pr.y - 1.652)));
+              diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.03, 0.8, 0.78), joue * 0.32);
+            }
+            if (uTaches > 0.5) {
+              vec2 tc = pr.xy * 650.0; vec2 ce = floor(tc); float th = fract(sin(dot(ce, vec2(12.9898, 78.233))) * 43758.5453);
+              float zt = 1.0 - smoothstep(0.028, 0.058, length(vec2(pr.x * 0.75, pr.y - 1.662)));
+              float tache = step(0.78, th) * (1.0 - smoothstep(0.18, 0.38, length(fract(tc) - 0.5))) * zt;
+              diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.8, 0.6, 0.47), tache * 0.65);
+            }
           }
           if (vBarbe > 0.01) { float n = fract(sin(dot(floor(vRepos * 1400.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453); diffuseColor.rgb = mix(diffuseColor.rgb, uBarbe, vBarbe * (0.35 + 0.6 * n)); }`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = vRugo;');
@@ -1295,8 +1328,14 @@ body { font-family: var(--texte); color: var(--gris); }
       if (cheveux.userData.longs) {
         const g = cheveux.geometry, n = g.attributes.position.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
         for (let v = 0; v < n; v++) {
-          const t = PV.clamp((g.attributes.position.getY(v) / s - 1.47) / 0.15, 0, 1);
-          si[v * 4] = IDX.tete; sw[v * 4] = t; si[v * 4 + 1] = IDX.dos2; sw[v * 4 + 1] = 1 - t;
+          const yv = g.attributes.position.getY(v) / s, zv = g.attributes.position.getZ(v) / s;
+          if (IDX.queue !== undefined && zv < -0.115 && yv < 1.8) {
+            const tq = PV.clamp((1.79 - yv) / 0.06, 0, 1) * PV.clamp((-0.115 - zv) / 0.03, 0, 1);
+            si[v * 4] = IDX.tete; sw[v * 4] = 1 - tq; si[v * 4 + 1] = IDX.queue; sw[v * 4 + 1] = tq;
+          } else {
+            const t = PV.clamp((yv - 1.47) / 0.15, 0, 1);
+            si[v * 4] = IDX.tete; sw[v * 4] = t; si[v * 4 + 1] = IDX.dos2; sw[v * 4 + 1] = 1 - t;
+          }
         }
         g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
         g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
@@ -1310,11 +1349,18 @@ body { font-family: var(--texte); color: var(--gris); }
     }
     // yeux
     const matBlanc = new THREE.MeshStandardMaterial({ color: '#B9B0A4', roughness: 0.3 }), matIris = new THREE.MeshStandardMaterial({ color: P.yeux || '#1E120A', roughness: 0.2 });
+    const matPaup = new THREE.MeshStandardMaterial({ color: new THREE.Color(P.peau).convertSRGBToLinear().multiplyScalar(0.92), roughness: 0.55 });
+    const matCils = new THREE.MeshStandardMaterial({ color: '#120B08', roughness: 0.8 });
     for (const sg of [-1, 1]) {
       const oeil = new THREE.Mesh(new THREE.SphereGeometry(0.0115 * s, 14, 10), matBlanc);
       oeil.position.set(sg * 0.033 * s - tp[0], 1.688 * s - tp[1], 0.0815 * s - tp[2]); oeil.scale.set(1.1, 0.55, 0.8); tete.add(oeil);
       const iris = new THREE.Mesh(new THREE.CircleGeometry(0.0057 * s, 14), matIris);
       iris.position.set(sg * 0.033 * s - tp[0], 1.688 * s - tp[1], 0.0908 * s - tp[2]); iris.scale.set(1, 0.95, 1); tete.add(iris);
+      // paupière supérieure (couleur de peau) et ligne de cils
+      const paup = new THREE.Mesh(new THREE.SphereGeometry(0.0128 * s, 18, 8, 0, Math.PI * 2, 0, 1.02), matPaup);
+      paup.position.copy(oeil.position); paup.scale.copy(oeil.scale); paup.rotation.x = 0.22; tete.add(paup);
+      const cils = new THREE.Mesh(new THREE.SphereGeometry(0.0131 * s, 18, 2, 0, Math.PI * 2, 0.92, F ? 0.16 : 0.1), matCils);
+      cils.position.copy(oeil.position); cils.scale.copy(oeil.scale); cils.rotation.x = 0.22; tete.add(cils);
     }
     return { racine, corps, B: os, liste: NOMS.map(n => os[n]), repos: R, U, reposH: os.hanches.position.clone() };
   }
@@ -1352,7 +1398,8 @@ body { font-family: var(--texte); color: var(--gris); }
     if (style === 'longs') {
       // longs cheveux ondulés détachés : dans le dos, par-dessus les épaules et sur le devant
       const ond = (x, y, z) => (bruit3(x * 30 / s, y * 9 / s, z * 30 / s) - 0.5) * 0.026 * s + (bruit3(x * 150 / s, y * 40 / s, z * 150 / s) - 0.5) * 0.005 * s;
-      prims.push(Object.assign({}, crane, { r: [0.097 * s, 0.117 * s, 0.112 * s], c: T(0, 1.706, -0.01), bruit: ond }));
+      const ondDoux = (x, y, z) => ond(x, y, z) * (y > 1.66 * s ? 0.3 : 1);
+      prims.push(Object.assign({}, crane, { r: [0.094 * s, 0.114 * s, 0.109 * s], c: T(0, 1.706, -0.01), bruit: ondDoux }));
       prims.push({ t: 'e', c: T(0, 1.56, -0.085), r: [0.105 * s, 0.13 * s, 0.05 * s], bruit: ond });
       for (let i = 0; i < 7; i++) {
         const a = -1.2 + i * 0.4, sx = Math.sin(a), cz = Math.cos(a);
@@ -1387,7 +1434,7 @@ body { font-family: var(--texte); color: var(--gris); }
       prims.coupe = (x, y, z) => (y / s > 1.66 ? coupeCrane(x, y, z) : -1);
     }
     if (P.barbe === 'pleine') prims.push({ t: 'e', c: T(0, 1.615, 0.05), r: [0.07 * s, 0.05 * s, 0.06 * s], bruit: boucles(0.006 * s, 200 / s) });
-    const M = mailler(prims, [], [-0.24 * s, 1.1 * s, -0.25 * s, 0.24 * s, 1.86 * s, 0.17 * s], 0.0065 * s, 0.025 * s);
+    const M = mailler(prims, [], [-0.24 * s, 1.1 * s, -0.25 * s, 0.24 * s, 1.86 * s, 0.17 * s], 0.0058 * s, 0.025 * s);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(M.pos, 3));
     geo.setAttribute('normal', new THREE.BufferAttribute(M.nor, 3));
@@ -1395,24 +1442,35 @@ body { font-family: var(--texte); color: var(--gris); }
     const nv = M.pos.length / 3, coul = new Float32Array(nv * 3);
     const base = new THREE.Color(P.couleurCheveux).convertSRGBToLinear(), pointe = new THREE.Color(P.pointes || P.couleurCheveux).convertSRGBToLinear();
     for (let v = 0; v < nv; v++) {
-      const y = M.pos[v * 3 + 1] / s, k = PV.clamp(((style === 'longs' ? 1.55 : 1.5) - y) / (style === 'longs' ? 0.35 : 0.25), 0, 1), n = 0.75 + 0.5 * bruit3(M.pos[v * 3] * 400, y * 90, M.pos[v * 3 + 2] * 400);
+      const y = M.pos[v * 3 + 1] / s, k = PV.clamp(((style === 'longs' ? 1.55 : 1.5) - y) / (style === 'longs' ? 0.35 : 0.25), 0, 1), n = 0.9 + 0.2 * bruit3(M.pos[v * 3] * 400, y * 90, M.pos[v * 3 + 2] * 400);
       const c = base.clone().lerp(pointe, k).multiplyScalar(n);
       coul[v * 3] = c.r; coul[v * 3 + 1] = c.g; coul[v * 3 + 2] = c.b;
     }
     geo.setAttribute('color', new THREE.BufferAttribute(coul, 3));
     geo.setIndex(M.idx);
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }));
+    const matC = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
+    matC.onBeforeCompile = sh => {
+      sh.uniforms.uS = { value: s };
+      sh.vertexShader = 'varying vec3 vRP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRP = position;');
+      sh.fragmentShader = 'uniform float uS; varying vec3 vRP;\nfloat hC(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat nC(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hC(i), hC(i + vec2(1.0, 0.0)), f.x), mix(hC(i + vec2(0.0, 1.0)), hC(i + vec2(1.0, 1.0)), f.x), f.y); }\n' + sh.fragmentShader
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          vec3 q = vRP / uS;
+          float u = atan(q.x, q.z + 0.02) * 95.0;
+          float st = 0.5 * nC(vec2(u, q.y * 2.5)) + 0.32 * nC(vec2(u * 2.9, q.y * 4.0)) + 0.18 * nC(vec2(u * 7.0, q.y * 6.0));
+          diffuseColor.rgb *= 0.72 + 0.52 * st;`);
+    };
+    const m = new THREE.Mesh(geo, matC);
     m.castShadow = true;
     m.userData.longs = style === 'longs' || style === 'queue';
     if (P.visiere) {
       // visière : bandeau + casquette sans dessus, visière inclinée devant
       const mv = new THREE.MeshStandardMaterial({ color: P.visiere, roughness: 0.7, side: THREE.DoubleSide });
-      const bande = new THREE.Mesh(new THREE.CylinderGeometry(0.1 * s, 0.103 * s, 0.038 * s, 28, 1, true), mv);
-      bande.position.set(0, 1.738 * s, -0.008 * s); bande.scale.set(0.98, 1, 1.13); bande.rotation.x = -0.1; m.add(bande);
-      const forme = new THREE.Shape(); forme.moveTo(-0.088 * s, 0);
-      for (let i = 0; i <= 20; i++) { const a = Math.PI * i / 20; forme.lineTo(-Math.cos(a) * 0.088 * s, Math.sin(a) * 0.075 * s); }
-      const geoV = new THREE.ExtrudeGeometry(forme, { depth: 0.005 * s, bevelEnabled: false }); geoV.rotateX(Math.PI / 2);
-      const vis = new THREE.Mesh(geoV, mv); vis.position.set(0, 1.725 * s, 0.088 * s); vis.rotation.x = 0.22; vis.castShadow = true; m.add(vis);
+      const bande = new THREE.Mesh(new THREE.CylinderGeometry(0.0955 * s, 0.0975 * s, 0.036 * s, 32, 1, true), mv);
+      bande.position.set(0, 1.745 * s, -0.01 * s); bande.scale.set(1, 1, 1.16); bande.rotation.x = -0.08; m.add(bande);
+      const forme = new THREE.Shape(); forme.moveTo(-0.092 * s, 0);
+      for (let i = 0; i <= 24; i++) { const a = Math.PI * i / 24; forme.lineTo(-Math.cos(a) * 0.092 * s, Math.sin(a) * (0.072 * s) * (0.35 + 0.65 * Math.sin(a))); }
+      const geoV = new THREE.ExtrudeGeometry(forme, { depth: 0.004 * s, bevelEnabled: true, bevelSize: 0.0015 * s, bevelThickness: 0.0015 * s, bevelSegments: 2 }); geoV.rotateX(Math.PI / 2);
+      const vis = new THREE.Mesh(geoV, mv); vis.position.set(0, 1.733 * s, 0.09 * s); vis.rotation.x = 0.26; vis.castShadow = true; m.add(vis);
     }
     if (P.chouchou) {
       const geoC = new THREE.TorusGeometry(0.03 * s, 0.017 * s, 10, 28), pc = geoC.attributes.position;
@@ -1535,7 +1593,7 @@ body { font-family: var(--texte); color: var(--gris); }
     const vHaut = PV2.haut.set(0, 1, 0).applyQuaternion(qRac), lat = PV2.lat.set(1, 0, 0).applyQuaternion(qRac);
     tournerMonde(B.dos, lat, pose[2] + tangage);
     tournerMonde(B.dos, vHaut, pose[1] * 0.45);
-    tournerMonde(B.dos2, vHaut, pose[1] * 0.55);
+    tournerMonde(B.dos2, vHaut, pose[1] * 0.55 - Math.sin(p) * 0.14 * k);
     const qBuste = PV2.qB.setFromAxisAngle(HQ.Y, pose[1]).premultiply(qRac);
     const dir = d => new THREE.Vector3(d[0], d[1], d[2]).normalize().applyQuaternion(qBuste);
     viser(B.brasD, B.avantD, dir(pose[3]), 1);
@@ -1553,6 +1611,34 @@ body { font-family: var(--texte); color: var(--gris); }
     // ---- tête : suit la balle ----
     if (regard) tournerMonde(B.cou, vHaut, regard * 0.8);
     if (j.celeb && j.celeb.type === 'abattu') tournerMonde(B.tete, lat, 0.35);
+    if (B.queue) balancerQueue(h, B.queue, (typeof pause !== 'undefined' && pause) ? 0 : dt * (typeof vitesse !== 'undefined' ? vitesse : 1));
+  }
+
+  // queue de cheval : pendule amorti, entraîné par les accélérations de la tête et par la gravité
+  const PQ = window.THREE ? { p: new THREE.Vector3(), a: new THREE.Vector3(), g: new THREE.Vector3(), q: new THREE.Quaternion() } : null;
+  function balancerQueue(h, os, dt) {
+    const e = h.queueEtat || (h.queueEtat = { ax: 0, az: 0, vx: 0, vz: 0, pos: null, vit: new THREE.Vector3(), init: false });
+    os.updateWorldMatrix(true, false);
+    const pos = os.getWorldPosition(PQ.p);
+    if (!e.init || dt <= 0) { e.pos = pos.clone(); e.vit.set(0, 0, 0); e.init = true; os.quaternion.setFromEuler(new THREE.Euler(e.ax, 0, e.az)); return; }
+    const pas = Math.min(dt, 0.05);
+    const v = pos.clone().sub(e.pos).divideScalar(pas);
+    const acc = PQ.a.copy(v).sub(e.vit).divideScalar(pas);
+    e.vit.copy(v); e.pos.copy(pos);
+    acc.clampLength(0, 40);
+    // repère de la tête (parent de l'os) : accélération et gravité ramenées dans ce repère
+    const qi = os.parent.getWorldQuaternion(PQ.q).invert();
+    acc.applyQuaternion(qi);
+    const g = PQ.g.set(0, -1, 0).applyQuaternion(qi);
+    const L = 0.3, K = 9.81 / L, D = 3.2;
+    const cx = Math.atan2(-g.z, -g.y), cz = Math.atan2(g.x, -g.y);
+    const n = 3, d = pas / n;
+    for (let i = 0; i < n; i++) {
+      e.vx += (K * (cx - e.ax) - D * e.vx + acc.z / L * 0.6) * d;
+      e.vz += (K * (cz - e.az) - D * e.vz - acc.x / L * 0.6) * d;
+      e.ax = PV.clamp(e.ax + e.vx * d, -1.1, 1.1); e.az = PV.clamp(e.az + e.vz * d, -1.1, 1.1);
+    }
+    os.quaternion.setFromEuler(new THREE.Euler(e.ax, 0, e.az));
   }
 
   // Remplace le joueur en formes simples par le personnage fabriqué en code (Aurore Lullaby, Hana Tsukino)
