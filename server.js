@@ -8132,18 +8132,43 @@ const SCHEDULE_POULE_4 = [
 // groupe. Purement deterministe a partir du niveau (fixe depuis le tirage), donc
 // recalculable a l'identique a chaque appel sans rien avoir a stocker.
 // Groupes des Masters. Depuis le 2026-12-23 (demande explicite : aucun indice sur le
-// niveau des joueurs) : repartition selon l'ordre du classement Race (ordre d'insertion
-// des entrants, cf. genererEntrantsFinals / tete de serie) au lieu du niveau. Les Masters
-// deja tires avant ce changement (semaine < SEMAINE_GROUPES_PAR_RACE) gardent l'ancienne
-// regle, sinon leurs groupes affiches ne correspondraient plus aux matchs joues.
+// niveau des joueurs, puis « un tirage au sort avec des tetes de serie », regle des
+// vraies ATP/WTA Finals) : les 8 qualifies sont tetes de serie dans l'ordre du
+// classement Race (ordre de creation des entrants, cf. genererEntrantsFinals) ; la
+// n°1 va dans le groupe A, la n°2 dans le groupe B, puis les paires 3-4, 5-6 et 7-8
+// sont tirees au sort, un joueur de chaque paire dans chaque groupe. Le tirage est
+// fait une seule fois puis memorise (tournoi_joueurs.groupe_poule), sinon les groupes
+// changeraient a chaque appel. Les Masters crees avant ce changement (semaine <
+// SEMAINE_GROUPES_PAR_RACE) gardent l'ancienne regle (par niveau), sinon leurs groupes
+// affiches ne correspondraient plus aux matchs joues.
 const SEMAINE_GROUPES_PAR_RACE = 90;
 function groupesPoules(tournoiId) {
     const t = db.prepare('SELECT semaine FROM tournois WHERE id = ?').get(tournoiId);
-    const ordre = t && t.semaine >= SEMAINE_GROUPES_PAR_RACE ? 'COALESCE(tete_de_serie, 999), id' : 'niveau DESC';
-    const joueurs = db.prepare('SELECT * FROM tournoi_joueurs WHERE tournoi_id = ? ORDER BY ' + ordre).all(tournoiId);
+    if (!t || t.semaine < SEMAINE_GROUPES_PAR_RACE) {
+        const anciens = db.prepare('SELECT * FROM tournoi_joueurs WHERE tournoi_id = ? ORDER BY niveau DESC').all(tournoiId);
+        return {
+            A: [anciens[0], anciens[3], anciens[4], anciens[7]],
+            B: [anciens[1], anciens[2], anciens[5], anciens[6]]
+        };
+    }
+    let joueurs = db.prepare("SELECT * FROM tournoi_joueurs WHERE tournoi_id = ? AND nom != 'BYE' ORDER BY id").all(tournoiId);
+    if (joueurs.some(function (j) { return !j.groupe_poule; })) {
+        const maj = db.prepare('UPDATE tournoi_joueurs SET groupe_poule = ? WHERE id = ?');
+        db.transaction(function () {
+            joueurs.forEach(function (j, i) {
+                let groupe;
+                if (i === 0) groupe = 'A';
+                else if (i === 1) groupe = 'B';
+                else if (i % 2 === 0) groupe = Math.random() < 0.5 ? 'A' : 'B'; // 1er de la paire tire au sort
+                else groupe = joueurs[i - 1].groupe_poule === 'A' ? 'B' : 'A'; // l'autre va dans l'autre groupe
+                j.groupe_poule = groupe;
+                maj.run(groupe, j.id);
+            });
+        })();
+    }
     return {
-        A: [joueurs[0], joueurs[3], joueurs[4], joueurs[7]],
-        B: [joueurs[1], joueurs[2], joueurs[5], joueurs[6]]
+        A: joueurs.filter(function (j) { return j.groupe_poule === 'A'; }),
+        B: joueurs.filter(function (j) { return j.groupe_poule === 'B'; })
     };
 }
 

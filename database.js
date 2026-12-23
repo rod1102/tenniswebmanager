@@ -800,6 +800,8 @@ const migrations = [
     "ALTER TABLE jeu_etat ADD COLUMN derniere_avancee_auto TEXT",
     "ALTER TABLE tournois ADD COLUMN tour_actuel INTEGER DEFAULT 0",
     "ALTER TABLE tournoi_joueurs ADD COLUMN energie_misee INTEGER DEFAULT 0",
+    // groupe tire au sort pour les Masters (poules A/B), 2026-12-23 : tirage avec tetes de serie comme les vraies Finals
+    "ALTER TABLE tournoi_joueurs ADD COLUMN groupe_poule TEXT",
     "ALTER TABLE jeu_etat ADD COLUMN saison_offset INTEGER DEFAULT 0",
     "ALTER TABLE jeu_etat ADD COLUMN saison_lancee INTEGER DEFAULT 1",
     "ALTER TABLE users ADD COLUMN pseudo TEXT",
