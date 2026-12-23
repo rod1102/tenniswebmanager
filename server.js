@@ -8131,8 +8131,16 @@ const SCHEDULE_POULE_4 = [
 // 3e, 6e, 7e) pour eviter que les deux meilleurs niveaux se retrouvent dans le meme
 // groupe. Purement deterministe a partir du niveau (fixe depuis le tirage), donc
 // recalculable a l'identique a chaque appel sans rien avoir a stocker.
+// Groupes des Masters. Depuis le 2026-12-23 (demande explicite : aucun indice sur le
+// niveau des joueurs) : repartition selon l'ordre du classement Race (ordre d'insertion
+// des entrants, cf. genererEntrantsFinals / tete de serie) au lieu du niveau. Les Masters
+// deja tires avant ce changement (semaine < SEMAINE_GROUPES_PAR_RACE) gardent l'ancienne
+// regle, sinon leurs groupes affiches ne correspondraient plus aux matchs joues.
+const SEMAINE_GROUPES_PAR_RACE = 90;
 function groupesPoules(tournoiId) {
-    const joueurs = db.prepare('SELECT * FROM tournoi_joueurs WHERE tournoi_id = ? ORDER BY niveau DESC').all(tournoiId);
+    const t = db.prepare('SELECT semaine FROM tournois WHERE id = ?').get(tournoiId);
+    const ordre = t && t.semaine >= SEMAINE_GROUPES_PAR_RACE ? 'COALESCE(tete_de_serie, 999), id' : 'niveau DESC';
+    const joueurs = db.prepare('SELECT * FROM tournoi_joueurs WHERE tournoi_id = ? ORDER BY ' + ordre).all(tournoiId);
     return {
         A: [joueurs[0], joueurs[3], joueurs[4], joueurs[7]],
         B: [joueurs[1], joueurs[2], joueurs[5], joueurs[6]]
@@ -8236,7 +8244,7 @@ function classementGroupe(tournoiId, groupe) {
                 if (pctJeuxB !== pctJeuxA) return pctJeuxB - pctJeuxA;
                 const rangA = rangDe(a), rangB = rangDe(b);
                 if (rangA !== rangB) return rangA - rangB;
-                return b.niveau - a.niveau; // filet de securite ultime, cas non prevu par la regle officielle
+                return a.id - b.id; // filet de securite ultime (jamais le niveau, 2026-12-23 : aucun indice de niveau)
             });
         }
         resultat.push.apply(resultat, exAequo);
@@ -8732,6 +8740,19 @@ app.get('/api/tournois/passes/:playerId', (req, res) => {
     }
 });
 
+// Niveau, style de jeu et mise d'energie des joueurs d'un tableau : confidentiels,
+// visibles seulement pour les joueurs du coach qui consulte (meme regle que
+// /api/tournois/fiche/:calendrierId). Fuite signalee par un coach le 2026-12-23 :
+// /api/tournois/:id et /api/pronostics/tournoi/:id renvoyaient ces 3 champs pour
+// TOUT le tableau (SELECT *), lisibles en ouvrant directement l'adresse de l'API.
+function masquerConfidentielTableau(joueurs, userId) {
+    const mesJoueurs = new Set(userId ? db.prepare('SELECT id FROM players WHERE user_id = ?').all(userId).map(function (p) { return p.id; }) : []);
+    joueurs.forEach(function (j) {
+        if (j.est_reel && mesJoueurs.has(j.player_id)) return;
+        j.niveau = null; j.style_choisi = null; j.energie_misee = null;
+    });
+}
+
 app.get('/api/tournois/:id', (req, res) => {
     try {
         const { id } = req.params;
@@ -8776,6 +8797,20 @@ app.get('/api/tournois/:id', (req, res) => {
             m.joueur1_drapeau = drapeau(m.joueur1_nationalite);
             m.joueur2_drapeau = drapeau(m.joueur2_nationalite);
         });
+
+        // Masters (poules) : la page Pronostics reconstruisait les 2 groupes en triant
+        // par niveau - le groupe est desormais donne par le serveur (meme ordre que
+        // groupesPoules), le niveau n'etant plus envoye.
+        if (tournoi.format === 'poules') {
+            const groupes = groupesPoules(tournoi.id);
+            ['A', 'B'].forEach(function (g) {
+                groupes[g].forEach(function (e, i) {
+                    const j = e && joueurs.find(function (x) { return x.id === e.id; });
+                    if (j) { j.groupe = g; j.ordreGroupe = i; }
+                });
+            });
+        }
+        masquerConfidentielTableau(joueurs, req.userId);
 
         res.json({ success: true, tournoi, joueurs, matchs });
     } catch (err) {
@@ -10130,7 +10165,11 @@ app.get('/api/bot/affiches', routeBot(function (req) {
         affiches.sort(function (x, y) { return y.moyenne - x.moyenne; });
         return affiches.map(function (x) { return { tournoi: x.tournoi, tour: x.tour, joueur1: x.joueur1, joueur2: x.joueur2 }; });
     });
-    return { circuit, total: liste.length, affiches: liste.slice(0, entierBot(req.query.limite, 4, 1, 20)) };
+    // Les N affiches au plus haut niveau, mais dans un ordre ALEATOIRE (2026-12-23,
+    // demande explicite) : l'ordre ne doit donner aucun indice sur le niveau des joueurs.
+    const choisies = liste.slice(0, entierBot(req.query.limite, 4, 1, 20));
+    for (let i = choisies.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); const x = choisies[i]; choisies[i] = choisies[k]; choisies[k] = x; }
+    return { circuit, total: liste.length, affiches: choisies };
 }));
 
 // Classement complet. ?type=live (defaut, 52 semaines glissantes) ou race ; ?limite=100
@@ -11208,6 +11247,8 @@ app.get('/api/pronostics/tournoi/:tournoiId', (req, res) => {
                 if (player) e.coachPseudo = nomCoach(player.user_id);
             }
         });
+
+        masquerConfidentielTableau(entrants, userId);
 
         let taillePuissance2 = 1;
         while (taillePuissance2 < tournoi.taille_tableau) taillePuissance2 *= 2;
@@ -12805,8 +12846,12 @@ app.get('/api/matchs/detail/:matchId', (req, res) => {
         // de ce match (un tiers qui consulte un match public d'un autre coach ne doit
         // voir le niveau d'aucun des deux).
         delete match.niveau_adversaire;
+        // Niveaux « points importants » (colonnes ajoutees le 2026-10-01) : meme regle,
+        // oubliees jusqu'ici car lues par le SELECT matchs.* (fuite trouvee le 2026-12-23).
+        delete match.niveau_mental_adversaire;
         if (Number(match.user_id) !== Number(userId)) {
             delete match.niveau_joueur;
+            delete match.niveau_mental_joueur;
         }
 
         res.json({ success: true, match });
@@ -14059,8 +14104,10 @@ function joueursEligiblesNation(circuit, nation) {
     const type = circuit === 'ATP' ? 'joueur' : 'joueuse';
     const reels = db.prepare("SELECT id, user_id, prenom, nom FROM players WHERE statut = 'valide' AND type = ? AND nationalite = ?").all(type, nation)
         .map(function (p) { return { estReel: true, id: p.id, userId: p.user_id, nom: p.prenom + ' ' + p.nom.toUpperCase() }; });
-    const rivaux = db.prepare('SELECT id, nom, niveau FROM classement_joueurs WHERE circuit = ? AND nationalite = ?').all(circuit, nation)
-        .map(function (r) { return { estReel: false, id: r.id, userId: null, nom: r.nom, niveau: r.niveau }; });
+    // Jamais de niveau ici (2026-12-23) : la liste est envoyee telle quelle aux coachs
+    // (GET /api/coupe/tie/:tieId), aucun indice de niveau ne doit en sortir.
+    const rivaux = db.prepare('SELECT id, nom FROM classement_joueurs WHERE circuit = ? AND nationalite = ?').all(circuit, nation)
+        .map(function (r) { return { estReel: false, id: r.id, userId: null, nom: r.nom }; });
     return reels.concat(rivaux);
 }
 
@@ -15048,14 +15095,14 @@ function assurerSurfaceAuto(tie) {
 // surface donnee) - coeur du repli automatique (assurerCompositionAuto) ET de
 // l'apercu de composition non encore soumise (voir compositionPrevue plus bas,
 // GET /api/coupe/tie/:tieId), factorise pour ne pas dupliquer le tri.
+// Classes par CLASSEMENT LIVE depuis le 2026-12-23 (avant : par niveau sur la surface) -
+// la composition probable/automatique est visible de tous, elle ne doit donner aucun
+// indice sur le niveau des joueurs (demande explicite de l'utilisateur).
 function meilleursJoueursNation(circuit, nation, surface) {
-    const eligibles = joueursEligiblesNation(circuit, nation).map(function (j) {
-        if (j.estReel) {
-            const player = db.prepare('SELECT * FROM players WHERE id = ?').get(j.id);
-            return Object.assign({}, j, { niveauApprox: niveauNormal(player, surface) });
-        }
-        return Object.assign({}, j, { niveauApprox: j.niveau });
-    }).sort(function (a, b) { return b.niveauApprox - a.niveauApprox; });
+    const rangs = calculerRangsLiveGlobal(circuit);
+    const rangDe = function (j) { return rangs.get((j.estReel ? 'joueur:' : 'rival:') + j.id) || Infinity; };
+    const eligibles = joueursEligiblesNation(circuit, nation)
+        .sort(function (a, b) { return (rangDe(a) - rangDe(b)) || (a.id - b.id); });
     if (eligibles.length === 0) return null; // ne devrait jamais arriver (assurerRosterMinimalNation garantit au moins 5 joueurs)
     return { a: eligibles[0], b: eligibles[1] || eligibles[0] };
 }

@@ -302,9 +302,13 @@
         // rien n'est jouable/joue au moment du pronostic donc demies/finale restent
         // de simples cases "a determiner".
         function construireBracketPoules(joueurs) {
-            const tries = joueurs.slice().sort(function (a, b) { return b.niveau - a.niveau; });
-            const groupeA = [tries[0], tries[3], tries[4], tries[7]];
-            const groupeB = [tries[1], tries[2], tries[5], tries[6]];
+            // Groupe fourni par le serveur (le niveau n'est plus envoye, 2026-12-23).
+            const duGroupe = function (g) {
+                return joueurs.filter(function (j) { return j.groupe === g; })
+                    .sort(function (a, b) { return a.ordreGroupe - b.ordreGroupe; });
+            };
+            const groupeA = duGroupe('A');
+            const groupeB = duGroupe('B');
 
             function carteGroupe(titre, groupe) {
                 return `
