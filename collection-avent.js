@@ -79,6 +79,15 @@ function maintenant() {
     return new Date();
 }
 
+// Fin des decorations de Noel (2026-12-24, demande explicite de l'utilisateur) :
+// a partir du 1er janvier 2027 a 00h01 (Paris, UTC+1), plus aucun cadre, emoji
+// ni fond de fiche n'est affiche ni activable, sur le site comme dans l'appli.
+// Rien n'est efface en base : cosmetiques (ce que chaque coach a gagne) et
+// cosmetiques_equipes (ce qu'il avait active) restent intacts. Le badge
+// « Avent 2026 » (rubrique Evenements) et les fonds d'ecran restent disponibles.
+const FIN_DECORATIONS_NOEL = new Date(Date.UTC(ANNEE_AVENT, 11, 31, 23, 1, 0));
+function decorationsNoelActives() { return maintenant().getTime() < FIN_DECORATIONS_NOEL.getTime(); }
+
 // Case ouvrable en ce moment (1..25) ou null.
 function caseDuMoment(date) {
     const t = date.getTime();
@@ -413,8 +422,8 @@ module.exports = function installerCollectionAvent(app, db, outils) {
         try {
             const possedes = db.prepare('SELECT code, date_obtention FROM cosmetiques WHERE user_id = ? ORDER BY date_obtention').all(req.userId);
             const equipes = {};
-            db.prepare('SELECT type, code FROM cosmetiques_equipes WHERE user_id = ?').all(req.userId).forEach(function (r) { equipes[r.type] = r.code; });
-            res.json({ success: true, possedes: possedes, equipes: equipes });
+            if (decorationsNoelActives()) db.prepare('SELECT type, code FROM cosmetiques_equipes WHERE user_id = ?').all(req.userId).forEach(function (r) { equipes[r.type] = r.code; });
+            res.json({ success: true, possedes: possedes, equipes: equipes, decorationsActives: decorationsNoelActives() });
         } catch (err) {
             console.error(err);
             res.status(500).json({ error: 'ERREUR : ' + err.message });
@@ -427,6 +436,7 @@ module.exports = function installerCollectionAvent(app, db, outils) {
             const type = String((req.body && req.body.type) || '');
             const code = req.body && req.body.code ? String(req.body.code) : null;
             if (!['cadre', 'emoji', 'fiche'].includes(type)) return res.status(400).json({ error: 'Type de cadeau invalide.' });
+            if (!decorationsNoelActives()) return res.status(400).json({ error: 'Les décorations de Noël sont terminées depuis le 1er janvier : elles restent dans ta collection, mais ne s\'affichent plus.' });
             if (code === null) {
                 db.prepare('DELETE FROM cosmetiques_equipes WHERE user_id = ? AND type = ?').run(req.userId, type);
                 return res.json({ success: true });
@@ -448,7 +458,7 @@ module.exports = function installerCollectionAvent(app, db, outils) {
         const res = {};
         if (!userIds.length) return res;
         const places = userIds.map(function () { return '?'; }).join(',');
-        db.prepare('SELECT user_id, type, code FROM cosmetiques_equipes WHERE user_id IN (' + places + ')')
+        if (decorationsNoelActives()) db.prepare('SELECT user_id, type, code FROM cosmetiques_equipes WHERE user_id IN (' + places + ')')
             .all(...userIds).forEach(function (r) { (res[r.user_id] = res[r.user_id] || {})[r.type] = r.code; });
         // Badges d'evenements (rubrique "Evenements" de la fiche coach, hors records).
         db.prepare("SELECT user_id, code FROM cosmetiques WHERE code LIKE 'badge:%' AND user_id IN (" + places + ')')
