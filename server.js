@@ -10650,8 +10650,8 @@ app.get('/api/annuaire/coachs', (req, res) => {
                 nomTri: nomCoach(userId),
                 avatar: (db.prepare('SELECT avatar_coach FROM users WHERE id = ?').get(userId) || {}).avatar_coach || null,
                 absent: absents.has(userId),
-                joueur: joueur ? { id: joueur.id, prenom: joueur.prenom, nom: joueur.nom, nationalite: joueur.nationalite, drapeau: drapeau(joueur.nationalite), statut: joueur.statut } : null,
-                joueuse: joueuse ? { id: joueuse.id, prenom: joueuse.prenom, nom: joueuse.nom, nationalite: joueuse.nationalite, drapeau: drapeau(joueuse.nationalite), statut: joueuse.statut } : null
+                joueur: joueur ? { id: joueur.id, prenom: joueur.prenom, nom: joueur.nom, nationalite: joueur.nationalite, drapeau: drapeau(joueur.nationalite), statut: joueur.statut, photoAvatar: joueur.photo_avatar || null } : null,
+                joueuse: joueuse ? { id: joueuse.id, prenom: joueuse.prenom, nom: joueuse.nom, nationalite: joueuse.nationalite, drapeau: drapeau(joueuse.nationalite), statut: joueuse.statut, photoAvatar: joueuse.photo_avatar || null } : null
             };
         });
 
@@ -11560,6 +11560,47 @@ app.get('/api/pronostics/vue/:userId/:tournoiId', (req, res) => {
     }
 });
 
+// "Pronos des autres coachs" (2026-12-24, demande explicite de l'utilisateur) :
+// liste des tournois dont les pronostics sont DEJA VISIBLES (meme regle que
+// /api/pronostics/vue : tournoi commence ou termine) et, pour le tournoi choisi,
+// la liste des coachs qui l'ont pronostique. Le contenu d'un prono se lit
+// ensuite via /api/pronostics/vue/:userId/:tournoiId.
+app.get('/api/pronostics/autres', (req, res) => {
+    try {
+        const semaineActuelle = db.prepare('SELECT semaine_actuelle FROM jeu_etat WHERE id = 1').get().semaine_actuelle;
+        const tournois = db.prepare(`
+            SELECT t.id, t.nom, t.circuit, t.categorie, t.semaine, t.statut, t.taille_tableau, t.format, COUNT(p.id) AS nb
+            FROM tournois t JOIN pronostics p ON p.tournoi_id = t.id
+            WHERE NOT (t.statut = 'a_venir' AND ? < t.semaine)
+            GROUP BY t.id
+            ORDER BY t.semaine DESC, CASE WHEN t.categorie IN ('slam', '1000') THEN 0 ELSE 1 END, t.circuit, t.nom
+            LIMIT 80
+        `).all(semaineActuelle).map(function (t) {
+            const phase = phaseAffichee(t.semaine);
+            return {
+                id: t.id, nom: t.nom, circuit: t.circuit, categorie: t.categorie,
+                enCours: t.statut === 'a_venir', type: typePronostic(t), nbPronos: t.nb,
+                numeroSaison: phase.numeroSaison, positionSemaine: positionSemaineAffichee(t.semaine)
+            };
+        });
+
+        let tournoiId = Number(req.query.tournoiId) || null;
+        if (!tournoiId || !tournois.some(function (t) { return t.id === tournoiId; })) {
+            tournoiId = tournois.length ? tournois[0].id : null;
+        }
+        const coachs = tournoiId ? db.prepare('SELECT user_id, points_gagnes FROM pronostics WHERE tournoi_id = ?').all(tournoiId).map(function (r) {
+            return { userId: r.user_id, nom: nomCoach(r.user_id), points: r.points_gagnes, estMoi: Number(r.user_id) === Number(req.userId) };
+        }).sort(function (a, b) {
+            return (b.points || 0) - (a.points || 0) || String(a.nom).localeCompare(String(b.nom), 'fr');
+        }) : [];
+
+        res.json({ success: true, tournois, tournoiId, coachs });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'ERREUR : ' + err.message });
+    }
+});
+
 app.get('/api/pronostics/classement/:userId', (req, res) => {
     try {
         const userId = req.userId;
@@ -11650,8 +11691,8 @@ app.get('/api/coach/:userId', (req, res) => {
             return res.status(404).json({ error: 'Coach introuvable.' });
         }
 
-        const joueur = db.prepare("SELECT id, prenom, nom, nationalite, statut FROM players WHERE user_id = ? AND type = 'joueur'").get(userId);
-        const joueuse = db.prepare("SELECT id, prenom, nom, nationalite, statut FROM players WHERE user_id = ? AND type = 'joueuse'").get(userId);
+        const joueur = db.prepare("SELECT id, prenom, nom, nationalite, statut, photo_avatar FROM players WHERE user_id = ? AND type = 'joueur'").get(userId);
+        const joueuse = db.prepare("SELECT id, prenom, nom, nationalite, statut, photo_avatar FROM players WHERE user_id = ? AND type = 'joueuse'").get(userId);
 
         res.json({
             success: true,
@@ -11659,8 +11700,8 @@ app.get('/api/coach/:userId', (req, res) => {
             pseudo: nomCoach(user.id),
             discord: user.discord || null,
             avatar: user.avatar_coach || null,
-            joueur: joueur ? { id: joueur.id, prenom: joueur.prenom, nom: joueur.nom, nationalite: joueur.nationalite, drapeau: drapeau(joueur.nationalite), statut: joueur.statut } : null,
-            joueuse: joueuse ? { id: joueuse.id, prenom: joueuse.prenom, nom: joueuse.nom, nationalite: joueuse.nationalite, drapeau: drapeau(joueuse.nationalite), statut: joueuse.statut } : null,
+            joueur: joueur ? { id: joueur.id, prenom: joueur.prenom, nom: joueur.nom, nationalite: joueur.nationalite, drapeau: drapeau(joueur.nationalite), statut: joueur.statut, photoAvatar: joueur.photo_avatar || null } : null,
+            joueuse: joueuse ? { id: joueuse.id, prenom: joueuse.prenom, nom: joueuse.nom, nationalite: joueuse.nationalite, drapeau: drapeau(joueuse.nationalite), statut: joueuse.statut, photoAvatar: joueuse.photo_avatar || null } : null,
             palmares: palmaresCoach(joueur ? joueur.id : null, joueuse ? joueuse.id : null),
             pronosHistorique: {
                 atp: historiquePronosCoach(userId, 'ATP'),

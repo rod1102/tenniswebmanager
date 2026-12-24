@@ -315,7 +315,9 @@
 
             return `
                 <div class="player-summary" style="text-align:center;" data-fiche-coach="${userId}">
-                    <div class="player-avatar" style="margin:0 auto 14px;" data-cadre-coach="${userId}"><img src="${icone}" alt=""></div>
+                    ${player.photo_avatar
+                        ? `<div class="player-avatar" style="margin:0 auto 14px; width:110px; height:110px;" data-cadre-coach="${userId}"><img src="${player.photo_avatar}" alt="" style="width:100%; height:100%; object-fit:cover; object-position:center 15%;"></div>`
+                        : `<div class="player-avatar" style="margin:0 auto 14px;" data-cadre-coach="${userId}"><img src="${icone}" alt=""></div>`}
                     <div class="player-summary-type">${label}</div>
                     <div class="player-summary-name">${formaterNom(player.prenom, player.nom)}</div>
                     <p class="match-hint" style="margin:8px 0 16px;">${flagImg(player.drapeau)} ${player.nationalite}</p>

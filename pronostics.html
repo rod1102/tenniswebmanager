@@ -51,6 +51,7 @@
             <div style="text-align:center; margin-bottom:16px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
                 <button class="cta cta-secondary" id="bareme-btn" style="padding:9px 18px; font-size:0.82rem;">Barème des points</button>
                 <button class="cta cta-secondary" id="historique-btn" style="padding:9px 18px; font-size:0.82rem;">Mes anciens pronos</button>
+                <button class="cta cta-primary" id="autres-btn" style="padding:9px 18px; font-size:0.82rem;">Pronos des autres coachs</button>
             </div>
 
             <div class="tabs-nav" id="tabs-nav"></div>
@@ -722,6 +723,111 @@
             }).join('');
         }
         document.getElementById('historique-btn').addEventListener('click', ouvrirHistorique);
+
+        // ---------- Pronos des autres coachs (2026-12-24) ----------
+        // Tableau theorique de chaque coach pour un tournoi deja commence, en
+        // changeant de coach d'un clic (liste deroulante + fleches).
+        function echapperHtml(t) {
+            return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+        }
+        const COULEUR_ETAT = { juste: '#5CC57F', faux: '#E24B4A', en_cours: '#C4CDD6' };
+        function ligneChoix(c) {
+            if (!c) return '<div class="bracket-match-row"><span class="bracket-joueur bracket-tbd">—</span></div>';
+            const style = 'color:' + (COULEUR_ETAT[c.etat] || COULEUR_ETAT.en_cours) + ';' + (c.etat === 'faux' ? 'text-decoration:line-through;' : '') + (c.etat === 'juste' ? 'font-weight:700;' : '');
+            const signe = c.etat === 'juste' ? ' ✓' : (c.etat === 'faux' ? ' ✗' : '');
+            return `<div class="bracket-match-row"><span class="bracket-joueur" style="${style}">${c.drapeau ? flagImg(c.drapeau) + ' ' : ''}${echapperHtml(formaterNomComplet(c.nom))}${signe}</span></div>`;
+        }
+        function tableauTheorique(vue) {
+            const vainqueur = `
+                <div class="bracket-round bracket-round-vainqueur">
+                    <div class="bracket-round-title">Vainqueur</div>
+                    <div class="bracket-match-wrap"><div class="bracket-match bracket-match-final">${ligneChoix(vue.vainqueur)}</div></div>
+                </div>`;
+            if (vue.type !== 'cascade') return `<div class="bracket" style="justify-content:center;">${vainqueur}</div>`;
+            const colonnes = vue.tours.map(function (tour) {
+                let html = '';
+                for (let i = 0; i < Math.max(tour.choix.length, 1); i += 2) {
+                    html += `<div class="bracket-match-wrap"><div class="bracket-match">${ligneChoix(tour.choix[i])}${ligneChoix(tour.choix[i + 1])}</div></div>`;
+                }
+                return `<div class="bracket-round"><div class="bracket-round-title">${echapperHtml(tour.libelle)}</div>${html}</div>`;
+            }).join('');
+            return `<div class="bracket">${colonnes}${vainqueur}</div>`;
+        }
+
+        async function ouvrirAutresPronos() {
+            const overlay = document.createElement('div');
+            overlay.className = 'dispo-blocage-overlay';
+            overlay.innerHTML = `
+                <div class="dispo-blocage-box" style="max-width:1240px;">
+                    <div class="stats-header" style="margin-top:0;">Pronos des autres coachs</div>
+                    <div id="autres-filtres" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px;"></div>
+                    <div id="autres-contenu"><p class="match-hint">Chargement...</p></div>
+                    <button class="cta cta-secondary" id="autres-fermer" style="margin-top:18px; padding:8px 16px; font-size:0.8rem;">Fermer</button>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+            overlay.addEventListener('click', function (e) { if (e.target === overlay) overlay.remove(); });
+            document.getElementById('autres-fermer').addEventListener('click', function () { overlay.remove(); });
+            const filtres = document.getElementById('autres-filtres');
+            const contenu = document.getElementById('autres-contenu');
+            let coachs = [];
+            let indexCoach = 0;
+
+            async function chargerTournoi(tournoiId) {
+                contenu.innerHTML = '<p class="match-hint">Chargement...</p>';
+                const r = await fetch('/api/pronostics/autres' + (tournoiId ? '?tournoiId=' + tournoiId : ''));
+                const data = await r.json();
+                if (!r.ok) { contenu.innerHTML = '<p class="match-hint">' + echapperHtml(data.error || 'Impossible de charger.') + '</p>'; return; }
+                if (!data.tournois.length) { filtres.innerHTML = ''; contenu.innerHTML = '<p class="match-hint">Aucun pronostic visible pour l\'instant : ceux des autres coachs apparaissent dès le début du tournoi.</p>'; return; }
+                coachs = data.coachs;
+                // On commence sur le premier coach qui n'est pas soi-meme.
+                indexCoach = Math.max(0, coachs.findIndex(function (c) { return !c.estMoi; }));
+                const style = 'padding:8px 10px; border-radius:8px; background:#0b1220; color:#F5F7FA; border:1px solid rgba(255,255,255,0.2); font:inherit;';
+                filtres.innerHTML = `
+                    <select id="autres-tournoi" style="${style} max-width:100%;">
+                        ${data.tournois.map(function (t) {
+                            return `<option value="${t.id}"${t.id === data.tournoiId ? ' selected' : ''}>${echapperHtml(t.nom)} (${t.circuit} · ${LABELS_CATEGORIE[t.categorie] || t.categorie}) · S${t.positionSemaine || '?'} saison ${t.numeroSaison}${t.enCours ? ' · en cours' : ''} · ${t.nbPronos} prono${t.nbPronos > 1 ? 's' : ''}</option>`;
+                        }).join('')}
+                    </select>
+                    <span style="display:inline-flex; gap:6px; align-items:center;">
+                        <button type="button" class="cta cta-secondary" id="autres-prec" style="padding:7px 12px; font-size:0.85rem;" aria-label="Coach précédent">◀</button>
+                        <select id="autres-coach" style="${style}">
+                            ${coachs.map(function (c, i) { return `<option value="${i}">${echapperHtml(c.nom)}${c.estMoi ? ' (toi)' : ''} · ${c.points == null ? 'en attente' : c.points + ' pt' + (c.points > 1 ? 's' : '')}</option>`; }).join('')}
+                        </select>
+                        <button type="button" class="cta cta-secondary" id="autres-suiv" style="padding:7px 12px; font-size:0.85rem;" aria-label="Coach suivant">▶</button>
+                    </span>
+                `;
+                document.getElementById('autres-tournoi').addEventListener('change', function () { chargerTournoi(this.value); });
+                document.getElementById('autres-coach').addEventListener('change', function () { indexCoach = Number(this.value); afficherCoach(); });
+                document.getElementById('autres-prec').addEventListener('click', function () { indexCoach = (indexCoach - 1 + coachs.length) % coachs.length; afficherCoach(); });
+                document.getElementById('autres-suiv').addEventListener('click', function () { indexCoach = (indexCoach + 1) % coachs.length; afficherCoach(); });
+                afficherCoach(data.tournoiId);
+            }
+
+            let tournoiCourant = null;
+            async function afficherCoach(tournoiId) {
+                if (tournoiId) tournoiCourant = tournoiId;
+                const coach = coachs[indexCoach];
+                if (!coach) { contenu.innerHTML = '<p class="match-hint">Aucun pronostic sur ce tournoi.</p>'; return; }
+                document.getElementById('autres-coach').value = String(indexCoach);
+                contenu.innerHTML = '<p class="match-hint">Chargement...</p>';
+                const r = await fetch('/api/pronostics/vue/' + coach.userId + '/' + tournoiCourant);
+                const vue = await r.json();
+                if (coachs[indexCoach] !== coach) return; // un autre coach a ete choisi entre-temps
+                if (!r.ok) { contenu.innerHTML = '<p class="match-hint">' + echapperHtml(vue.error || 'Impossible de charger ce pronostic.') + '</p>'; return; }
+                contenu.innerHTML = `
+                    <p style="margin:0 0 12px;">
+                        <a href="coach.html?id=${coach.userId}" style="color:#D4F000; font-weight:700;">${echapperHtml(vue.coach)}</a>
+                        · ${vue.pointsGagnes == null ? '<span class="match-hint">points en attente</span>' : '<strong>' + vue.pointsGagnes + ' pt' + (vue.pointsGagnes > 1 ? 's' : '') + '</strong>'}
+                        <span class="match-hint" style="margin-left:8px;"><span style="color:#5CC57F;">✓ juste</span> · <span style="color:#E24B4A;">✗ faux</span> · en lice</span>
+                    </p>
+                    ${tableauTheorique(vue)}
+                `;
+            }
+
+            chargerTournoi(null);
+        }
+        document.getElementById('autres-btn').addEventListener('click', ouvrirAutresPronos);
 
         document.getElementById('nav-toggle').addEventListener('click', function (e) {
             e.stopPropagation();

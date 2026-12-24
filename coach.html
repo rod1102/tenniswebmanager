@@ -42,16 +42,16 @@
             <h1 class="dashboard-title" id="coach-titre">Coach</h1>
 
             <div class="tabs-nav" id="tabs-nav">
-                <button class="tab-btn active" data-tab="infos">Infos</button>
-                <button class="tab-btn" data-tab="personnages">Personnages</button>
+                <button class="tab-btn" data-tab="infos">Infos</button>
+                <button class="tab-btn active" data-tab="personnages">Personnages</button>
                 <button class="tab-btn" data-tab="palmares">Palmarès</button>
                 <button class="tab-btn" data-tab="pronostics">Pronostics</button>
                 <button class="tab-btn" data-tab="badges">Badges</button>
                 <button class="tab-btn" data-tab="collection">Collection</button>
             </div>
 
-            <div class="tab-panel" id="tab-infos"></div>
-            <div class="tab-panel" id="tab-personnages" style="display:none;"></div>
+            <div class="tab-panel" id="tab-infos" style="display:none;"></div>
+            <div class="tab-panel" id="tab-personnages"></div>
             <div class="tab-panel" id="tab-palmares" style="display:none;"></div>
             <div class="tab-panel" id="tab-pronostics" style="display:none;"></div>
             <div class="tab-panel" id="tab-badges" style="display:none;"></div>
@@ -182,6 +182,14 @@
             });
         }
 
+        // Photo du personnage (si son coach en a mis une), sinon l'icone generique.
+        function avatarPersonnage(player, icone, idCoach) {
+            if (!player || !player.photoAvatar) {
+                return `<div class="player-avatar" style="margin:0 auto 14px;" data-cadre-coach="${idCoach}"><img src="${icone}" alt=""></div>`;
+            }
+            return `<div class="player-avatar" style="margin:0 auto 14px; width:110px; height:110px;" data-cadre-coach="${idCoach}"><img src="${player.photoAvatar}" alt="" style="width:100%; height:100%; object-fit:cover; object-position:center 15%;"></div>`;
+        }
+
         function carteJoueurLien(type, player) {
             const label = type === 'joueur' ? 'Joueur ATP' : 'Joueuse WTA';
             const icone = type === 'joueur' ? 'icone-joueur.png' : 'icone-joueuse.png';
@@ -202,7 +210,7 @@
 
             return `
                 <div class="player-summary" style="text-align:center;" data-fiche-coach="${coachId}">
-                    <div class="player-avatar" style="margin:0 auto 14px;" data-cadre-coach="${coachId}"><img src="${icone}" alt=""></div>
+                    ${avatarPersonnage(player, icone, coachId)}
                     <div class="player-summary-type">${label}</div>
                     <div class="player-summary-name">${formaterNom(player.prenom, player.nom)}</div>
                     <p class="match-hint" style="margin:8px 0 0;">${flagImg(player.drapeau)} ${player.nationalite}</p>
