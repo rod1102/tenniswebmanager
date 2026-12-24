@@ -133,13 +133,17 @@
             ['Énergie', bar('Énergie'), 100, '#62b0ff', 'sur 100'],
             ['Usure', bar('Usure'), 100, '#ff9a62', 'sur 100']
         ].map(([n, v, m, c, s]) => `<div>${jauge(v, m, c)}<span><b>${n}</b><small>${s}</small></span></div>`).join(''));
-        $('#rf-hero').replaceChildren(hero, jauges);
+        // niveau par surface + automatismes, discret sous les jauges (2026-12-24, demande utilisateur)
+        const bandeNiv = el('rf-niv-bande');
+        $('#rf-hero').replaceChildren(hero, jauges, bandeNiv);
         drapeauHero(hero);
         const nomHero = sansAcc((hero.querySelector('.player-summary-name') || {}).textContent);
         if (uid) (mesJoueursRf ??= fetch('/api/joueurs/' + uid).then(r => r.json()).then(d => d.players || []).catch(() => [])).then(l => {
             const p = l.find(x => sansAcc(x.prenom + ' ' + x.nom) === nomHero);
             const r = hero.querySelector('.rf-rangs');
             if (p && r) flechesRangs(r, 'joueur:' + p.id, [p.type === 'joueuse' ? 'WTA' : 'ATP']);
+            if (p && p.surface_dur_niveau != null) bandeNiv.innerHTML = [['dur', 'Dur'], ['terre', 'Terre'], ['herbe', 'Herbe']].map(([k, t]) =>
+                `<span class="s-${k}" title="Niveau de jeu sur ${t === 'Terre' ? 'terre battue' : t.toLowerCase()} (points ordinaires) et automatismes (sur 30)">${t} <b>${Math.round(p['surface_' + k + '_niveau'])}</b><small>auto ${p['surface_' + k + '_automatismes'] || 0}/30</small></span>`).join('');
         });
 
         const niveaux = $('#rf-niveaux'), capitaine = tete.find(n => n.id === 'capitaine-zone');
