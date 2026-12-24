@@ -145,7 +145,7 @@
             if (p && p.surface_dur_niveau != null) bandeNiv.innerHTML = [['dur', 'Dur'], ['terre', 'Terre battue'], ['herbe', 'Herbe']].map(([k, t]) => {
                 const a = Math.max(0, Math.min(30, Math.round(p['surface_' + k + '_automatismes'] || 0)));
                 return `<div class="s-${k}" title="Niveau de jeu sur ${t.toLowerCase()} (points ordinaires). Automatismes : ${a} sur 30 (+3 par match, +15 par entraînement sur la surface, -5 par semaine sans y jouer).">`
-                    + `<span class="rf-nb-t"><small>${t}</small><b>${Math.round(p['surface_' + k + '_niveau'])}</b></span>`
+                    + `<span class="rf-nb-t"><small>${t}</small><b>${Number(p['surface_' + k + '_niveau'])}</b></span>`
                     + `<span class="rf-nb-a"><small>Automatismes <strong>${a}</strong></small><i><u style="width:${(a / 30 * 100).toFixed(1)}%"></u></i></span></div>`;
             }).join('');
         });
