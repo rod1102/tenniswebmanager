@@ -13,14 +13,14 @@ const PAGES = ['joueur', 'planification-saison', 'tournois', 'tournoi-detail', '
     'presse', 'presse-detail', 'annuaire', 'capitanat', 'statistiques', 'collection', 'regles', 'admin', 'adversaire',
     'coach', 'pays', 'coupe', 'coupe-tableau', 'connexion', 'inscription', 'creation-joueurs', 'mot-de-passe-oublie',
     'reinitialiser-mot-de-passe', 'confidentialite', 'scouting', 'scouting-joueur', 'scouting-simulation',
-    'forum', 'ma-semaine', 'tenue-et-style']; // tenue-et-style : refonte/tenue-et-style.html (personnage 3D personnalisable, 2026-12-22) ; pages propres a la refonte : refonte/forum.html (relie a Discord, forum-discord.js) et refonte/ma-semaine.html (« Ma semaine », seulement depuis l'accueil)
+    'forum', 'ma-semaine']; // « Tenue et style » (refonte/tenue-et-style.html, 2026-12-22) retiree du menu et des pages le 2026-12-24 (demande utilisateur) ; fichiers et players.apparence gardes ; pages propres a la refonte : refonte/forum.html (relie a Discord, forum-discord.js) et refonte/ma-semaine.html (« Ma semaine », seulement depuis l'accueil)
 
 const DISCORD = 'https://discord.gg/G4NrCJQaxC';
 // Memes groupes et memes icones que la version ordinateur de l'appli (menu a gauche).
 const MENU = [
     // 1er groupe : titre cache dans le menu de gauche (ce sont les pages de tous les jours)
     ['Mon équipe', [['Accueil', './', 'accueil'], ['Mes joueurs', 'joueur', 'joueurs'], ['Planifier la saison', 'planification-saison', 'plan'],
-        ['Tenue et style', 'tenue-et-style', 'cintre'], ['Résultats', 'matchs', 'matchs']]],
+        ['Résultats', 'matchs', 'matchs']]],
     ['Le circuit', [['Calendrier', 'tournois', 'tournois'], ['Classements', 'classements', 'podium'],
         ['Coupe Davis et BJK Cup', 'coupe-tableau', 'coupe'], ['Capitanat', 'capitanat', 'drapeau', 'rf-capitaine'], ['Statistiques', 'statistiques', 'stats']]],
     ['Communauté', [['Forum', 'forum', 'forum'], ['Presse', 'presse', 'journal'], ['Pronostics', 'pronostics', 'medaille'], ['Annuaire', 'annuaire', 'livre']]], // Discord : lien a cote du titre du Forum (2026-12-20)
