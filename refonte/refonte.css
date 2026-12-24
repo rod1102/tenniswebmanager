@@ -1007,10 +1007,19 @@ a.rf-an-j:hover span{color:var(--lime)}
 .rf .rf-bd-barre{width:100%;max-width:160px;height:6px;border-radius:99px;background:#ffffff1a;overflow:hidden}
 .rf .rf-bd-barre i{display:block;height:100%;border-radius:99px;background:var(--b,var(--lime))}
 @media(max-width:640px){.rf .badge-grid{grid-template-columns:1fr 1fr;gap:10px}.rf .badge-card{padding:16px 10px}.rf .rf-bd-ecu{width:68px;height:76px}.rf .badge-card-nom{font-size:18px!important}}
-/* Niveau par surface + automatismes sous les jauges de Mes joueurs (2026-12-24) : discret */
-.rf-niv-bande{display:flex;flex-wrap:wrap;gap:8px;margin:-8px 0 20px}
+/* Niveau par surface + automatismes sous les jauges de Mes joueurs (2026-12-24) :
+   3 cartes aux couleurs des surfaces, sur toute la largeur */
+.rf-niv-bande{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:-8px 0 22px}
 .rf-niv-bande:empty{display:none}
-.rf-niv-bande span{display:inline-flex;align-items:baseline;gap:7px;background:var(--bloc);border-radius:999px;padding:6px 14px 6px 11px;font-size:13.5px;font-weight:600;color:var(--doux);box-shadow:inset 4px 0 0 var(--c)}
-.rf-niv-bande b{font:700 17px/1 var(--t);color:var(--txt)}
-.rf-niv-bande small{font-size:12px;font-weight:500;color:var(--doux);opacity:.85}
+.rf-niv-bande>div{background:var(--c);border-radius:16px;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:16px;color:#fff;box-shadow:inset 0 -3px 0 #0002}
+.rf-nb-t{display:flex;align-items:baseline;gap:10px}
+.rf-nb-t small{font-size:14px;font-weight:700;opacity:.9}
+.rf-nb-t b{font:900 30px/1 var(--t);letter-spacing:.01em}
+.rf-nb-a{display:grid;gap:5px;min-width:0;flex:0 1 150px}
+.rf-nb-a small{font-size:12.5px;font-weight:500;opacity:.88;white-space:nowrap}
+.rf-nb-a strong{font-weight:700;opacity:1}
+.rf-nb-a i{display:block;height:6px;border-radius:3px;background:#0000003d;overflow:hidden}
+.rf-nb-a u{display:block;height:100%;border-radius:3px;background:#fff;text-decoration:none}
 .rf-niv-bande .s-dur{--c:var(--dur)}.rf-niv-bande .s-terre{--c:var(--terre)}.rf-niv-bande .s-herbe{--c:var(--herbe)}
+@media(max-width:760px){.rf-niv-bande{gap:8px;margin-top:-6px}.rf-niv-bande>div{flex-direction:column;align-items:stretch;gap:8px;padding:10px 11px}
+.rf-nb-t{flex-direction:column;gap:2px}.rf-nb-t small{font-size:12.5px}.rf-nb-t b{font-size:26px}.rf-nb-a{flex:none}.rf-nb-a small{font-size:11.5px}}

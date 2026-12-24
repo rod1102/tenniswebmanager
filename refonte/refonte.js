@@ -142,8 +142,12 @@
             const p = l.find(x => sansAcc(x.prenom + ' ' + x.nom) === nomHero);
             const r = hero.querySelector('.rf-rangs');
             if (p && r) flechesRangs(r, 'joueur:' + p.id, [p.type === 'joueuse' ? 'WTA' : 'ATP']);
-            if (p && p.surface_dur_niveau != null) bandeNiv.innerHTML = [['dur', 'Dur'], ['terre', 'Terre'], ['herbe', 'Herbe']].map(([k, t]) =>
-                `<span class="s-${k}" title="Niveau de jeu sur ${t === 'Terre' ? 'terre battue' : t.toLowerCase()} (points ordinaires) et automatismes (sur 30)">${t} <b>${Math.round(p['surface_' + k + '_niveau'])}</b><small>auto ${p['surface_' + k + '_automatismes'] || 0}/30</small></span>`).join('');
+            if (p && p.surface_dur_niveau != null) bandeNiv.innerHTML = [['dur', 'Dur'], ['terre', 'Terre battue'], ['herbe', 'Herbe']].map(([k, t]) => {
+                const a = Math.max(0, Math.min(30, Math.round(p['surface_' + k + '_automatismes'] || 0)));
+                return `<div class="s-${k}" title="Niveau de jeu sur ${t.toLowerCase()} (points ordinaires). Automatismes : ${a} sur 30 (+3 par match, +15 par entraînement sur la surface, -5 par semaine sans y jouer).">`
+                    + `<span class="rf-nb-t"><small>${t}</small><b>${Math.round(p['surface_' + k + '_niveau'])}</b></span>`
+                    + `<span class="rf-nb-a"><small>Automatismes <strong>${a}</strong></small><i><u style="width:${(a / 30 * 100).toFixed(1)}%"></u></i></span></div>`;
+            }).join('');
         });
 
         const niveaux = $('#rf-niveaux'), capitaine = tete.find(n => n.id === 'capitaine-zone');
