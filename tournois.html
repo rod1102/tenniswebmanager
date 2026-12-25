@@ -88,6 +88,47 @@
     </div>
 
     <script>
+        // Date reelle de chaque semaine de jeu a cote de son numero (2026-12-25) :
+        // « Semaine 34 · lun. 29 → jeu. 1 janv. » (lundi/jeudi 8h, heure de Paris).
+        let datesSemainesPromesse = null;
+        function formaterJourParis(iso, avecMois) {
+            const o = { timeZone: 'Europe/Paris', weekday: 'short', day: 'numeric' };
+            if (avecMois) o.month = 'short';
+            return new Date(iso).toLocaleDateString('fr-FR', o);
+        }
+        function libelleDatesSemaine(d) {
+            const moisDebut = new Date(d.debut).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', month: 'numeric' });
+            const moisFin = new Date(d.fin).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris', month: 'numeric' });
+            return formaterJourParis(d.debut, moisDebut !== moisFin) + ' → ' + formaterJourParis(d.fin, true);
+        }
+        async function poserDatesSemaines() {
+            // .rf-ca-date : version /abcef/ du calendrier (refonte.js remplace les en-tetes)
+            const entetes = Array.prototype.filter.call(document.querySelectorAll('.tournoi-semaine-header[data-sem], .rf-ca-date[data-sem]'), function (e) { return !e.dataset.dateFaite; });
+            if (!entetes.length) return;
+            const nums = entetes.map(function (e) { return Number(e.dataset.sem); }).filter(function (n) { return n > 0; });
+            const de = Math.min.apply(null, nums), a = Math.max.apply(null, nums);
+            try {
+                if (!datesSemainesPromesse || datesSemainesPromesse.de > de || datesSemainesPromesse.a < a) {
+                    const p = fetch('/api/semaines/dates?de=' + de + '&a=' + a).then(function (r) { return r.json(); });
+                    datesSemainesPromesse = { de: de, a: a, p: p };
+                }
+                const data = await datesSemainesPromesse.p;
+                entetes.forEach(function (e) {
+                    const d = data.dates && data.dates[e.dataset.sem];
+                    if (!d || e.dataset.dateFaite) return;
+                    e.dataset.dateFaite = '1';
+                    if (e.classList.contains('rf-ca-date')) { e.textContent = libelleDatesSemaine(d); return; }
+                    const span = document.createElement('span');
+                    span.className = 'semaine-dates';
+                    span.style.cssText = 'font-weight:400; opacity:0.75; margin-left:8px; text-transform:none; letter-spacing:0;';
+                    span.textContent = '· ' + libelleDatesSemaine(d);
+                    e.appendChild(span);
+                });
+            } catch (err) { /* pas de date : le calendrier reste utilisable */ }
+        }
+        // Les vues du calendrier se redessinent a plusieurs endroits : on observe la page.
+        new MutationObserver(function () { poserDatesSemaines(); }).observe(document.documentElement, { childList: true, subtree: true });
+
         const userId = localStorage.getItem('currentUserId');
 
         if (!userId) {
@@ -376,6 +417,7 @@
                 const enTete = document.createElement('div');
                 enTete.className = 'tournoi-semaine-header';
                 enTete.textContent = 'Semaine ' + parSemaine[semaine][0].positionSemaine;
+                enTete.dataset.sem = semaine;
                 container.appendChild(enTete);
 
                 const grille = document.createElement('div');
@@ -435,6 +477,7 @@
                 const enTete = document.createElement('div');
                 enTete.className = 'tournoi-semaine-header';
                 enTete.textContent = 'Semaine ' + parSemaine[semaine][0].positionSemaine;
+                enTete.dataset.sem = semaine;
                 container.appendChild(enTete);
 
                 const grille = document.createElement('div');
@@ -618,6 +661,7 @@
                     enTete.className = 'tournoi-semaine-header';
                     enTete.textContent = 'Semaine ' + (pos || '?');
                 }
+                enTete.dataset.sem = sem;
                 vue.appendChild(enTete);
                 const grille = document.createElement('div');
                 grille.className = 'tournoi-grid';
@@ -724,7 +768,7 @@
         })();
     </script>
     <script src="retour.js?v=20260829"></script>
-    <script src="cloche.js?v=20261204c"></script>
+    <script src="cloche.js?v=20261225"></script>
     <script src="cadeaux.js?v=20261126b"></script>
     <script src="cosmetiques.js?v=20261202"></script>
     <script src="theme-saison.js?v=20261219"></script>

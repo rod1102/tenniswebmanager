@@ -151,14 +151,21 @@
 
         var zone = document.createElement('div');
         zone.className = 'cloche-zone';
+        zone.style.display = 'flex';
+        zone.style.alignItems = 'center';
+        zone.style.gap = '8px';
         zone.innerHTML =
+            // Loupe de recherche (2026-12-25) : joueurs, coachs, tournois, pays
+            '<button type="button" class="cloche-bouton loupe-bouton" aria-label="Rechercher un joueur, un coach, un tournoi">' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>' +
             '<button type="button" class="cloche-bouton" aria-haspopup="true" aria-expanded="false" aria-label="Notifications">' +
             '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z"/></svg>' +
             '<span class="cloche-compteur" style="display:none;">0</span></button>' +
             '<div class="cloche-panneau" role="menu"></div>';
         ligne.appendChild(zone);
 
-        bouton = zone.querySelector('.cloche-bouton');
+        bouton = zone.querySelector('.cloche-bouton:not(.loupe-bouton)');
+        zone.querySelector('.loupe-bouton').addEventListener('click', function (e) { e.stopPropagation(); ouvrirRecherche(); });
         compteur = zone.querySelector('.cloche-compteur');
         panneau = zone.querySelector('.cloche-panneau');
 
@@ -200,6 +207,85 @@
         charger();
         setInterval(function () { if (!document.hidden) charger(); }, 120000);
         document.addEventListener('visibilitychange', function () { if (!document.hidden) charger(); });
+    }
+
+    /* ---------- Loupe de recherche (2026-12-25) ---------- */
+    function echap(t) {
+        return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+    }
+    function drapeauImg(code) {
+        return code && /^[a-z-]+$/.test(code) ? '<img src="https://flagcdn.com/24x18/' + code + '.png" alt="" style="width:20px;height:15px;border-radius:2px;flex:none;">' : '<span style="width:20px;flex:none;"></span>';
+    }
+    // « Prénom NOM » comme partout sur le site (le nom de famille en majuscules)
+    function nomJoueur(n) {
+        var t = String(n || '').trim(), i = t.indexOf(' ');
+        return i < 0 ? t.toUpperCase() : t.slice(0, i) + ' ' + t.slice(i + 1).toUpperCase();
+    }
+    var CATEGORIES = { '250': '250', '500': '500', '1000': 'Masters 1000', slam: 'Grand Chelem', finals: 'Masters' };
+    function ouvrirRecherche() {
+        if (document.querySelector('.recherche-fond')) return;
+        var fond = document.createElement('div');
+        fond.className = 'recherche-fond';
+        fond.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(6,12,24,0.88);display:flex;justify-content:center;align-items:flex-start;padding:8vh 14px 14px;';
+        fond.innerHTML =
+            '<div role="dialog" aria-label="Recherche" style="width:100%;max-width:620px;background:#0F1D33;border:1px solid rgba(255,255,255,0.14);border-radius:18px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,0.5);font-family:inherit;color:#F5F7FA;">' +
+            '<div style="display:flex;gap:10px;align-items:center;">' +
+            '<input type="search" class="recherche-champ" placeholder="Joueur, coach, tournoi, pays…" autocomplete="off" style="flex:1;min-width:0;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.22);background:#0A1628;color:#F5F7FA;font:inherit;font-size:1rem;">' +
+            '<button type="button" class="recherche-fermer" aria-label="Fermer" style="border:0;background:none;color:#C4CDD6;font-size:1.6rem;line-height:1;cursor:pointer;padding:4px 8px;">×</button></div>' +
+            '<div class="recherche-resultats" style="margin-top:12px;max-height:62vh;overflow-y:auto;"><p style="color:#8B98A5;font-size:0.9rem;margin:8px 4px;">Tape au moins 2 lettres.</p></div></div>';
+        document.body.appendChild(fond);
+        var champ = fond.querySelector('.recherche-champ');
+        var zoneRes = fond.querySelector('.recherche-resultats');
+        function fermerRecherche() { fond.remove(); document.removeEventListener('keydown', surTouche); }
+        function surTouche(e) { if (e.key === 'Escape') fermerRecherche(); }
+        document.addEventListener('keydown', surTouche);
+        fond.addEventListener('click', function (e) { if (e.target === fond) fermerRecherche(); });
+        fond.querySelector('.recherche-fermer').addEventListener('click', fermerRecherche);
+        champ.focus();
+        var minuteur = null, numero = 0;
+        champ.addEventListener('input', function () {
+            clearTimeout(minuteur);
+            minuteur = setTimeout(chercher, 220);
+        });
+        champ.addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter') return;
+            var premier = zoneRes.querySelector('a');
+            if (premier) location.href = premier.getAttribute('href');
+        });
+        function ligne(href, gauche, titre, sous) {
+            return '<a href="' + href + '" style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;color:#F5F7FA;text-decoration:none;" onmouseover="this.style.background=\'rgba(255,255,255,0.07)\'" onmouseout="this.style.background=\'none\'">' +
+                gauche + '<span style="min-width:0;"><b style="display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + titre + '</b>' +
+                (sous ? '<small style="color:#8B98A5;">' + sous + '</small>' : '') + '</span></a>';
+        }
+        function bloc(titre, html) {
+            return html ? '<div style="margin-bottom:10px;"><div style="font-size:0.72rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#D4F000;margin:6px 10px;">' + titre + '</div>' + html + '</div>' : '';
+        }
+        function chercher() {
+            var q = champ.value.trim();
+            if (q.length < 2) { zoneRes.innerHTML = '<p style="color:#8B98A5;font-size:0.9rem;margin:8px 4px;">Tape au moins 2 lettres.</p>'; return; }
+            var n = ++numero;
+            fetch('/api/recherche?q=' + encodeURIComponent(q)).then(function (r) { return r.json(); }).then(function (d) {
+                if (n !== numero) return;
+                var html = bloc('Joueurs', (d.joueurs || []).map(function (j) {
+                    var href = 'adversaire.html?type=' + (j.type === 'reel' ? 'reel' : 'rival') + '&id=' + j.id;
+                    var sous = j.circuit + (j.nationalite ? ' · ' + echap(j.nationalite) : '') + (j.coach ? ' · coach ' + echap(j.coach) : ' · bot');
+                    return ligne(href, drapeauImg(j.drapeau), echap(nomJoueur(j.nom)), sous);
+                }).join('')) +
+                bloc('Coachs', (d.coachs || []).map(function (c) {
+                    return ligne('coach.html?id=' + c.id, '<span style="width:20px;flex:none;text-align:center;">👤</span>', echap(c.nom), '');
+                }).join('')) +
+                bloc('Tournois', (d.tournois || []).map(function (t) {
+                    var href = t.semaine ? 'tournoi-detail.html?calendrierId=' + encodeURIComponent(t.calendrierId) + '&semaine=' + t.semaine : 'tournois.html';
+                    return ligne(href, drapeauImg(t.drapeau), echap(t.nom), t.circuit + ' · ' + (CATEGORIES[t.categorie] || t.categorie) + ' · semaine ' + t.positionSemaine + (t.semaine ? '' : ' · pas encore joué'));
+                }).join('')) +
+                bloc('Pays', (d.pays || []).map(function (p) {
+                    return ligne('pays.html?nation=' + encodeURIComponent(p.nom), drapeauImg(p.drapeau), echap(p.nom), '');
+                }).join(''));
+                zoneRes.innerHTML = html || '<p style="color:#8B98A5;font-size:0.9rem;margin:8px 4px;">Aucun résultat.</p>';
+            }).catch(function () {
+                if (n === numero) zoneRes.innerHTML = '<p style="color:#8B98A5;font-size:0.9rem;margin:8px 4px;">Recherche indisponible pour le moment.</p>';
+            });
+        }
     }
 
     if (document.readyState === 'loading') {

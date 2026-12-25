@@ -34,7 +34,7 @@ html:not(.co) .nc,html.co .nv{display:none!important}
 :is(a,button,summary,select,input,textarea):focus-visible{outline:3px solid #fff;outline-offset:2px}
 
 /* cloche : construite par cloche.js, rangee a droite par refonte.js */
-.rf-cloche{width:44px;height:44px}.rf-cloche:empty,.rf-nav .btn-retour-entete{display:none}
+.rf-cloche{min-width:44px;height:44px}.rf-cloche:empty,.rf-nav .btn-retour-entete{display:none}
 .cloche-zone{position:relative}
 .cloche-ligne>.cloche-zone{visibility:hidden;width:0}
 .cloche-bouton{position:relative;width:44px;height:44px;border-radius:50%;border:0;background:#ffffff1f;color:var(--txt);cursor:pointer;display:grid;place-items:center;padding:0}

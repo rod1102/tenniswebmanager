@@ -8448,6 +8448,99 @@ app.get('/api/public/tournois-drapeaux', (req, res) => {
     res.json({ success: true, drapeaux });
 });
 
+// Dates reelles des semaines de jeu (2026-12-25, demande utilisateur : la date a
+// cote du numero de semaine dans le calendrier). Une semaine de jeu commence a une
+// echeance (lundi ou jeudi 8h, heure de Paris) et finit a la suivante. Semaines
+// passees/en cours : ancre reelle (semaines_reelles) ; semaines a venir : k-ieme
+// echeance apres le debut de la semaine en cours (estimation si la saison est en pause).
+// Reponse : { dates: { [semaineAbsolue]: { debut, fin } } } (ISO, debut inclus).
+// Loupe de recherche (2026-12-25, demande utilisateur) : joueurs (vrais joueurs et
+// rivaux), coachs, tournois et pays, par nom, sans tenir compte des accents ni des
+// majuscules. Aucun niveau renvoye (regle « aucun indice du niveau des autres »).
+function sansAccents(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+app.get('/api/recherche', (req, res) => {
+    try {
+        const q = sansAccents(String(req.query.q || '').trim()).slice(0, 60);
+        if (q.length < 2) return res.json({ success: true, joueurs: [], coachs: [], tournois: [], pays: [] });
+        const trouve = function (t) { return sansAccents(t).includes(q); };
+        const commence = function (t) { return sansAccents(t).split(/[\s'-]+/).some(function (m) { return m.startsWith(q); }) ? 0 : 1; };
+        const trier = function (l, nom) { return l.sort(function (a, b) { return commence(nom(a)) - commence(nom(b)) || String(nom(a)).localeCompare(String(nom(b)), 'fr'); }); };
+
+        const reels = db.prepare(`SELECT p.id, p.prenom, p.nom, p.type, p.nationalite, p.photo_avatar, p.user_id FROM players p
+            JOIN users u ON u.id = p.user_id WHERE p.statut = 'valide' AND COALESCE(u.supprime, 0) = 0`).all()
+            .filter(function (p) { return trouve(p.prenom + ' ' + p.nom); })
+            .map(function (p) {
+                return { type: 'reel', id: p.id, nom: p.prenom + ' ' + p.nom, circuit: p.type === 'joueur' ? 'ATP' : 'WTA', nationalite: p.nationalite,
+                    drapeau: drapeau(p.nationalite), photo: p.photo_avatar || null, coach: nomCoach(p.user_id), coachId: p.user_id };
+            });
+        const rivaux = db.prepare('SELECT id, nom, circuit, nationalite FROM classement_joueurs').all()
+            .filter(function (r) { return trouve(r.nom); })
+            .map(function (r) { return { type: 'rival', id: r.id, nom: r.nom, circuit: r.circuit, nationalite: r.nationalite, drapeau: drapeau(r.nationalite) }; });
+        const joueurs = trier(reels, function (x) { return x.nom; }).concat(trier(rivaux, function (x) { return x.nom; })).slice(0, 25);
+
+        const coachs = trier(db.prepare('SELECT id FROM users WHERE COALESCE(supprime, 0) = 0').all()
+            .map(function (u) { return { id: u.id, nom: nomCoach(u.id) }; })
+            .filter(function (c) { return c.nom && trouve(c.nom); }), function (x) { return x.nom; }).slice(0, 15);
+
+        const derniereEdition = db.prepare('SELECT semaine FROM tournois WHERE calendrier_id = ? ORDER BY semaine DESC LIMIT 1');
+        const tournois = trier(CALENDRIER_TOURNOIS.filter(function (t) { return trouve(t.nom); }).map(function (t) {
+            const ed = derniereEdition.get(t.id);
+            return { calendrierId: t.id, nom: t.nom, circuit: t.circuit, categorie: t.categorie, surface: t.surface, pays: t.pays,
+                drapeau: drapeau(t.pays), positionSemaine: t.semaine_debut, semaine: ed ? ed.semaine : null };
+        }), function (x) { return x.nom; }).slice(0, 15);
+
+        const nations = new Set();
+        db.prepare("SELECT DISTINCT nationalite FROM players WHERE statut = 'valide' AND nationalite IS NOT NULL").all().forEach(function (r) { nations.add(r.nationalite); });
+        db.prepare('SELECT DISTINCT nationalite FROM classement_joueurs WHERE nationalite IS NOT NULL').all().forEach(function (r) { nations.add(r.nationalite); });
+        const pays = trier([...nations].filter(trouve).map(function (n) { return { nom: n, drapeau: drapeau(n) }; }), function (x) { return x.nom; }).slice(0, 10);
+
+        res.json({ success: true, joueurs, coachs, tournois, pays });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'ERREUR : ' + err.message });
+    }
+});
+
+app.get('/api/semaines/dates', (req, res) => {
+    try {
+        const semaineActuelle = db.prepare('SELECT semaine_actuelle FROM jeu_etat WHERE id = 1').get().semaine_actuelle;
+        let de = Number(req.query.de) || semaineActuelle;
+        let a = Number(req.query.a) || (semaineActuelle + 60);
+        de = Math.max(1, Math.min(de, a));
+        a = Math.min(a, de + 120);
+        const ancres = new Map(db.prepare("SELECT semaine, debut_reel FROM semaines_reelles WHERE debut_reel >= '2000' AND semaine BETWEEN ? AND ?")
+            .all(de, Math.min(a + 1, semaineActuelle)).map(function (r) { return [r.semaine, new Date(r.debut_reel)]; }));
+        // debut de la semaine en cours : son ancre, sinon la derniere echeance passee
+        const ancreActuelle = db.prepare("SELECT debut_reel FROM semaines_reelles WHERE semaine = ? AND debut_reel >= '2000'").get(semaineActuelle);
+        const maintenant = new Date();
+        let debutActuelle = ancreActuelle ? new Date(ancreActuelle.debut_reel) : null;
+        if (!debutActuelle) {
+            let d = prochaineEcheanceApres(new Date(maintenant.getTime() - 5 * 24 * 3600 * 1000)), prec = d;
+            while (d.getTime() <= maintenant.getTime()) { prec = d; d = prochaineEcheanceApres(d); }
+            debutActuelle = prec;
+        }
+        const futurs = new Map();
+        let courant = debutActuelle;
+        for (let s = semaineActuelle + 1; s <= a + 1; s++) { courant = prochaineEcheanceApres(courant); futurs.set(s, courant); }
+        const debutDe = function (s) {
+            if (s === semaineActuelle) return debutActuelle;
+            if (s > semaineActuelle) return futurs.get(s) || null;
+            return ancres.get(s) || null;
+        };
+        const dates = {};
+        for (let s = de; s <= a; s++) {
+            const debut = debutDe(s);
+            if (!debut) continue;
+            const fin = debutDe(s + 1) || prochaineEcheanceApres(debut);
+            dates[s] = { debut: debut.toISOString(), fin: fin.toISOString() };
+        }
+        res.json({ success: true, semaineActuelle, dates });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'ERREUR : ' + err.message });
+    }
+});
+
 app.get('/api/tournois/calendrier/:playerId', (req, res) => {
     try {
         const { playerId } = req.params;

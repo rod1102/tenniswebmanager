@@ -272,6 +272,9 @@
             const cartes = $('.rf-mm-cartes', moi);
             (mesJoueursRf ??= fetch('/api/joueurs/' + uid).then(r => r.json()).then(d => d.players || []).catch(() => [])).then(liste => {
                 const persos = ['joueur', 'joueuse'].map(t => liste.find(p => p.type === t && (!p.statut || p.statut === 'valide'))).filter(Boolean);
+                // lien direct vers un match (?id=) : ce match et les tours d'avant comptent comme vus (anti-spoiler, 2026-12-25)
+                const cibleVue = lire(() => matchIdCible);
+                if (cibleVue) grouperMatchs(cache).forEach(g => { const i = g.matchs.findIndex(m => String(m.id) === String(cibleVue)); if (i >= 0) marquerMatchsVus(g.matchs.slice(0, i + 1).map(m => m.id)); });
                 persos.forEach(p => {
                     const carte = el('rf-mm-carte');
                     const nom = formaterNom(p.prenom, p.nom), circuit = p.type === 'joueur' ? 'ATP' : 'WTA';
@@ -287,12 +290,14 @@
                             const meta = g.tournoi_id ? `Semaine ${g.positionSemaine} · ${LABELS_SURFACE[g.surface] || ''}` : g.coupe_equipe_id ? `${g.coupe_manche} · ${LABELS_SURFACE[g.surface] || ''}` : '';
                             if (lien) carte.append(el('tournoi-card tournoi-card-' + g.surface + ' rf-mm-bandeau', `<span class="tournoi-card-name">${lien}</span><small>${meta}</small>`));
                             const zone = el('rf-mm-siens');
+                            zone.dataset.antiSpoiler = '1'; // tours suivants caches tant que le precedent n'est pas regarde (matchs.html)
                             g.matchs.forEach(m => zone.append(creerCarteMatch(m)));
                             carte.append(zone);
                         });
                     }
                     cartes.append(carte);
                 });
+                masquerSuites();
                 // lien direct vers un match (?id=) : on l'ouvre ici, la liste d'origine est cachee
                 const cible = lire(() => matchIdCible);
                 const c = cible && $(`.rf-mm-moi .match-card[data-match-id="${cible}"]`);
@@ -556,7 +561,9 @@
                 saison.fin = pos;
                 const regain = pos >= 5 && (pos - 5) % 4 === 0;
                 const enCours = h.classList.contains('bande-semaine-en-cours');
-                const ligne = el('rf-ca-sem' + (enCours ? ' ici' : ''), `<div class="rf-ca-num"><b>S${pos}</b>${enCours ? '<small class="ici">Cette semaine</small>' : ''}${regain ? '<small>+5 énergie</small>' : ''}</div>`);
+                // date reelle de la semaine (remplie par tournois.html, poserDatesSemaines, 2026-12-25)
+                const date = h.dataset.sem ? `<small class="rf-ca-date" data-sem="${h.dataset.sem}" style="background:none;border:0;padding:0;color:var(--doux)"></small>` : '';
+                const ligne = el('rf-ca-sem' + (enCours ? ' ici' : ''), `<div class="rf-ca-num"><b>S${pos}</b>${enCours ? '<small class="ici">Cette semaine</small>' : ''}${regain ? '<small>+5 énergie</small>' : ''}${date}</div>`);
                 ligne.id = prefixe + pos;
                 saison.append(ligne);
                 ligne.append(grille);

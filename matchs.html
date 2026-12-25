@@ -791,6 +791,48 @@
             return ordre;
         }
 
+        // ---------- Anti-spoiler des tours suivants (2026-12-25, demande utilisateur) ----------
+        // Dans un tournoi, un match de mes joueurs n'apparait qu'une fois le match
+        // precedent regarde (Live, Resultat, Teletexte ou Stats) : voir directement
+        // « 8e de finale » gacherait le resultat du 16e. La petite note s'affiche que
+        // le tour suivant existe ou non (elle ne doit rien laisser deviner).
+        // Matchs vus : retenus dans ce navigateur (localStorage).
+        const CLE_MATCHS_VUS = 'twm.matchsVus';
+        function matchsVus() {
+            try { return new Set(JSON.parse(localStorage.getItem(CLE_MATCHS_VUS) || '[]').map(String)); } catch (e) { return new Set(); }
+        }
+        function marquerMatchsVus(ids) {
+            const vus = matchsVus();
+            ids.forEach(function (id) { vus.add(String(id)); });
+            try { localStorage.setItem(CLE_MATCHS_VUS, JSON.stringify([...vus].slice(-500))); } catch (e) { /* stockage plein : tant pis */ }
+            masquerSuites();
+        }
+        function masquerSuites() {
+            const vus = matchsVus();
+            document.querySelectorAll('[data-anti-spoiler]').forEach(function (zone) {
+                const cartes = Array.prototype.filter.call(zone.children, function (c) { return c.matches('.match-card[data-match-id]'); });
+                let bloque = false;
+                cartes.forEach(function (c) {
+                    c.style.display = bloque ? 'none' : '';
+                    if (!bloque && !vus.has(String(c.dataset.matchId))) bloque = true;
+                });
+                let note = Array.prototype.find.call(zone.children, function (c) { return c.classList.contains('spoiler-note'); });
+                if (bloque && !note) {
+                    note = document.createElement('p');
+                    note.className = 'match-hint spoiler-note';
+                    note.style.padding = '8px 12px';
+                    note.innerHTML = 'Pour ne rien te gâcher, le tour suivant (s\'il y en a un) apparaît une fois ce match regardé. '
+                        + '<button type="button" class="spoiler-tout" style="background:none;border:0;color:#D4F000;font:inherit;text-decoration:underline;cursor:pointer;padding:0;">Tout afficher</button>';
+                    note.querySelector('button').addEventListener('click', function () {
+                        marquerMatchsVus(cartes.map(function (c) { return c.dataset.matchId; }));
+                    });
+                    zone.appendChild(note);
+                } else if (!bloque && note) {
+                    note.remove();
+                }
+            });
+        }
+
         function creerCarteMatch(match) {
             const carte = document.createElement('div');
             carte.className = 'match-card';
@@ -834,6 +876,7 @@
                 if (bouton.disabled) return;
                 bouton.addEventListener('click', function () {
                     activerMode(match.id, bouton.dataset.mode, bouton);
+                    marquerMatchsVus([match.id]);
                 });
             });
 
@@ -1192,6 +1235,14 @@
                 return;
             }
 
+            // Lien direct vers un match (?id=) : ce match et les tours d'avant comptent comme vus.
+            if (matchIdCible) {
+                grouperMatchs(matchsFiltres).forEach(function (g) {
+                    const i = g.matchs.findIndex(function (m) { return String(m.id) === String(matchIdCible); });
+                    if (i >= 0) marquerMatchsVus(g.matchs.slice(0, i + 1).map(function (m) { return m.id; }));
+                });
+            }
+
             grouperMatchs(matchsFiltres).forEach(function (groupe) {
                 if (!groupe.tournoi_id && !groupe.coupe_equipe_id) {
                     liste.appendChild(creerCarteMatch(groupe.matchs[0]));
@@ -1210,11 +1261,13 @@
                     <div class="match-tournoi-matchs"></div>
                 `;
                 const conteneurMatchs = bloc.querySelector('.match-tournoi-matchs');
+                conteneurMatchs.dataset.antiSpoiler = '1';
                 groupe.matchs.forEach(function (match) {
                     conteneurMatchs.appendChild(creerCarteMatch(match));
                 });
                 liste.appendChild(bloc);
             });
+            masquerSuites();
 
             if (matchIdCible) {
                 const carteCible = document.querySelector('.match-card[data-match-id="' + matchIdCible + '"]');
@@ -1325,7 +1378,7 @@
     </script>
     <script src="confettis.js?v=20260926"></script>
     <script src="retour.js?v=20260829"></script>
-    <script src="cloche.js?v=20261204c"></script>
+    <script src="cloche.js?v=20261225"></script>
     <script src="cadeaux.js?v=20261126b"></script>
     <script src="cosmetiques.js?v=20261202"></script>
     <script src="theme-saison.js?v=20261219"></script>
