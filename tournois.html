@@ -105,7 +105,7 @@
             // .rf-ca-date : version /abcef/ du calendrier (refonte.js remplace les en-tetes)
             const entetes = Array.prototype.filter.call(document.querySelectorAll('.tournoi-semaine-header[data-sem], .rf-ca-date[data-sem]'), function (e) { return !e.dataset.dateFaite; });
             if (!entetes.length) return;
-            const nums = entetes.map(function (e) { return Number(e.dataset.sem); }).filter(function (n) { return n > 0; });
+            const nums = entetes.map(function (e) { return Number(e.dataset.sem2 || e.dataset.sem); }).concat(entetes.map(function (e) { return Number(e.dataset.sem); })).filter(function (n) { return n > 0; });
             const de = Math.min.apply(null, nums), a = Math.max.apply(null, nums);
             try {
                 if (!datesSemainesPromesse || datesSemainesPromesse.de > de || datesSemainesPromesse.a < a) {
@@ -114,8 +114,11 @@
                 }
                 const data = await datesSemainesPromesse.p;
                 entetes.forEach(function (e) {
-                    const d = data.dates && data.dates[e.dataset.sem];
+                    let d = data.dates && data.dates[e.dataset.sem];
                     if (!d || e.dataset.dateFaite) return;
+                    // tournoi sur 2 semaines (/abcef/) : du debut de la 1re a la fin de la 2e
+                    const d2 = e.dataset.sem2 && data.dates[e.dataset.sem2];
+                    if (d2) d = { debut: d.debut, fin: d2.fin };
                     e.dataset.dateFaite = '1';
                     if (e.classList.contains('rf-ca-date')) { e.textContent = libelleDatesSemaine(d); return; }
                     const span = document.createElement('span');

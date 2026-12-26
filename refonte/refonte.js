@@ -562,8 +562,11 @@
                 const regain = pos >= 5 && (pos - 5) % 4 === 0;
                 const enCours = h.classList.contains('bande-semaine-en-cours');
                 // date reelle de la semaine (remplie par tournois.html, poserDatesSemaines, 2026-12-25)
-                const date = h.dataset.sem ? `<small class="rf-ca-date" data-sem="${h.dataset.sem}" style="background:none;border:0;padding:0;color:var(--doux)"></small>` : '';
-                const ligne = el('rf-ca-sem' + (enCours ? ' ici' : ''), `<div class="rf-ca-num"><b>S${pos}</b>${enCours ? '<small class="ici">Cette semaine</small>' : ''}${regain ? '<small>+5 énergie</small>' : ''}${date}</div>`);
+                // tournoi sur 2 semaines (7 tours : Grand Chelem, Masters 1000 a 96) : S36-37 et dates
+                // des deux semaines (2026-12-26)
+                const deux = $$('.tournoi-card-meta', grille).some(m => /\b7 tours\b/.test(m.textContent));
+                const date = h.dataset.sem ? `<small class="rf-ca-date" data-sem="${h.dataset.sem}"${deux ? ` data-sem2="${Number(h.dataset.sem) + 1}"` : ''} style="background:none;border:0;padding:0;color:var(--doux)"></small>` : '';
+                const ligne = el('rf-ca-sem' + (enCours ? ' ici' : ''), `<div class="rf-ca-num"><b>S${pos}${deux ? '-' + (pos + 1) : ''}</b>${enCours ? '<small class="ici">Cette semaine</small>' : ''}${regain ? '<small>+5 énergie</small>' : ''}${date}</div>`);
                 ligne.id = prefixe + pos;
                 saison.append(ligne);
                 ligne.append(grille);
