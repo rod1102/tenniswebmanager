@@ -75,7 +75,7 @@ footer{background:#060d18;padding-block:26px;font-size:15px;color:var(--doux)}fo
 <div class="pave log v"><h2>Connexion</h2><form id="login"><label>Adresse e-mail<input type="email" id="email" autocomplete="email" required></label><label>Mot de passe<input type="password" id="password" autocomplete="current-password" required></label><p class="err" id="err" role="alert"></p><button class="btn p">Se connecter</button></form><p class="liens"><a href="mot-de-passe-oublie.html">Mot de passe oublié ?</a></p><div class="sep"><h3>Nouveau ici ?</h3><p>Crée ton joueur et ta joueuse, puis entraîne-les semaine après semaine.</p><a class="btn" href="inscription.html">Rejoindre le jeu</a><a href="regles.html" style="text-decoration:underline;font-size:15px">Lire les règles</a></div></div>
 <div class="pave log sombre c" hidden><h2>Mon équipe</h2><div id="equipe"></div><div class="sep"><a class="btn p" id="planifier" href="ma-semaine.html">Planifier la semaine</a><a class="btn" href="matchs.html">Voir mes matchs</a><a class="btn" href="pronostics.html">Faire mes pronos</a></div></div>
 </div></div></header>
-<main class="in"><div id="avent-bandeau" class="col-scope c" hidden></div>
+<main class="in"><div id="sondage-container" class="c" style="margin-top:24px"></div>
 <section id="afaire-s" hidden><div class="tete"><h2>À faire cette semaine</h2></div><ul class="todo" id="afaire"></ul></section>
 <div class="bande"><p class="st">En ce moment sur le circuit</p>
 <div class="deux"><div>
@@ -218,4 +218,4 @@ $('login').addEventListener('submit',async e=>{e.preventDefault();$('err').textC
  localStorage.setItem('currentUserId',d.userId);location.reload();
 }catch{$('err').textContent='Le site ne répond pas, réessaie dans un instant.'}});
 }
-</script><div id="avent-fenetre"></div><script src="cadeaux.js?v=20261126b"></script><script src="collection.js?v=20261203"></script><script src="avent.js?v=20261208"></script><script src="cloche.js?v=20261225"></script></body></html>
+</script><script src="cadeaux.js?v=20261126b"></script><script src="collection.js?v=20261203"></script><script src="sondage.js?v=20261226"></script><script src="cloche.js?v=20261225"></script></body></html>

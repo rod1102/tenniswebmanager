@@ -24,7 +24,7 @@ const MENU = [
     ['Le circuit', [['Calendrier', 'tournois', 'tournois'], ['Classements', 'classements', 'podium'],
         ['Coupe Davis et BJK Cup', 'coupe-tableau', 'coupe'], ['Capitanat', 'capitanat', 'drapeau', 'rf-capitaine'], ['Statistiques', 'statistiques', 'stats']]],
     ['Communauté', [['Forum', 'forum', 'forum'], ['Presse', 'presse', 'journal'], ['Pronostics', 'pronostics', 'medaille'], ['Annuaire', 'annuaire', 'livre']]], // Discord : lien a cote du titre du Forum (2026-12-20)
-    ['Plus', [['Ma collection', 'collection', 'cartes'], ["Calendrier de l'Avent", './?avent=1', 'cadeau', 'rf-avent'],
+    ['Plus', [['Ma collection', 'collection', 'cartes'],
         ['Règles du jeu', 'regles', 'regles'], ['Administration', 'admin', 'outil', 'rf-admin']]]
 ];
 // Rubrique du menu a allumer pour les pages qui n'y figurent pas elles-memes.

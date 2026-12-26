@@ -247,7 +247,7 @@ app.use('/moments', express.static(path.join(__dirname, 'moments')), function (r
 // contient aussi la base de donnees (data/ en production, volume Railway) et le code
 // du serveur. Avant, express.static(__dirname) servait TOUT, base comprise. Seuls les
 // fichiers listes ici sont servis ; tout le reste repond 404.
-const JS_PUBLICS = ['avent', 'cadeaux', 'cloche', 'collection', 'confettis', 'cosmetiques', 'retour', 'theme-saison'];
+const JS_PUBLICS = ['avent', 'cadeaux', 'cloche', 'collection', 'confettis', 'cosmetiques', 'retour', 'sondage', 'theme-saison'];
 function estFichierPublic(chemin) {
     let p;
     try { p = path.posix.normalize(decodeURIComponent(chemin).replace(/\\/g, '/')); } catch (e) { return false; }
@@ -10781,15 +10781,21 @@ const collectionAvent = require('./collection-avent')(app, db, {
     estAdmin, meilleurClassement, drapeau, phaseAffichee, positionSemaineAffichee, niveauNormal
 });
 
-// Sondage de la page d'accueil (2026-11-26, demande explicite de l'utilisateur) :
-// 7 jours, un vote par compte (non modifiable), resultats visibles une fois vote
-// (et pour tous une fois le sondage termine).
+// Sondage de la page d'accueil : un vote par compte (non modifiable), resultats visibles
+// une fois vote (et pour tous une fois le sondage termine). Affiche sur accueil.html,
+// /abcef/ et l'appli. 1er sondage (2026-11-26) : 'pause-noel-2026' (votes gardes en base).
+// 2e sondage (2026-12-26, demande explicite de l'utilisateur) : point par point en saison 2.
 const SONDAGE_ACCUEIL = {
-    id: 'pause-noel-2026',
-    question: 'Le jeu doit-il faire une pause du jeudi 24 décembre au lundi 4 janvier ?',
-    options: [{ valeur: 'oui', libelle: 'Oui' }, { valeur: 'non', libelle: 'Non' }],
-    debut: '2026-11-26T00:00:00+01:00',
-    fin: '2026-12-03T23:59:59+01:00'
+    id: 'point-par-point-s2',
+    question: 'Pour la saison 2, êtes-vous favorable à la mise en place du calcul en point par point ?',
+    lien: 'https://www.tenniswebmanager.com/proposition-point-par-point',
+    note: 'La réponse avec le plus de voix l\'emportera.',
+    options: [
+        { valeur: 'oui', libelle: 'Oui, je suis favorable au point par point' },
+        { valeur: 'non', libelle: 'Non, je souhaite rester au calcul actuel jeu par jeu' }
+    ],
+    debut: '2026-12-26T00:00:00+01:00',
+    fin: '2027-01-10T20:00:00+01:00'
 };
 function etatSondage(userId) {
     const s = SONDAGE_ACCUEIL;
@@ -10797,7 +10803,7 @@ function etatSondage(userId) {
     const ouvert = maintenant >= Date.parse(s.debut) && maintenant <= Date.parse(s.fin);
     const termine = maintenant > Date.parse(s.fin);
     const vote = db.prepare('SELECT choix FROM sondage_votes WHERE sondage_id = ? AND user_id = ?').get(s.id, userId);
-    const r = { id: s.id, question: s.question, options: s.options, fin: s.fin, ouvert: ouvert, termine: termine, monVote: vote ? vote.choix : null };
+    const r = { id: s.id, question: s.question, lien: s.lien || null, note: s.note || null, options: s.options, fin: s.fin, ouvert: ouvert, termine: termine, monVote: vote ? vote.choix : null };
     if (vote || termine) {
         const comptes = {};
         s.options.forEach(function (o) { comptes[o.valeur] = 0; });

@@ -28,8 +28,6 @@
             if (d.user.avatar_coach) { const b = $('.rf-lat-coach b'); if (b) { b.textContent = ''; b.classList.add('rf-avatar'); b.style.backgroundImage = 'url("' + d.user.avatar_coach + '")'; } }
             if (d.user.role === 'admin') $$('.rf-admin').forEach(n => { n.hidden = false; });
         }).catch(() => {});
-        const j = new Date();
-        if (j.getMonth() === 11 && j.getDate() <= 26) $$('.rf-avent').forEach(n => { n.hidden = false; });
     }
     // « Capitanat » : visible dans le menu et accessible seulement si un des joueurs du coach
     // est capitaine de sa nation cette saison ; sinon la page renvoie a l'accueil (2026-12-20).
