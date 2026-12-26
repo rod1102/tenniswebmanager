@@ -2408,102 +2408,141 @@ body { font-family: var(--texte); color: var(--gris); }
 
     construireOfficiels(th);
 
-    // Spectateurs (2026-12-24) : vrais corps assis — buste, bras, cuisses, tibias, chaussures, cou, visage (nez, oreilles),
-    // cheveux courts ou longs, casquette ou panama, lunettes de soleil en extérieur. Ils suivent le jeu de la tête,
-    // applaudissent des mains et une partie se lève sur les gros points. Tout est instancié (un objet par pièce).
-    // Repère local d'un spectateur : origine sur le gradin, +Z vers le court, en mètres (multiplié par sa taille).
-    const nb = places.length;
-    const membre = (a, b, r1, r2, seg) => {
+    // Spectateurs (2026-12-24, allégés le 2026-12-26) : un seul objet léger par spectateur (~200 sommets) pour le
+    // corps, + un pour la coiffure. Tous les mouvements (tête qui suit le jeu, mains qui applaudissent, se lever)
+    // sont calculés par la carte graphique à partir de 4 réglages communs : aucun calcul par spectateur à chaque image.
+    // Repère local : origine sur le gradin, +Z vers le court, en mètres (multiplié par la taille du spectateur).
+    // Sur téléphone, moins de monde dans les tribunes.
+    const mobile = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    const lesPlaces = mobile ? places.filter(() => Math.random() < 0.55) : places;
+    const nb = lesPlaces.length;
+    const membre = (a, b, r1, r2, seg, ferme) => {
       const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A);
-      const g = new THREE.CylinderGeometry(r2, r1, d.length(), seg || 6);
+      const g = new THREE.CylinderGeometry(r2, r1, d.length(), seg || 4, 1, !ferme);
       g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())));
       g.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2);
       return g;
     };
-    const boule = (r, x, y, z, sx, sy, sz, w, h) => { const g = new THREE.SphereGeometry(r, w || 8, h || 6); g.scale(sx || 1, sy || 1, sz || 1); g.translate(x, y, z); return g; };
+    const boule = (r, x, y, z, sx, sy, sz, w, h, phi) => { const g = new THREE.SphereGeometry(r, w || 6, h || 4, 0, Math.PI * 2, 0, phi || Math.PI); g.scale(sx || 1, sy || 1, sz || 1); g.translate(x, y, z); return g; };
     const boite = (lx, ly, lz, x, y, z) => { const g = new THREE.BoxGeometry(lx, ly, lz); g.translate(x, y, z); return g; };
-    const fusion = geos => {
-      const pos = [], nor = [];
-      for (let g of geos) {
-        if (g.index) g = g.toNonIndexed();
-        pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array);
+    // assemble des morceaux en gardant les indices (sommets partagés) ; partie = numéro de la pièce pour la carte graphique
+    const fusion = morceaux => {
+      const pos = [], nor = [], par = [], ind = [];
+      for (const [g, partie] of morceaux) {
+        const base = pos.length / 3, p = g.attributes.position.array, n = g.attributes.normal.array;
+        for (let i = 0; i < p.length; i++) { pos.push(p[i]); nor.push(n[i]); }
+        for (let i = 0; i < p.length / 3; i++) par.push(partie);
+        if (g.index) for (const i of g.index.array) ind.push(base + i); else for (let i = 0; i < p.length / 3; i++) ind.push(base + i);
       }
       const r = new THREE.BufferGeometry();
       r.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); r.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+      r.setAttribute('partie', new THREE.Float32BufferAttribute(par, 1)); r.setIndex(ind);
       return r;
     };
-    const buste = new THREE.CylinderGeometry(0.175, 0.14, 0.46, 9); buste.scale(1, 1, 0.6); buste.rotateX(-0.07); buste.translate(0, 0.33, -0.02);
+    // pièces : 0 haut, 1 cuisses (pivot hanche 0,0.1,0), 2 tibias, 3 chaussures, 4/5 avant-bras droit/gauche (pivot coude), 6 tête (pivot cou 0,0.56,-0.02)
+    const buste = new THREE.CylinderGeometry(0.18, 0.14, 0.46, 6); buste.scale(1, 1, 0.6); buste.rotateX(-0.07); buste.translate(0, 0.33, -0.02);
+    const tete = boule(0.1, 0, 0.705, -0.015, 0.9, 1.1, 1, 6, 4);
+    const geoCorps = fusion([
+      [buste, 0], [membre([0.19, 0.53, -0.035], [0.21, 0.3, 0.0], 0.05, 0.043), 0], [membre([-0.19, 0.53, -0.035], [-0.21, 0.3, 0.0], 0.05, 0.043), 0],
+      [membre([0.09, 0.1, 0], [0.1, 0.1, 0.42], 0.08, 0.062), 1], [membre([-0.09, 0.1, 0], [-0.1, 0.1, 0.42], 0.08, 0.062), 1],
+      [membre([0.1, 0.1, 0.42], [0.1, -0.36, 0.46], 0.056, 0.044), 2], [membre([-0.1, 0.1, 0.42], [-0.1, -0.36, 0.46], 0.056, 0.044), 2],
+      [boite(0.1, 0.08, 0.23, 0.1, -0.4, 0.5), 3], [boite(0.1, 0.08, 0.23, -0.1, -0.4, 0.5), 3],
+      [membre([0.21, 0.3, 0], [0.135, 0.245, 0.3], 0.04, 0.036), 4], [membre([-0.21, 0.3, 0], [-0.135, 0.245, 0.3], 0.04, 0.036), 5],
+      [membre([0, 0.56, -0.02], [0, 0.65, -0.015], 0.047, 0.043), 6], [tete, 6]
+    ]);
+    const tetes = g => fusion([[g, 6]]);
     const GEO = {
-      haut: fusion([buste, boule(0.062, 0.165, 0.52, -0.035), boule(0.062, -0.165, 0.52, -0.035),
-        membre([0.19, 0.52, -0.035], [0.21, 0.30, 0.0], 0.05, 0.043), membre([-0.19, 0.52, -0.035], [-0.21, 0.30, 0.0], 0.05, 0.043)]),
-      // cuisses : pivot à la hanche, vers l'avant (+Z), longueur 0,42
-      cuisses: fusion([boite(0.32, 0.13, 0.2, 0, 0, 0), membre([0.09, 0, 0], [0.1, 0, 0.42], 0.078, 0.062), membre([-0.09, 0, 0], [-0.1, 0, 0.42], 0.078, 0.062)]),
-      tibias: fusion([membre([0.1, 0.1, 0.42], [0.1, -0.36, 0.46], 0.056, 0.044), membre([-0.1, 0.1, 0.42], [-0.1, -0.36, 0.46], 0.056, 0.044)]),
-      chaussures: fusion([boite(0.1, 0.08, 0.23, 0.1, -0.4, 0.5), boite(0.1, 0.08, 0.23, -0.1, -0.4, 0.5)]),
-      // avant-bras + main : pivot au coude (un objet par côté pour pouvoir taper des mains)
-      brasD: fusion([membre([0, 0, 0], [-0.07, -0.05, 0.27], 0.04, 0.034), boule(0.045, -0.08, -0.06, 0.31, 0.75, 0.55, 1.2)]),
-      brasG: fusion([membre([0, 0, 0], [0.07, -0.05, 0.27], 0.04, 0.034), boule(0.045, 0.08, -0.06, 0.31, 0.75, 0.55, 1.2)]),
-      // tête : pivot à la base du cou
-      tete: fusion([membre([0, 0, 0], [0, 0.09, 0.005], 0.047, 0.043), boule(0.1, 0, 0.145, 0.005, 0.9, 1.1, 1, 10, 8),
-        (() => { const g = new THREE.ConeGeometry(0.017, 0.045, 5); g.rotateX(Math.PI / 2); g.translate(0, 0.13, 0.105); return g; })(),
-        boule(0.024, 0.088, 0.14, -0.005, 0.5, 1, 0.8), boule(0.024, -0.088, 0.14, -0.005, 0.5, 1, 0.8)]),
-      courts: (() => { const g = new THREE.SphereGeometry(0.106, 10, 6, 0, Math.PI * 2, 0, Math.PI / 1.85); g.scale(0.93, 1.05, 1.04); g.translate(0, 0.152, -0.008); return g; })(),
-      longs: fusion([(() => { const g = new THREE.SphereGeometry(0.108, 10, 6, 0, Math.PI * 2, 0, Math.PI / 1.75); g.scale(0.95, 1.06, 1.05); g.translate(0, 0.15, -0.01); return g; })(),
-        boite(0.19, 0.25, 0.06, 0, 0.06, -0.075), boite(0.04, 0.18, 0.07, 0.085, 0.09, -0.03), boite(0.04, 0.18, 0.07, -0.085, 0.09, -0.03)]),
-      panama: fusion([membre([0, 0.2, 0], [0, 0.29, 0], 0.1, 0.092, 10), membre([0, 0.205, 0], [0, 0.215, 0], 0.18, 0.18, 12)]),
-      casquette: fusion([(() => { const g = new THREE.SphereGeometry(0.11, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2); g.scale(0.95, 0.85, 1.05); g.translate(0, 0.17, -0.005); return g; })(),
-        boite(0.15, 0.012, 0.1, 0, 0.175, 0.13)]),
-      lunettes: fusion([boite(0.175, 0.035, 0.02, 0, 0.152, 0.1)])
+      courts: tetes(boule(0.106, 0, 0.712, -0.028, 0.93, 1.05, 1.04, 6, 3, Math.PI / 1.85)),
+      longs: fusion([[boule(0.108, 0, 0.71, -0.03, 0.95, 1.06, 1.05, 6, 3, Math.PI / 1.75), 6], [boite(0.19, 0.25, 0.06, 0, 0.62, -0.095), 6]]),
+      panama: fusion([[membre([0, 0.76, -0.02], [0, 0.85, -0.02], 0.1, 0.092, 7, true), 6], [membre([0, 0.765, -0.02], [0, 0.775, -0.02], 0.18, 0.18, 8), 6]]),
+      casquette: fusion([[boule(0.11, 0, 0.73, -0.025, 0.95, 0.85, 1.05, 6, 3, Math.PI / 2), 6], [boite(0.15, 0.012, 0.1, 0, 0.735, 0.11), 6]]),
+      lunettes: tetes(boite(0.175, 0.035, 0.02, 0, 0.712, 0.08))
     };
-    const matTissu = new THREE.MeshStandardMaterial({ roughness: 0.92 }), matPeau = new THREE.MeshStandardMaterial({ roughness: 0.65 });
-    const im = (geo, mat, n) => { const x = new THREE.InstancedMesh(geo, mat, Math.max(1, n)); x.count = n; return x; };
+    // la carte graphique fait bouger chaque pièce (voir animerFoule pour les réglages communs)
+    const UF = foule && foule.U ? foule.U : { uK: { value: -1 }, uDuree: { value: 1.5 }, uFerveur: { value: 1 }, uCible: { value: new THREE.Vector2() } };
+    const matFoule = (corps, opts) => {
+      const mat = new THREE.MeshStandardMaterial(opts);
+      mat.onBeforeCompile = sh => {
+        Object.assign(sh.uniforms, UF);
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+attribute float partie;
+${corps ? 'attribute vec4 aAnim; attribute vec3 iHabit; attribute vec3 iBas; attribute vec3 iPeau; varying vec3 vCol;' : ''}
+uniform float uK; uniform float uDuree; uniform float uFerveur; uniform vec2 uCible;
+mat3 fRotX(float a) { float c = cos(a), s = sin(a); return mat3(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c); }
+mat3 fRotY(float a) { float c = cos(a), s = sin(a); return mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c); }`)
+          .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+float fT = length(instanceMatrix[0].xyz);
+vec3 fP = instanceMatrix[3].xyz;
+float fYaw0 = atan(instanceMatrix[2].x, instanceMatrix[2].z);
+// même rythme pour le corps et la coiffure : tiré de la place du spectateur
+vec4 fA = vec4(fract(fP.x * 7.31 + fP.z * 3.17) * 6.28, fract(fP.x * 1.7 + fP.z * 9.3 + fP.y * 0.37), ${corps ? 'aAnim.z, aAnim.w' : '1.0, 0.0'});
+bool fActif = uK >= 0.0 && uK < uDuree;
+float fFin = fActif ? 1.0 - min(1.0, uK / uDuree) : 0.0;
+float fDy = 0.0, fLeve = 0.0, fMains = 0.0, fEcart = 0.0;
+if (fActif) {
+  fDy = abs(sin(uK * 13.0 + fA.x)) * 0.03 * fFin * (0.4 + fA.y);
+  if (uFerveur > 1.0 && fA.y < 0.55) { fLeve = 0.34 * min(1.0, uK * 4.0) * min(1.0, fFin * 3.0); fDy += fLeve; }
+  if (fA.z > 0.5) { float env = min(1.0, uK * 5.0) * min(1.0, fFin * 4.0); fMains = env * (fLeve > 0.1 ? 1.25 : 0.95); fEcart = env * (0.36 + 0.13 * sin(uK * 19.0 + fA.x)); }
+}
+float fD = fDy / fT, fH = fLeve / fT;
+mat3 fR = mat3(1.0); vec3 fPiv = vec3(0.0), fDep = vec3(0.0), fS = vec3(1.0);
+if (partie < 0.5) fDep = vec3(0.0, fD, 0.0);
+else if (partie < 1.5) { fPiv = vec3(0.0, 0.1, 0.0); fS = vec3(1.0, 1.0, length(vec2(0.42, fH)) / 0.42); fR = fRotX(atan(fH, 0.42)); fDep = vec3(0.0, fH, 0.0); }
+else if (partie < 3.5) { }
+else if (partie < 5.5) { float sg = partie < 4.5 ? 1.0 : -1.0; fPiv = vec3(sg * 0.21, 0.3, 0.0); fR = fRotY(-sg * fEcart) * fRotX(-fMains); fDep = vec3(0.0, fD, 0.0); }
+else {
+  fPiv = vec3(0.0, 0.56, -0.02);
+  float cib = atan(uCible.x - fP.x, uCible.y - fP.z) - fYaw0;
+  cib = clamp(atan(sin(cib), cos(cib)), -1.1, 1.1);
+  fR = fRotY(cib) * fRotX(min(0.45, atan(fP.y + 0.7, length(fP.xz)) * 0.7) - fLeve * 0.6);
+  fDep = vec3(0.0, fD, 0.0);
+}
+objectNormal = normalize(fR * (objectNormal / fS));
+${corps ? 'vCol = partie < 0.5 ? iHabit : partie < 1.5 ? iBas : partie < 2.5 ? (fA.w > 0.5 ? iPeau : iBas) : partie < 3.5 ? (fract(fA.x * 3.7) > 0.6 ? vec3(0.03) : vec3(0.85)) : iPeau;' : ''}`)
+          .replace('#include <begin_vertex>', 'vec3 transformed = fPiv + fDep + fR * ((position - fPiv) * fS);');
+        if (corps) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCol;')
+          .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vCol;');
+      };
+      mat.customProgramCacheKey = () => 'foule-' + (corps ? 'corps' : 'tete');
+      return mat;
+    };
+    const matTete = matFoule(false, { roughness: 0.9 });
+    const im = (geo, mat, n) => { const x = new THREE.InstancedMesh(geo, mat, Math.max(1, n)); x.count = n; x.frustumCulled = false; return x; };
     const choix = l => l[Math.floor(Math.random() * l.length)];
     const HABITS = th.habits || ['#F4F4F2', '#DCD8CF', '#C9C3B6', '#4A5568', '#1E2838', '#1E2838', '#273449', '#2B2B2E', '#2B2B2E', '#3C4C66', '#8DA9C9', '#B9CDE0', '#C8B79B', '#A68F6E', '#6B7380', '#9AA3AD', '#5E6E52', '#7A2E35', '#D9C7A7', '#F0D9CC', '#B8463A', '#D9B84A', '#3E6FA8', '#FFFFFF'];
     const BAS = ['#2F4A6E', '#3A5880', '#22324A', '#1C1C1F', '#2B2B2E', '#4A4F57', '#C8B79B', '#B5A383', '#E9E4D8', '#5C6650', '#7B6A55'];
     const PEAUX = ['#F1D3B3', '#EBC6A2', '#E0B48F', '#C68E64', '#9C6B45', '#6E4A2F', '#4A3222'];
     const CHEVEUX = ['#1C1410', '#2E1F15', '#3D2A1C', '#5A3D26', '#7A5A3A', '#B08D5B', '#D8C08A', '#8C8C8C', '#C9C9C9', '#1C1410', '#8A3B1C'];
     const CHAPEAUX = ['#F4F2EC', '#F4F2EC', '#E2D3AE', '#1E2838', '#FFFFFF', '#C8B48A', '#2B4C7E', '#B8463A'];
-    const SEMELLES = ['#F4F4F2', '#F4F4F2', '#2B2B2E', '#1C1C1F', '#8A6A4A', '#C9C3B6'];
-    // qui porte quoi
-    const P = places.map(() => {
+    const P = lesPlaces.map(() => {
       const r = Math.random();
       return { coiffe: !indoor && r < 0.14 ? 'panama' : !indoor && r < 0.3 ? 'casquette' : Math.random() < 0.38 ? 'longs' : 'courts',
         lunettes: !indoor && Math.random() < 0.3, short: !indoor && Math.random() < 0.28 };
     });
-    const compte = k => P.filter(p => p.coiffe === k).length;
-    const parts = {
-      haut: im(GEO.haut, matTissu, nb), cuisses: im(GEO.cuisses, matTissu, nb), tibias: im(GEO.tibias, matTissu, nb),
-      chaussures: im(GEO.chaussures, matTissu, nb), brasD: im(GEO.brasD, matPeau, nb), brasG: im(GEO.brasG, matPeau, nb), tete: im(GEO.tete, matPeau, nb),
-      courts: im(GEO.courts, matTissu, compte('courts')), longs: im(GEO.longs, matTissu, compte('longs')),
-      panama: im(GEO.panama, matTissu, compte('panama')), casquette: im(GEO.casquette, matTissu, compte('casquette')),
-      lunettes: im(GEO.lunettes, new THREE.MeshStandardMaterial({ color: '#111214', roughness: 0.25, metalness: 0.4 }), P.filter(p => p.lunettes).length)
-    };
-    const col = new THREE.Color(), corpsM = [], yaw0 = [], tailles = [], accessoires = [], tangage = [];
+    const corps = im(geoCorps, matFoule(true, { roughness: 0.85 }), nb);
+    const coiffes = {};
+    for (const k of ['courts', 'longs', 'panama', 'casquette']) coiffes[k] = im(GEO[k], matTete, P.filter(p => p.coiffe === k).length);
+    coiffes.lunettes = im(GEO.lunettes, matFoule(false, { color: '#111214', roughness: 0.25, metalness: 0.4 }), P.filter(p => p.lunettes).length);
+    const aAnim = new Float32Array(nb * 4), cH = new Float32Array(nb * 3), cB = new Float32Array(nb * 3), cP = new Float32Array(nb * 3);
+    const col = new THREE.Color(), M = new THREE.Matrix4(), q = new THREE.Quaternion(), axeY = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), e = new THREE.Vector3();
     const idx = { courts: 0, longs: 0, panama: 0, casquette: 0, lunettes: 0 };
-    const mT = new THREE.Matrix4(), qT = new THREE.Quaternion(), un = new THREE.Vector3(1, 1, 1), zero = new THREE.Vector3();
-    places.forEach((p, i) => {
-      const y0 = Math.atan2(-p[0], -p[2]) + (Math.random() - 0.5) * 0.45, t = 0.9 + Math.random() * 0.18;
-      const M = new THREE.Matrix4().compose(new THREE.Vector3(p[0], p[1], p[2]), qT.setFromAxisAngle(new THREE.Vector3(0, 1, 0), y0), new THREE.Vector3(t, t, t));
-      corpsM.push(M); yaw0.push(y0); tailles.push(t);
-      tangage.push(Math.min(0.45, Math.atan2(p[1] + 0.7, Math.hypot(p[0], p[2])) * 0.7));
-      const habit = choix(HABITS), bas = choix(BAS), peau = choix(PEAUX);
-      parts.haut.setColorAt(i, col.set(habit)); parts.cuisses.setColorAt(i, col.set(bas));
-      parts.tibias.setColorAt(i, col.set(P[i].short ? peau : bas)); parts.chaussures.setColorAt(i, col.set(choix(SEMELLES)));
-      for (const k of ['brasD', 'brasG', 'tete']) parts[k].setColorAt(i, col.set(peau));
-      // tibias et chaussures ne bougent jamais
-      parts.tibias.setMatrixAt(i, M); parts.chaussures.setMatrixAt(i, M);
-      const acc = [];
+    lesPlaces.forEach((p, i) => {
+      const t = 0.9 + Math.random() * 0.18;
+      M.compose(v.set(p[0], p[1], p[2]), q.setFromAxisAngle(axeY, Math.atan2(-p[0], -p[2]) + (Math.random() - 0.5) * 0.45), e.set(t, t, t));
+      corps.setMatrixAt(i, M);
+      aAnim.set([0, 0, Math.random() < 0.85 ? 1 : 0, P[i].short ? 1 : 0], i * 4);
+      col.set(choix(HABITS)).toArray(cH, i * 3); col.set(choix(BAS)).toArray(cB, i * 3); col.set(choix(PEAUX)).toArray(cP, i * 3);
       const k = P[i].coiffe, j = idx[k]++;
-      parts[k].setColorAt(j, col.set(k === 'panama' || k === 'casquette' ? choix(CHAPEAUX) : choix(CHEVEUX)));
-      acc.push([parts[k], j]);
-      if (P[i].lunettes) acc.push([parts.lunettes, idx.lunettes++]);
-      accessoires.push(acc);
+      coiffes[k].setMatrixAt(j, M);
+      coiffes[k].setColorAt(j, col.set(k === 'panama' || k === 'casquette' ? choix(CHAPEAUX) : choix(CHEVEUX)));
+      if (P[i].lunettes) coiffes.lunettes.setMatrixAt(idx.lunettes++, M);
     });
-    for (const x of Object.values(parts)) { if (x.instanceColor) x.instanceColor.needsUpdate = true; x.castShadow = false; x.frustumCulled = false; tribunes.add(x); }
-    foule = { parts, places, corpsM, yaw0, tailles, accessoires, tangage, regardTete: places.map(() => 0),
-      phases: places.map(() => Math.random() * 6.28), debout: places.map(() => Math.random()), applaudit: places.map(() => Math.random() < 0.85),
-      tour: 0, calme: false };
-    poserFoule(-1);
+    geoCorps.setAttribute('aAnim', new THREE.InstancedBufferAttribute(aAnim, 4));
+    geoCorps.setAttribute('iHabit', new THREE.InstancedBufferAttribute(cH, 3));
+    geoCorps.setAttribute('iBas', new THREE.InstancedBufferAttribute(cB, 3));
+    geoCorps.setAttribute('iPeau', new THREE.InstancedBufferAttribute(cP, 3));
+    for (const x of [corps, ...Object.values(coiffes)]) { if (x.instanceColor) x.instanceColor.needsUpdate = true; tribunes.add(x); }
+    foule = { U: UF, nb };
 
     // les grandes structures projettent leur ombre (le court est en partie à l'ombre des tribunes)
     // (seules les grandes pièces : les petites marches d'escalier ne changent rien à l'ombre et coûtent cher)
@@ -2600,64 +2639,15 @@ body { font-family: var(--texte); color: var(--gris); }
     arb.position.set(0, 1.5, -(W / 2 + 1.75) + 0.1); arb.userData.yaw = 0; tribunes.add(arb); regards.push(arb);
   }
 
-  // La foule : suit le jeu de la tête, applaudit à la fin de chaque point, se lève en partie sur les gros points
-  const FL = window.THREE ? { m: new THREE.Matrix4(), l: new THREE.Matrix4(), r: new THREE.Matrix4(), q: new THREE.Quaternion(), v: new THREE.Vector3(), s: new THREE.Vector3(), e: new THREE.Euler(0, 0, 0, 'YXZ'), un: new THREE.Vector3(1, 1, 1) } : null;
+  // La foule : suit le jeu de la tête, applaudit à la fin de chaque point, se lève en partie sur les gros points.
+  // Tout est fait par la carte graphique : ici on ne transmet que 4 réglages communs à chaque image.
   let ferveur = 1;
-  // k : temps depuis la fin du point (négatif = au repos, -1 = mise en place) ; seulementTetes : têtes d'un tiers des spectateurs
-  function poserFoule(k, seulementTetes) {
-    const f = foule, P = f.parts, { m, l, q, v, s, e, un } = FL;
-    const duree = ferveur > 1 ? 2.6 : 1.5, actif = k >= 0 && k < duree, fin = actif ? 1 - Math.min(1, k / duree) : 0;
-    let cx = 0, cz = 0;
-    try { cx = suivi.x; cz = suivi.z; } catch (er) { /* suivi pas encore créé */ }
-    const n = f.places.length, deb = seulementTetes ? f.tour % 3 : 0, pas = seulementTetes ? 3 : 1;
-    for (let i = deb; i < n; i += pas) {
-      const M = f.corpsM[i], t = f.tailles[i], p = f.places[i];
-      let dy = 0, leve = 0, mains = 0, ecart = 0;
-      if (actif) {
-        const ph = f.phases[i];
-        dy = Math.abs(Math.sin(k * 13 + ph)) * 0.03 * fin * (0.4 + f.debout[i]);
-        if (ferveur > 1 && f.debout[i] < 0.55) { leve = 0.34 * Math.min(1, k * 4) * Math.min(1, fin * 3); dy += leve; }
-        if (f.applaudit[i]) {
-          const env = Math.min(1, k * 5) * Math.min(1, fin * 4);
-          mains = env * (leve > 0.1 ? 1.25 : 0.95);
-          ecart = env * (0.36 + 0.13 * Math.sin(k * 19 + ph));
-        }
-      }
-      const d = dy / t;
-      // tête : tournée vers le jeu (limitée), légèrement penchée vers le court
-      let cible = Math.atan2(cx - p[0], cz - p[2]) - f.yaw0[i];
-      cible = Math.atan2(Math.sin(cible), Math.cos(cible));
-      cible = Math.max(-1.1, Math.min(1.1, cible));
-      f.regardTete[i] += (cible - f.regardTete[i]) * (k === -1 ? 1 : 0.35);
-      e.set(f.tangage[i] - leve * 0.6, f.regardTete[i], 0);
-      l.compose(v.set(0, 0.56 + d, -0.02), q.setFromEuler(e), un);
-      m.multiplyMatrices(M, l);
-      P.tete.setMatrixAt(i, m);
-      for (const [x, j] of f.accessoires[i]) x.setMatrixAt(j, m);
-      if (seulementTetes) continue;
-      // buste
-      l.makeTranslation(0, d, 0); m.multiplyMatrices(M, l); P.haut.setMatrixAt(i, m);
-      // cuisses : de la hanche au genou (qui ne bouge pas) ; à la verticale quand il se lève
-      const h = leve / t, L = Math.hypot(0.42, h);
-      e.set(Math.atan2(h, 0.42), 0, 0);
-      l.compose(v.set(0, 0.1 + h, 0), q.setFromEuler(e), s.set(1, 1, L / 0.42)); m.multiplyMatrices(M, l); P.cuisses.setMatrixAt(i, m);
-      // avant-bras : posés sur les cuisses, levés et rapprochés pour applaudir
-      for (const [x, sg] of [[P.brasD, 1], [P.brasG, -1]]) {
-        e.set(-mains, -sg * ecart, 0);
-        l.compose(v.set(sg * 0.21, 0.3 + d, 0), q.setFromEuler(e), un); m.multiplyMatrices(M, l); x.setMatrixAt(i, m);
-      }
-    }
-    for (const x of Object.values(P)) x.instanceMatrix.needsUpdate = true;
-    f.tour++;
-  }
   function animerFoule() {
-    if (!foule || !foule.places.length) return;
-    const k = horloge - excitation, duree = ferveur > 1 ? 2.6 : 1.5;
-    const actif = k >= 0 && k < duree;
-    if (actif) poserFoule(k, false);
-    else if (!foule.calme) { poserFoule(-2, false); foule.calme = true; }
-    else poserFoule(-2, true);
-    if (actif) foule.calme = false;
+    if (!foule || !foule.nb) return;
+    const U = foule.U, k = horloge - excitation, duree = ferveur > 1 ? 2.6 : 1.5;
+    U.uK.value = k >= 0 && k < duree ? k : -1;
+    U.uDuree.value = duree; U.uFerveur.value = ferveur;
+    U.uCible.value.set(suivi.x, suivi.z);
   }
 
   function redim() {
