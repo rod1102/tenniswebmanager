@@ -198,10 +198,20 @@ const extras=()=>{
 let pseudo='';const saluer=()=>{$('salut').textContent=(pseudo?`Content de te revoir, ${pseudo}.`:'Content de te revoir.')+($('salut').dataset.d||'')};
 const montrer=k=>{con=!!k;document.documentElement.classList.toggle('co',con);document.querySelectorAll('.v').forEach(e=>e.hidden=con);document.querySelectorAll('.c').forEach(e=>e.hidden=!con);classer()};
 if(uid)Promise.all([api('joueurs/'+uid),api('utilisateur/'+uid).catch(()=>null)]).then(async([d,u])=>{
- mes=d.players.filter(p=>p.statut==='valide');pseudo=u?.user?.pseudo||'';saluer();montrer(1);extras();
+ mes=d.players.filter(p=>p.statut==='valide');pseudo=u?.user?.pseudo||'';saluer();montrer(1);extras();equipe();
+}).catch(()=>montrer(0));else montrer(0);
+// Mon equipe : rang + points Live de mes 2 joueurs
+const equipe=async()=>{
  const rangs=(await Promise.all(['ATP','WTA'].map(c=>(cl[c+'live']??=api(`bot/classement/${c}?type=live`).then(d=>d.classement)).catch(()=>[])))).flat();
  $('equipe').innerHTML=mes.map(p=>{const r=rangs.find(j=>j.id==='joueur:'+p.id);const d=r&&/^[a-z-]+$/.test(r.drapeau||'')?r.drapeau:'';return `<a class="eq${d?' dr':''}" href="joueur.html?type=${p.type}"${d?` style="--dr:url(https://flagcdn.com/w640/${d}.png)"`:''}><img class="av${p.photo_avatar?' ph':''}" src="${esc(p.photo_avatar||'icone-'+p.type+'.png')}" alt=""><span><b>${esc(nom(p.prenom+' '+p.nom))}</b><small>${r?r.points.toLocaleString('fr-FR')+' points':''}</small></span><strong>${r?r.rang+(r.rang===1?'er':'e'):''}</strong></a>`}).join('')||'<p>Crée ton joueur et ta joueuse pour démarrer.</p>';
-}).catch(()=>montrer(0));else montrer(0);
+};
+// Changement de semaine (2026-12-26) : une page restee ouverte, ou revenue par le bouton
+// Retour (cache du navigateur), relit Mon equipe et le classement des que la semaine change.
+let semVue=null;
+const suivreSemaine=async()=>{try{const s=(await api('semaine')).semaine_actuelle;if(semVue!==null&&s!==semVue){for(const k in cl)delete cl[k];if(con)equipe();classer()}semVue=s}catch{}};
+suivreSemaine();setInterval(()=>{if(!document.hidden)suivreSemaine()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)suivreSemaine()});
+addEventListener('pageshow',e=>{if(e.persisted)suivreSemaine()});
 $('login').addEventListener('submit',async e=>{e.preventDefault();$('err').textContent='';try{
  const r=await fetch('/api/connexion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value,password:$('password').value})}),d=await r.json();
  if(!r.ok){$('err').textContent=d.error||'Connexion impossible.';return}
