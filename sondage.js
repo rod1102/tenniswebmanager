@@ -21,6 +21,9 @@
         '.twm-sondage .ts-btn:disabled{opacity:.6;cursor:default}' +
         '.twm-sondage .ts-res + .ts-res{margin-top:12px}' +
         '.twm-sondage .ts-ligne{display:flex;justify-content:space-between;gap:12px;font-size:.92rem;color:#C4CDD6;margin-bottom:4px}' +
+        '.twm-sondage .ts-ligne>span:first-child{min-width:0}.twm-sondage .ts-ligne>span:last-child,.twm-sondage .ts-ligne>button{flex:none;white-space:nowrap}' +
+        '.twm-sondage .ts-qui{background:none;border:0;padding:0;font:inherit;color:#D4F000;text-decoration:underline;cursor:pointer}' +
+        '.twm-sondage .ts-noms{margin:6px 0 0;font-size:.85rem;color:#B4C1D0;line-height:1.5}' +
         '.twm-sondage .ts-moi .ts-ligne{color:#F5F7FA;font-weight:700}' +
         '.twm-sondage .ts-barre{height:10px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden}' +
         '.twm-sondage .ts-barre i{display:block;height:100%;background:#D4F000;border-radius:5px}' +
@@ -44,8 +47,12 @@
                 const n = s.resultats[o.valeur] || 0;
                 const pct = s.total ? Math.round(n / s.total * 100) : 0;
                 const moi = s.monVote === o.valeur;
+                // qui a vote quoi : renvoye par le serveur au seul compte de Rowdy (2026-12-26)
+                const noms = s.votants && s.votants[o.valeur];
+                const compte = noms ? pct + ' % (<button type="button" class="ts-qui" title="Voir qui a voté">' + n + '</button>)' : pct + ' % (' + n + ')';
                 return '<div class="ts-res' + (moi ? ' ts-moi' : '') + '"><div class="ts-ligne"><span>' + echapper(o.libelle) + (moi ? ' · ton vote' : '') +
-                    '</span><span>' + pct + ' % (' + n + ')</span></div><div class="ts-barre"><i style="width:' + pct + '%"></i></div></div>';
+                    '</span><span>' + compte + '</span></div><div class="ts-barre"><i style="width:' + pct + '%"></i></div>' +
+                    (noms ? '<p class="ts-noms" hidden>' + (noms.length ? noms.map(echapper).join(', ') : 'Personne') + '</p>' : '') + '</div>';
             }).join('') + '<p class="ts-pied">' + s.total + ' vote' + (s.total > 1 ? 's' : '') + (s.termine ? ' · sondage terminé' : ' · fin le ' + dateFin(s.fin)) + '</p>';
         } else {
             corps = '<div class="ts-boutons">' + s.options.map(function (o, i) {
@@ -56,6 +63,9 @@
         zone.innerHTML = '<div class="twm-sondage"><p class="ts-titre">Sondage</p><p class="ts-question">' + echapper(s.question) + '</p>' +
             (s.lien ? '<a class="ts-lien" href="' + echapper(s.lien) + '" target="_blank" rel="noopener">' + echapper(s.lien.replace(/^https?:\/\//, '')) + '</a>' : '') +
             (s.note ? '<p class="ts-note">' + echapper(s.note) + '</p>' : '') + corps + '</div>';
+        zone.querySelectorAll('.ts-qui').forEach(function (b) {
+            b.addEventListener('click', function () { const p = b.closest('.ts-res').querySelector('.ts-noms'); p.hidden = !p.hidden; });
+        });
         zone.querySelectorAll('.ts-btn').forEach(function (b) {
             b.addEventListener('click', async function () {
                 zone.querySelectorAll('.ts-btn').forEach(function (x) { x.disabled = true; });

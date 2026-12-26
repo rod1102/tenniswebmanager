@@ -10847,6 +10847,7 @@ const SONDAGE_ACCUEIL = {
     debut: '2026-12-26T00:00:00+01:00',
     fin: '2027-01-10T20:00:00+01:00'
 };
+const SONDAGE_VOIR_VOTANTS_USER_ID = 5; // Rowdy
 function etatSondage(userId) {
     const s = SONDAGE_ACCUEIL;
     const maintenant = Date.now();
@@ -10860,6 +10861,15 @@ function etatSondage(userId) {
         db.prepare('SELECT choix, COUNT(*) AS n FROM sondage_votes WHERE sondage_id = ? GROUP BY choix').all(s.id).forEach(function (x) { comptes[x.choix] = x.n; });
         r.resultats = comptes;
         r.total = Object.values(comptes).reduce(function (a, b) { return a + b; }, 0);
+        // Qui a vote quoi (2026-12-26, demande explicite) : UNIQUEMENT pour le compte de
+        // Rowdy (id 5), pas pour les autres admins - jamais envoye a personne d'autre.
+        if (Number(userId) === SONDAGE_VOIR_VOTANTS_USER_ID) {
+            const votants = {};
+            s.options.forEach(function (o) { votants[o.valeur] = []; });
+            db.prepare('SELECT v.choix, u.pseudo FROM sondage_votes v LEFT JOIN users u ON u.id = v.user_id WHERE v.sondage_id = ? ORDER BY lower(u.pseudo)').all(s.id)
+                .forEach(function (x) { if (votants[x.choix]) votants[x.choix].push(x.pseudo || 'Compte supprimé'); });
+            r.votants = votants;
+        }
     }
     return r;
 }
