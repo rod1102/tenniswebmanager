@@ -9637,6 +9637,56 @@ app.get('/api/tournois/style-en-attente/:playerId', (req, res) => {
     }
 });
 
+// Prochain match de MON joueur dans chaque tableau tire ou il est encore en lice
+// (2026-12-26, demande explicite de l'utilisateur : bloc « Prochain match » de « Mes
+// joueurs » sur /abcef/). Meme appariement que simulerUnTour : les joueurs encore en
+// lice, ranges par position, jouent 2 par 2 (0-1, 2-3...). Rien sur le niveau ni le
+// style de l'adversaire (regle absolue) : nom, drapeau, classement, coach, lien fiche.
+app.get('/api/joueur/prochains-matchs/:playerId', (req, res) => {
+    try {
+        const player = db.prepare('SELECT * FROM players WHERE id = ? AND user_id = ?').get(req.params.playerId, req.userId);
+        if (!player) return res.status(404).json({ error: 'Joueur introuvable.' });
+        const semaineActuelle = db.prepare('SELECT semaine_actuelle FROM jeu_etat WHERE id = 1').get().semaine_actuelle;
+        const circuit = player.type === 'joueur' ? 'ATP' : 'WTA';
+        const tournois = db.prepare(`
+            SELECT tournois.* FROM tournois
+            JOIN tournoi_joueurs ON tournoi_joueurs.tournoi_id = tournois.id
+            WHERE tournois.statut = 'a_venir' AND tournois.semaine >= ? AND tournois.semaine <= ?
+              AND tournoi_joueurs.player_id = ? AND tournoi_joueurs.est_reel = 1 AND tournoi_joueurs.tour_elimine IS NULL
+            ORDER BY tournois.semaine ASC
+        `).all(semaineActuelle - 1, semaineActuelle + 1, player.id);
+        const matchs = [];
+        tournois.forEach(function (t) {
+            const base = { tournoiId: t.id, tournoiNom: t.nom, calendrierId: t.calendrier_id, semaine: t.semaine, positionSemaine: positionSemaineAffichee(t.semaine) };
+            if (t.format === 'poules') { matchs.push(Object.assign(base, { tour: 'Phase de poules', poules: true })); return; }
+            const vivants = db.prepare('SELECT * FROM tournoi_joueurs WHERE tournoi_id = ? AND tour_elimine IS NULL ORDER BY position_tableau').all(t.id);
+            const i = vivants.findIndex(function (v) { return v.est_reel === 1 && v.player_id === player.id; });
+            if (i < 0 || vivants.length < 2) return;
+            const tour = ROUND_LABELS[vivants.length] || (vivants.length + 'e de finale');
+            const a = vivants[i ^ 1];
+            if (!a || a.nom === 'BYE') {
+                // exempte de ce tour : il affrontera le vainqueur du match voisin
+                const suivant = ROUND_LABELS[vivants.length / 2] || ((vivants.length / 2) + 'e de finale');
+                matchs.push(Object.assign(base, { tour: suivant, exempte: tour, adversaire: null }));
+                return;
+            }
+            const cle = a.player_id ? 'joueur:' + a.player_id : (a.rival_id ? 'rival:' + a.rival_id : null);
+            let coach = null;
+            if (a.player_id) { const p = db.prepare('SELECT user_id FROM players WHERE id = ?').get(a.player_id); coach = p ? nomCoach(p.user_id) : null; }
+            matchs.push(Object.assign(base, { tour, adversaire: {
+                nom: a.nom, drapeau: drapeau(a.nationalite), nationalite: a.nationalite,
+                // dernier classement photographie (la semaine en cours peut ne pas l'etre encore)
+                classement: cle ? ((db.prepare('SELECT rang FROM classement_historique WHERE cle = ? AND circuit = ? AND semaine <= ? ORDER BY semaine DESC LIMIT 1').get(cle, circuit, semaineActuelle) || {}).rang || null) : null,
+                playerId: a.player_id || null, rivalId: a.rival_id || null, coach
+            } }));
+        });
+        res.json({ success: true, matchs });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'ERREUR : ' + err.message });
+    }
+});
+
 // Reglage de la mise d energie, deplace sur la page planification (juste a cote des
 // styles de jeu) plutot qu a l inscription : librement modifiable tant que le
 // tournoi n a pas commence (tour_actuel === 0), verrouille ensuite - la mise

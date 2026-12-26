@@ -239,6 +239,33 @@
             });
         }).catch(() => { zone.innerHTML = '<p class="match-hint">Historique des matchs indisponible pour le moment.</p>'; });
     }
+    // « Prochain match » de mon joueur (2026-12-26) : au-dessus de la programmation des 5
+    // semaines, une fiche par tableau tire ou il est encore en lice (route
+    // /api/joueur/prochains-matchs). Rien n'est affiche s'il n'a pas de match a venir.
+    function prochainMatch(zone, pid) {
+        const echap = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+        const nomComplet = n => { const x = String(n || '').trim().split(/\s+/); return x.length < 2 ? (n || '') : x[0] + ' ' + x.slice(1).join(' ').toUpperCase(); };
+        zone.dataset.pid = pid;
+        fetch('/api/joueur/prochains-matchs/' + pid).then(r => r.json()).then(d => {
+            if (zone.dataset.pid !== String(pid)) return;
+            const l = (d && d.matchs) || [];
+            if (!l.length) { zone.innerHTML = ''; zone.hidden = true; return; }
+            zone.hidden = false;
+            zone.innerHTML = '<div class="stats-header">Prochain match</div>' + l.map(m => {
+                const lienT = `tournoi-detail.html?calendrierId=${encodeURIComponent(m.calendrierId)}&semaine=${m.semaine}&playerId=${pid}&onglet=tableau`;
+                const tete = `<p class="rf-pm-tournoi"><a href="${lienT}">${echap(m.tournoiNom)}</a> · ${echap(m.tour)}${m.exempte ? ` <small>(exempté au ${echap(m.exempte)})</small>` : ''}</p>`;
+                const a = m.adversaire;
+                if (!a) return `<div class="rf-pm">${tete}<p class="rf-pm-info">${m.poules ? 'Masters : les adversaires de poule sont sur le tableau du tournoi.' : 'Adversaire à déterminer : il sortira d’un match pas encore joué.'}</p></div>`;
+                const fiche = a.playerId ? `adversaire.html?type=reel&id=${a.playerId}&onglet=matchs` : a.rivalId ? `adversaire.html?type=rival&id=${a.rivalId}&onglet=matchs` : '';
+                const fond = a.drapeau ? ` style="--pm-dr:url(https://flagcdn.com/w640/${a.drapeau}.png)"` : '';
+                return `<div class="rf-pm"${fond}>${tete}<div class="rf-pm-carte">`
+                    + (a.drapeau ? `<img class="rf-pm-dr" src="https://flagcdn.com/w160/${a.drapeau}.png" alt="${echap(a.nationalite)}">` : '')
+                    + `<div class="rf-pm-id">${fiche ? `<a class="rf-pm-nom" href="${fiche}">${echap(nomComplet(a.nom))}</a>` : `<b class="rf-pm-nom">${echap(nomComplet(a.nom))}</b>`}`
+                    + `<small>${a.classement ? a.classement + 'e mondial' : 'Non classé'}${a.coach ? ' · coach ' + echap(a.coach) : a.rivalId ? ' · joueur du circuit' : ''}${a.nationalite ? ' · ' + echap(a.nationalite) : ''}</small></div>`
+                    + (fiche ? `<a class="rf-pm-voir" href="${fiche}">Voir sa fiche ›</a>` : '') + '</div></div>';
+            }).join('');
+        }).catch(() => { zone.innerHTML = ''; zone.hidden = true; });
+    }
     // « Mes matchs » (2026-12-19) : en haut mes 2 joueurs cette semaine (sans resultat
     // affiche, pour ne pas gacher le Live), puis tous les matchs de la semaine en liste
     // compacte : un bloc par tournoi, choix du tour, recherche, un clic = Live/Teletexte/Stats.
@@ -1274,7 +1301,9 @@
             // ordre demande (2026-12-19) : cette semaine / semaine prochaine, XP en reserve
             // (et dispositions a placer), style de jeu et mise d'energie, puis les 5 semaines
             const planning = $('#planning-container'), zoneXp = el('rf-zone-xp');
-            panneaux.semaine.append(info, zoneXp, titreStyle, style, planning);
+            const prochain = el('rf-prochain-match');
+            prochain.hidden = true;
+            panneaux.semaine.append(info, zoneXp, titreStyle, style, prochain, planning);
             suivre(planning, () => {
                 const grille = planning.querySelector('.planning-grid');
                 if (!grille || grille.dataset.rf) return;
@@ -1299,6 +1328,7 @@
                 if (uid) (mesJoueursRf ??= fetch('/api/joueurs/' + uid).then(r => r.json()).then(d => d.players || []).catch(() => [])).then(l => {
                     const moi = l.find(x => x.type === typePerso) || (!actif && l[0]);
                     if (moi && histo.dataset.pid !== String(moi.id)) { histo.innerHTML = '<p class="match-hint">Chargement de l\'historique…</p>'; historiqueMatchs(histo, moi.id); }
+                    if (moi && prochain.dataset.pid !== String(moi.id)) prochainMatch(prochain, moi.id);
                 });
             };
             chargerHisto();
