@@ -49,7 +49,8 @@
             }).join('') + '<p class="ts-pied">' + s.total + ' vote' + (s.total > 1 ? 's' : '') + (s.termine ? ' · sondage terminé' : ' · fin le ' + dateFin(s.fin)) + '</p>';
         } else {
             corps = '<div class="ts-boutons">' + s.options.map(function (o, i) {
-                return '<button type="button" class="ts-btn' + (i ? ' non' : '') + '" data-choix="' + echapper(o.valeur) + '">' + echapper(o.libelle) + '</button>';
+                // les deux reponses ont exactement le meme style, pour ne pas influencer le vote
+                return '<button type="button" class="ts-btn" data-choix="' + echapper(o.valeur) + '">' + echapper(o.libelle) + '</button>';
             }).join('') + '</div><p class="ts-erreur"></p><p class="ts-pied">Un seul vote par compte · fin le ' + dateFin(s.fin) + '</p>';
         }
         zone.innerHTML = '<div class="twm-sondage"><p class="ts-titre">Sondage</p><p class="ts-question">' + echapper(s.question) + '</p>' +
