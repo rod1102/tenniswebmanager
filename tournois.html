@@ -103,6 +103,16 @@
         }
         async function poserDatesSemaines() {
             // .rf-ca-date : version /abcef/ du calendrier (refonte.js remplace les en-tetes)
+            // Tournoi sur 2 semaines (7 tours) dans le groupe : "Semaines 36-37" et dates des
+            // deux semaines (2026-12-26)
+            document.querySelectorAll('.tournoi-semaine-header[data-sem]:not([data-sem2])').forEach(function (e) {
+                const grille = e.nextElementSibling;
+                if (!grille || e.dataset.dateFaite) return;
+                const deux = Array.prototype.some.call(grille.querySelectorAll('.tournoi-card-meta'), function (m) { return /\b7 tours\b/.test(m.textContent); });
+                if (!deux) return;
+                e.dataset.sem2 = Number(e.dataset.sem) + 1;
+                e.textContent = e.textContent.replace(/^Semaine (\d+)/, function (x, n) { return 'Semaines ' + n + '-' + (Number(n) + 1); });
+            });
             const entetes = Array.prototype.filter.call(document.querySelectorAll('.tournoi-semaine-header[data-sem], .rf-ca-date[data-sem]'), function (e) { return !e.dataset.dateFaite; });
             if (!entetes.length) return;
             const nums = entetes.map(function (e) { return Number(e.dataset.sem2 || e.dataset.sem); }).concat(entetes.map(function (e) { return Number(e.dataset.sem); })).filter(function (n) { return n > 0; });
