@@ -11984,10 +11984,40 @@ app.get('/api/adversaire/reel/:playerId', (req, res) => {
             return coachParJoueur.get(adversairePlayerId);
         }
 
+        // Style de jeu utilise a chaque match (2026-12-26, demande explicite de l'utilisateur :
+        // historique de « Mes joueurs ») - renvoye UNIQUEMENT au coach du joueur, jamais aux
+        // autres (regle absolue : aucun style d'un joueur d'un autre coach). Tournoi : style
+        // du tour (style_choisi[index du tour], meme index que styleDuTourCourant ; repli sur
+        // l'ordre des matchs pour les poules des Masters). Coupe Davis/BJK Cup : style de la
+        // rencontre (coupe_rubbers), aucun en double. null = aucun style choisi.
+        const estMonJoueur = Number(adversaire.user_id) === Number(req.userId);
+        const stylesTournoiCache = new Map();
+        function styleUtilise(m) {
+            if (m.tournoi_id) {
+                if (!stylesTournoiCache.has(m.tournoi_id)) {
+                    const t = db.prepare('SELECT taille_tableau, format FROM tournois WHERE id = ?').get(m.tournoi_id) || {};
+                    const l = db.prepare('SELECT style_choisi FROM tournoi_joueurs WHERE tournoi_id = ? AND player_id = ? AND est_reel = 1').get(m.tournoi_id, adversaire.id);
+                    let styles = [];
+                    try { styles = l && l.style_choisi ? JSON.parse(l.style_choisi) : []; } catch (e) { styles = []; }
+                    stylesTournoiCache.set(m.tournoi_id, { styles, labels: calculerLabelsTours(t.taille_tableau, t.format) });
+                }
+                const c = stylesTournoiCache.get(m.tournoi_id);
+                let index = c.labels.indexOf(m.numero_tour);
+                if (index < 0 || /poule/i.test(m.numero_tour || '')) index = db.prepare('SELECT COUNT(*) AS n FROM matchs WHERE tournoi_id = ? AND player_id = ? AND id < ?').get(m.tournoi_id, adversaire.id, m.id).n;
+                const s = c.styles[index];
+                return s && s !== 'aucun' ? s : null;
+            }
+            const r = db.prepare('SELECT type, domicile_id, domicile_style, exterieur_style FROM coupe_rubbers WHERE match_id = ? OR match_id_j2 = ?').get(m.id, m.id);
+            if (!r || r.type === 'double') return null;
+            const s = Number(r.domicile_id) === Number(adversaire.id) ? r.domicile_style : r.exterieur_style;
+            return s && s !== 'aucun' ? s : null;
+        }
+
         const derniersMatchs = matchsBruts
             .filter(function (m) { return phaseAffichee(m.semaine).numeroSaison === saisonAffichee; })
             .map(function (m) {
                 return {
+                    style: estMonJoueur ? styleUtilise(m) : undefined,
                     matchId: m.id, surface: m.surface, semaine: m.semaine, positionSemaine: positionSemaineAffichee(m.semaine),
                     victoire: m.vainqueur === 'joueur', score: m.score, tournoi: !!m.tournoi_id, numeroTour: m.numero_tour,
                     kineIntervenu: !!m.kine_intervenu,

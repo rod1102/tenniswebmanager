@@ -177,10 +177,15 @@
         const echap = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
         const nomComplet = n => { const x = String(n || '').trim().split(/\s+/); return x.length < 2 ? (n || '') : x[0] + ' ' + x.slice(1).join(' ').toUpperCase(); };
         const SURF = { dur: 'Dur', terre: 'Terre battue', herbe: 'Herbe' };
+        // style joue a chaque match (renvoye par le serveur au seul coach du joueur, 2026-12-26)
+        const STYLE = { sprinter: 'Sprinter', prudence: 'Prudence', en_avant: 'En avant', marathonien: 'Marathonien', mental_acier: "Mental d'acier", reperage: 'Repérage' };
+        const styleDe = m => m.style === undefined ? '' : `<span class="rf-hm-style">${m.style ? 'Style : ' + echap(STYLE[m.style] || m.style) : 'Sans style'}</span>`;
+        zone.dataset.pid = pid;
         Promise.all([
             fetch('/api/adversaire/reel/' + pid + (saison ? '?saison=' + saison : '')).then(r => r.json()),
             fetch('/api/tournois/historique/' + pid).then(r => r.json()).catch(() => ({}))
         ]).then(([d, h]) => {
+            if (zone.dataset.pid !== String(pid)) return; // un autre joueur a ete choisi entre-temps
             // un bloc par tournoi : resultat (tour atteint, points) + ses matchs (2026-12-19)
             const groupes = [];
             const cle = (cal, sem, nom) => (cal || nom) + '-' + sem;
@@ -215,7 +220,7 @@
                 const resultat = r ? (r.tour_elimine === 'Vainqueur' ? 'Vainqueur' : 'Éliminé : ' + echap(r.tour_elimine)) + ' · ' + (r.points_gagnes || 0) + ' points' : (g.cal ? 'En cours' : '');
                 const kine = r && r.kineIntervenu ? '<span class="status-badge kine-badge">Kiné</span>'.repeat(Math.max(1, r.kineAlertes || 1)) : '';
                 const infos = [`Semaine ${g.pos}`, resultat, g.l.length ? `${v} V – ${g.l.length - v} D` : ''].filter(Boolean).join(' · ');
-                const lignes = g.l.map(m => `<li class="${m.victoire ? 'v' : 'd'}"><b>${m.victoire ? 'Victoire' : 'Défaite'} ${echap(m.score)}</b><span>${lienAdv(m)}${m.adversaireClassement ? ` <small>#${m.adversaireClassement}</small>` : ''}${m.adversaireCoach ? ` <small>(${echap(m.adversaireCoach)})</small>` : ''}</span><em>${echap(m.numeroTour || '')}</em></li>`).join('');
+                const lignes = g.l.map(m => `<li class="${m.victoire ? 'v' : 'd'}"><b>${m.victoire ? 'Victoire' : 'Défaite'} ${echap(m.score)}</b><span>${lienAdv(m)}${m.adversaireClassement ? ` <small>#${m.adversaireClassement}</small>` : ''}${m.adversaireCoach ? ` <small>(${echap(m.adversaireCoach)})</small>` : ''}</span><em>${echap(m.numeroTour || '')}${styleDe(m)}</em></li>`).join('');
                 const nom = lienT ? `<a class="tournoi-card-name" href="${lienT}">${echap(g.nom)}</a>` : `<span class="tournoi-card-name">${echap(g.nom)}</span>`;
                 return `<details class="rf-hm-tournoi" open><summary class="${classe}"><span>${nom} ${kine}<small>${infos}</small></span></summary>${lignes ? `<ul>${lignes}</ul>` : '<p class="match-hint rf-hm-vide">Aucun match joué (forfait ou exempté).</p>'}</details>`;
             }).join('');
@@ -1285,11 +1290,19 @@
             // « Résultats en tournoi » : fusionne dans l'historique des matchs (2026-12-19)
             repliables.filter(b => b.dataset.cible === 'historique-container').forEach(b => { b.hidden = true; document.getElementById(b.dataset.cible).hidden = true; });
             if (lien) lien.parentNode.hidden = true; // remplace par la liste des matchs juste au-dessus
-            const typePerso = new URLSearchParams(location.search).get('type') === 'joueuse' ? 'joueuse' : 'joueur';
-            if (uid) (mesJoueursRf ??= fetch('/api/joueurs/' + uid).then(r => r.json()).then(d => d.players || []).catch(() => [])).then(l => {
-                const moi = l.find(x => x.type === typePerso);
-                if (moi) historiqueMatchs(histo, moi.id);
-            });
+            // joueur affiche : onglet actif de la page (joueur.html change de joueur SANS changer
+            // l'adresse) - avant le 2026-12-26 on ne lisait que ?type=, d'ou l'historique du
+            // joueur ATP affiche sous la joueuse apres un clic sur son onglet
+            const chargerHisto = () => {
+                const actif = document.querySelector('#tabs-nav .tab-btn.active[data-type]');
+                const typePerso = actif ? actif.dataset.type : (new URLSearchParams(location.search).get('type') === 'joueuse' ? 'joueuse' : 'joueur');
+                if (uid) (mesJoueursRf ??= fetch('/api/joueurs/' + uid).then(r => r.json()).then(d => d.players || []).catch(() => [])).then(l => {
+                    const moi = l.find(x => x.type === typePerso) || (!actif && l[0]);
+                    if (moi && histo.dataset.pid !== String(moi.id)) { histo.innerHTML = '<p class="match-hint">Chargement de l\'historique…</p>'; historiqueMatchs(histo, moi.id); }
+                });
+            };
+            chargerHisto();
+            document.addEventListener('click', e => { if (e.target.closest('#tabs-nav .tab-btn[data-type]')) setTimeout(chargerHisto, 0); });
             const montrer = k => {
                 if (!panneaux[k]) k = 'semaine';
                 ONGLETS.forEach(([x]) => { panneaux[x].hidden = x !== k; });

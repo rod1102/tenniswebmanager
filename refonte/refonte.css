@@ -358,6 +358,7 @@ body.rf{display:flex;flex-direction:column;min-height:100vh}.rf>:is(.rf-haut,.da
 .rf-hm-tournoi li.v b{color:var(--lime)}.rf-hm-tournoi li.d b{color:var(--rouge)}
 .rf-hm-tournoi li a{color:var(--txt);font-weight:600}
 .rf-hm-tournoi li small{color:var(--doux)}
+.rf-hm-tournoi li em{text-align:right}.rf-hm-style{display:block;font-style:normal;font-size:13px;color:var(--doux)}
 .rf-hm-tournoi li em{font-style:normal;color:var(--doux);font-size:14px;text-align:right}
 @media(max-width:640px){.rf-hm-tournoi li{grid-template-columns:1fr auto}.rf-hm-tournoi li span{grid-column:1/-1;grid-row:2}}
 .rf-hm-pied{margin:0;font-size:14px}.rf-hm-pied a{color:var(--lime)}
