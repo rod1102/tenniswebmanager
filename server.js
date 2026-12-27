@@ -10266,6 +10266,25 @@ app.get('/api/bot/matchs', routeBot(function (req) {
 
 // Tournois tires au sort, en cours ou termines, avec vainqueur et finaliste.
 // Filtres : circuit, saison, semaine, tournoi, statut=termine|en_cours|a_venir.
+// Ville de chaque tournoi (2026-12-27, demande explicite : posts automatiques du forum a
+// la sortie des tableaux) - cle = id du calendrier sans le prefixe atp-/wta-.
+const VILLE_TOURNOI = {
+    brisbane: 'Brisbane', 'hong-kong': 'Hong Kong', adelaide: 'Adélaïde', auckland: 'Auckland', ao: 'Melbourne', hobart: 'Hobart',
+    montpellier: 'Montpellier', dallas: 'Dallas', rotterdam: 'Rotterdam', 'delray-beach': 'Delray Beach', marseille: 'Marseille',
+    'buenos-aires': 'Buenos Aires', doha: 'Doha', rio: 'Rio de Janeiro', dubai: 'Dubaï', acapulco: 'Acapulco', santiago: 'Santiago',
+    'indian-wells': 'Indian Wells', miami: 'Miami', marrakech: 'Marrakech', 'monte-carlo': 'Monte-Carlo', barcelone: 'Barcelone',
+    munich: 'Munich', madrid: 'Madrid', rome: 'Rome', hambourg: 'Hambourg', geneve: 'Genève', rg: 'Paris', queens: 'Londres',
+    halle: 'Halle', stuttgart: 'Stuttgart', 's-hertogenbosch': "'s-Hertogenbosch", mallorca: 'Majorque', eastbourne: 'Eastbourne',
+    wimbledon: 'Londres', 'los-cabos': 'Los Cabos', bastad: 'Båstad', gstaad: 'Gstaad', umag: 'Umag', kitzbuhel: 'Kitzbühel',
+    washington: 'Washington', canada: 'Montréal / Toronto', cincinnati: 'Cincinnati', 'winston-salem': 'Winston-Salem',
+    'us-open': 'New York', chengdu: 'Chengdu', hangzhou: 'Hangzhou', beijing: 'Pékin', tokyo: 'Tokyo', shanghai: 'Shanghai',
+    almaty: 'Almaty', bruxelles: 'Bruxelles', stockholm: 'Stockholm', vienne: 'Vienne', bale: 'Bâle', paris: 'Paris', finals: 'Turin',
+    linz: 'Linz', singapour: 'Singapour', 'abou-dabi': 'Abou Dabi', merida: 'Mérida', austin: 'Austin', charleston: 'Charleston',
+    bogota: 'Bogota', rouen: 'Rouen', rabat: 'Rabat', strasbourg: 'Strasbourg', berlin: 'Berlin', 'bad-homburg': 'Bad Homburg',
+    rosmalen: 'Rosmalen', nottingham: 'Nottingham', iasi: 'Iași', prague: 'Prague', cleveland: 'Cleveland', monterrey: 'Monterrey',
+    'sao-paulo': 'São Paulo', guadalajara: 'Guadalajara', seoul: 'Séoul', wuhan: 'Wuhan', ningbo: 'Ningbo', osaka: 'Osaka',
+    guangzhou: 'Canton', chennai: 'Chennai'
+};
 app.get('/api/bot/tournois', routeBot(function (req) {
     const f = filtresTournoiBot(req.query);
     if (f.erreur) return f;
@@ -10279,12 +10298,28 @@ app.get('/api/bot/tournois', routeBot(function (req) {
     const finale = db.prepare(`SELECT tj.nom AS x_nom, tj.nationalite AS x_nat, tj.est_reel AS x_reel, tj.player_id AS x_player, tj.rival_id AS x_rival
         FROM tournoi_joueurs tj WHERE tj.tournoi_id = ? AND tj.tour_elimine = ?`);
     const score = db.prepare("SELECT score, joueur1_id, vainqueur_id FROM tournoi_matchs WHERE tournoi_id = ? AND numero_tour = 'Finale' ORDER BY id DESC LIMIT 1");
-    const tournois = db.prepare(`SELECT t.id, t.calendrier_id, t.nom, t.circuit, t.categorie, t.surface, t.taille_tableau, t.semaine, t.statut, t.tour_actuel
+    // tetes de serie fixees par tirerAuSort (S-1)
+    const tirage = db.prepare('SELECT COUNT(*) AS n, SUM(tete_de_serie IS NOT NULL) AS tetes FROM tournoi_joueurs WHERE tournoi_id = ?');
+    const tournois = db.prepare(`SELECT t.id, t.calendrier_id, t.nom, t.circuit, t.categorie, t.surface, t.taille_tableau, t.semaine, t.statut, t.tour_actuel, t.format
         FROM tournois t ${cond.length ? 'WHERE ' + cond.join(' AND ') : ''} ORDER BY t.semaine DESC, t.id DESC`).all(...f.params).map(function (t) {
         const fini = t.statut === 'termine';
+        const entreeCal = CALENDRIER_TOURNOIS.find(function (e) { return e.id === t.calendrier_id; }) || {};
+        const tr = tirage.get(t.id) || {};
+        const poules = t.format === 'poules';
+        // statut 'inscriptions' jusqu'au tirage (positions a -1), 'a_venir' une fois tire
+        const tableauDisponible = t.statut !== 'inscriptions' && (tr.n || 0) > 0;
+        let p2 = 1;
+        while (p2 < t.taille_tableau) p2 *= 2;
         const v = fini ? finale.get(t.id, 'Vainqueur') : null, d = fini ? finale.get(t.id, 'Finale') : null, s = fini ? score.get(t.id) : null;
         return {
             id: t.id, calendrierId: t.calendrier_id, semaineAbsolue: t.semaine, nom: t.nom, circuit: t.circuit, categorie: t.categorie, surface: t.surface, tailleTableau: t.taille_tableau,
+            // 2026-12-27 (posts automatiques du forum a la sortie des tableaux)
+            ville: VILLE_TOURNOI[String(t.calendrier_id || '').replace(/^(atp|wta)-/, '')] || null,
+            pays: entreeCal.pays || null,
+            nombreTours: calculerLabelsTours(t.taille_tableau, t.format).length,
+            // tetes de serie reelles une fois le tableau tire, sinon la regle du tirage (taille/4) ; Masters : aucune
+            nombreTetesSerie: poules ? 0 : (tableauDisponible ? (tr.tetes || 0) : Math.max(1, Math.floor(p2 / 4))),
+            tableauDisponible,
             saison: phaseAffichee(t.semaine).numeroSaison, semaine: positionSemaineAffichee(t.semaine),
             statut: fini ? 'termine' : (t.tour_actuel > 0 ? 'en_cours' : 'a_venir'),
             vainqueur: v ? joueurBot(v, 'x_', coachs) : null, finaliste: d ? joueurBot(d, 'x_', coachs) : null,
