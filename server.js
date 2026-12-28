@@ -11381,7 +11381,7 @@ app.get('/api/pronostics/disponibles/:userId', (req, res) => {
     try {
         const userId = req.userId;
         const tournois = db.prepare(`
-            SELECT tournois.id, tournois.calendrier_id, tournois.nom, tournois.circuit, tournois.categorie, tournois.semaine,
+            SELECT tournois.id, tournois.calendrier_id, tournois.nom, tournois.circuit, tournois.categorie, tournois.semaine, tournois.surface,
                    pronostics.id AS pronostic_id
             FROM tournois
             LEFT JOIN pronostics ON pronostics.tournoi_id = tournois.id AND pronostics.user_id = ?
@@ -11391,6 +11391,10 @@ app.get('/api/pronostics/disponibles/:userId', (req, res) => {
         tournois.forEach(function (t) {
             t.dejaPronostique = !!t.pronostic_id;
             t.type = typePronostic(t);
+            // surface (+ salle) pour colorer l'onglet du tournoi (2026-12-28)
+            const entreeCal = CALENDRIER_TOURNOIS.find(function (e) { return e.id === t.calendrier_id; }) || {};
+            t.surface = t.surface || entreeCal.surface || null;
+            t.indoor = !!entreeCal.indoor;
             delete t.pronostic_id;
         });
         res.json({ success: true, tournois });

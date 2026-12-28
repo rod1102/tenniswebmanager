@@ -10,6 +10,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=20261127b">
+    <style>
+        /* onglets aux couleurs de la surface (2026-12-28) : l'onglet choisi garde un contour jaune */
+        .tab-btn.prono-onglet-surface { border: 2px solid transparent !important; opacity: 0.72; }
+        .tab-btn.prono-onglet-surface.active { border-color: #D4F000 !important; opacity: 1; box-shadow: 0 0 0 2px rgba(212, 240, 0, 0.35); }
+        .tab-btn.prono-onglet-surface:hover { opacity: 1; }
+    </style>
 </head>
 <body>
     <div class="dashboard-page">
@@ -607,6 +613,13 @@
                 bouton.className = 'tab-btn' + (i === 0 ? ' active' : '');
                 bouton.textContent = t.nom + ' (' + t.circuit + ')' + (t.dejaPronostique ? ' ✓' : '');
                 bouton.title = LABELS_CATEGORIE[t.categorie] || t.categorie;
+                // fond aux couleurs de la surface du tournoi (2026-12-28), salle = violet
+                const fondSurface = t.indoor && t.surface === 'dur' ? '#5B3FA8' : ({ dur: '#1C5FB8', terre: '#B3491F', herbe: '#2F7A3A' })[t.surface];
+                if (fondSurface) {
+                    bouton.style.setProperty('background', fondSurface, 'important');
+                    bouton.style.setProperty('color', '#FFFFFF', 'important');
+                    bouton.classList.add('prono-onglet-surface');
+                }
                 nav.appendChild(bouton);
 
                 const panneau = document.createElement('div');

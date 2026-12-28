@@ -842,6 +842,7 @@ a.rf-ps-t:hover b{text-decoration:underline}
 /* Pronostics (2026-12-20) */
 .rf-pr-circ{display:inline-block;font:800 11px/1 var(--txt-f,inherit);padding:4px 7px;border-radius:6px;margin-right:8px;color:#fff;vertical-align:2px}
 .rf-pr-circ.atp{background:#1c5fb8}.rf-pr-circ.wta{background:#b8327a}
+.prono-onglet-surface .rf-pr-circ{box-shadow:0 0 0 1.5px rgba(255,255,255,.75)}
 .rf-pr-ok{font-style:normal;font-weight:900;color:var(--lime);margin-left:8px}
 .rf .tab-btn.active .rf-pr-ok{color:#0a1628}
 .rf-pr-etapes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 24px}
