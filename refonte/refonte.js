@@ -129,8 +129,8 @@
             ['Forme', forme, 100, couleurForme, 'sur 100'],
             ['Mental', bar('Mental courant'), bar('Mental max'), '#b79bff', 'maximum ' + nombre(bar('Mental max'))],
             ['Énergie', bar('Énergie'), 100, '#62b0ff', 'sur 100'],
-            ['Usure', bar('Usure'), 100, '#ff9a62', 'sur 100']
-        ].map(([n, v, m, c, s]) => `<div>${jauge(v, m, c)}<span><b>${n}</b><small>${s}</small></span></div>`).join(''));
+            ['Usure', bar('Usure'), 100, '#ff9a62', ''] // pas de « sur 100 » pour l'usure (2026-12-28)
+        ].map(([n, v, m, c, s]) => `<div>${jauge(v, m, c)}<span><b>${n}</b>${s ? `<small>${s}</small>` : ''}</span></div>`).join(''));
         // niveau par surface + automatismes, discret sous les jauges (2026-12-24, demande utilisateur)
         const bandeNiv = el('rf-niv-bande');
         $('#rf-hero').replaceChildren(hero, jauges, bandeNiv);
