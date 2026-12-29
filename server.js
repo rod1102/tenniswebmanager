@@ -7448,6 +7448,9 @@ function tirerAuSort(tournoiId, entreeCalendrier) {
     const nbTetes = Math.min(entrants.length, Math.max(1, Math.floor(taillePuissance2 / 4)));
 
     const majTeteDeSerie = db.prepare('UPDATE tournoi_joueurs SET tete_de_serie = ? WHERE id = ?');
+    // classement de chacun au moment du tirage, fige : c'est lui que le tableau affiche (2026-12-29)
+    const majRangTirage = db.prepare('UPDATE tournoi_joueurs SET rang_tirage = ? WHERE id = ?');
+    entrants.forEach(function (e) { const r = rangDeEntrant(e); majRangTirage.run(Number.isFinite(r) ? r : null, e.id); });
     parRangAsc.forEach(function (e, i) {
         e.tete_de_serie = i < nbTetes ? i + 1 : null;
         majTeteDeSerie.run(e.tete_de_serie, e.id);
@@ -9790,9 +9793,27 @@ app.get('/api/tournois/fiche/:calendrierId', (req, res) => {
                 WHERE tj.tournoi_id = ?
                 ORDER BY tj.position_tableau
             `).all(instanceRow.id);
+            // Classement affiche une fois le tableau tire : celui du moment du tirage
+            // (tournoi_joueurs.rang_tirage, fige par tirerAuSort), pas celui du jour
+            // (demande utilisateur, 2026-12-29). Tableau tire avant ce changement : on
+            // reprend la photo hebdomadaire d'avant le tirage (classement_historique de
+            // la semaine S-2, le tirage se fait a l'entree en S-1, avant les resultats de
+            // S-1), a defaut le classement du jour, et on le fige au passage.
+            const tableauTire = instanceRow.statut !== 'inscriptions';
+            const majRangTirage = db.prepare('UPDATE tournoi_joueurs SET rang_tirage = ? WHERE id = ?');
+            const rangParTj = new Map();
             joueurs.forEach(function (j) {
                 j.drapeau = drapeau(j.nationalite);
                 j.rang = rangDe(rangs, j.rival_id, j.est_reel, j.player_id);
+                if (tableauTire && j.nom !== 'BYE') {
+                    if (j.rang_tirage == null) {
+                        const cle = j.rival_id ? 'rival:' + j.rival_id : (j.est_reel ? 'joueur:' + j.player_id : null);
+                        const r = classementALaSemaine(entree.circuit, cle, instanceRow.semaine - 2) || j.rang;
+                        if (r) { j.rang_tirage = r; majRangTirage.run(r, j.id); }
+                    }
+                    j.rang = j.rang_tirage || null;
+                }
+                rangParTj.set(j.id, j.rang);
                 j.rangRace = rangDe(rangsRace, j.rival_id, j.est_reel, j.player_id);
                 j.coachNom = j.est_reel ? nomCoach(j.coach_user_id) : null;
             });
@@ -9909,8 +9930,8 @@ app.get('/api/tournois/fiche/:calendrierId', (req, res) => {
                 m.score = scoreVuDeJ1(m.score, m.joueur1_est_reel, m.joueur2_est_reel);
                 m.joueur1_drapeau = drapeau(m.joueur1_nationalite);
                 m.joueur2_drapeau = drapeau(m.joueur2_nationalite);
-                m.joueur1_rang = rangDe(rangs, m.joueur1_rival_id, m.joueur1_est_reel, m.joueur1_player_id);
-                m.joueur2_rang = rangDe(rangs, m.joueur2_rival_id, m.joueur2_est_reel, m.joueur2_player_id);
+                m.joueur1_rang = rangParTj.has(m.joueur1_id) ? rangParTj.get(m.joueur1_id) : rangDe(rangs, m.joueur1_rival_id, m.joueur1_est_reel, m.joueur1_player_id);
+                m.joueur2_rang = rangParTj.has(m.joueur2_id) ? rangParTj.get(m.joueur2_id) : rangDe(rangs, m.joueur2_rival_id, m.joueur2_est_reel, m.joueur2_player_id);
                 // Match reel-contre-reel : 2 lignes matchs distinctes existent (une par
                 // coach), tournoi_matchs.match_id/match_id_j2 les relient toutes les deux.
                 // On ne renvoie au client que celle qui appartient au joueur consulte (ou
