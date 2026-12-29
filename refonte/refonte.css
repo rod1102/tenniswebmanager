@@ -514,11 +514,13 @@ a.rf-ps-t:hover b{text-decoration:underline}
  .rf-tb-tours{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:8px;z-index:6;padding:8px;margin-bottom:10px;border-radius:16px;background:#0a1628e6;backdrop-filter:blur(6px)}
  .rf-tb-tours button{border:0;border-radius:999px;background:var(--bloc2);color:var(--txt);font:600 14px/1 'IBM Plex Sans',sans-serif;padding:9px 13px;cursor:pointer}
  .rf-tb-tours button.on{background:var(--lime);color:#0a1628}
- .rf .bracket{display:block;overflow:visible}
- .rf .bracket .bracket-round:not(.rf-on){display:none}
- .rf .bracket .bracket-round{min-width:0;width:100%;display:grid;gap:8px}
- .rf .bracket .bracket-round-title{display:none}
- .rf .bracket .bracket-match-wrap{padding:0}
+ .rf .bracket{display:flex;overflow-x:auto;overflow-y:visible;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:10px}
+ .rf .bracket .bracket-round.rf-avant{display:none}
+ .rf .bracket .bracket-round{min-width:0;width:min(290px,calc(100vw - 110px));flex:none;display:flex;flex-direction:column;justify-content:space-around;scroll-snap-align:start}
+ .rf .bracket .bracket-round-vainqueur{width:min(240px,calc(100vw - 130px))}
+ .rf .bracket .bracket-round-title{display:block;margin:0 18px 8px 0;padding:0;background:none;border:0;font:800 17px/1.2 var(--t);letter-spacing:.04em;color:var(--doux);text-align:center}
+ .rf .bracket .bracket-round-vainqueur .bracket-round-title{color:var(--lime);margin-right:0}
+ .rf .bracket .bracket-match-wrap{padding:5px 0}
  .rf .bracket .bracket-match-wrap::after{display:none}
  .rf .bracket-barre-haut{display:none}
 }
@@ -732,7 +734,6 @@ a.rf-ps-t:hover b{text-decoration:underline}
  .rf .bracket .bracket-match:has(>.rf-tb-lettre){position:relative;padding-left:34px}
  .rf-tb-lettre{display:grid;place-items:center;position:absolute;left:0;top:0;bottom:0;width:26px;font:800 13px/1 'IBM Plex Sans',sans-serif;color:var(--txt);background:#ffffff12;border-right:1px solid #ffffff14;z-index:2}
  .rf .bracket .rf-tb-paires>.bracket-match-wrap{position:relative;padding-right:18px}
- .rf .bracket .rf-tb-paires>.bracket-match-wrap.rf-p2{margin-bottom:16px}
  .rf .bracket .rf-tb-paires>.bracket-match-wrap::before{content:"";position:absolute;right:4px;width:10px;border:2px solid #ffffff38;border-left:0}
  .rf .bracket .rf-tb-paires>.bracket-match-wrap.rf-p1::before{top:50%;bottom:-5px;border-bottom:0;border-radius:0 8px 0 0}
  .rf .bracket .rf-tb-paires>.bracket-match-wrap.rf-p2::before{top:-5px;bottom:50%;border-top:0;border-radius:0 0 8px 0}
@@ -1038,3 +1039,13 @@ a.rf-an-j:hover span{color:var(--lime)}
 .rf-pm-id small{color:var(--doux);font-size:14px}
 .rf-pm-voir{border:2px solid var(--lime);color:var(--lime);border-radius:24px;padding:8px 16px;font-weight:700;font-size:14px;white-space:nowrap}
 .rf-pm-voir:hover{background:var(--lime);color:#0a1628}
+/* « Voir le tableau du tournoi » sous les matchs (2026-12-29) */
+.rf-mm-voir-tableau{margin:10px 0 4px}
+.rf-mm-t .rf-mm-voir-tableau{margin:10px 14px 14px}
+.rf-mm-voir-tableau a{display:inline-block;padding:8px 15px;border:1.5px solid var(--lime);border-radius:999px;color:var(--lime);font:700 14px/1 'IBM Plex Sans',sans-serif;text-decoration:none}
+.rf-mm-voir-tableau a:hover{background:var(--lime);color:#0a1628}
+/* « Pronos des autres coachs » a la DA abcef (2026-12-29) */
+.rf #autres-contenu .bracket .bracket-match:not(.bracket-match-final){background:var(--bloc2)}
+.rf #autres-contenu .bracket-match-final .bracket-joueur{color:#0a1628!important;text-decoration:none!important}
+.rf #autres-contenu .bracket .bracket-joueur.bracket-tbd{color:var(--doux)}
+@media(max-width:760px){.rf #autres-contenu .bracket .bracket-round{width:min(230px,calc(100vw - 150px))}}

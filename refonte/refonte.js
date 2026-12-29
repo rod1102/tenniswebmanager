@@ -323,6 +323,7 @@
                             zone.dataset.antiSpoiler = '1'; // tours suivants caches tant que le precedent n'est pas regarde (matchs.html)
                             g.matchs.forEach(m => zone.append(creerCarteMatch(m)));
                             carte.append(zone);
+                            if (g.tournoi_id) carte.append(el('rf-mm-voir-tableau', `<a href="tournoi-detail.html?calendrierId=${g.tournoi_calendrier_id}&semaine=${g.semaine}&playerId=${p.id}&onglet=tableau">Voir le tableau du tournoi ›</a>`));
                         });
                     }
                     cartes.append(carte);
@@ -358,7 +359,8 @@
                 d.className = 'rf-hm-tournoi rf-mm-t'; d.open = true;
                 d.innerHTML = `<summary class="tournoi-card tournoi-card-${t.surface}"><span><a class="tournoi-card-name" href="tournoi-detail.html?calendrierId=${t.calendrierId}&semaine=${t.semaine}&playerId=${t.playerId}&onglet=tableau">${t.nom}</a><small>${t.circuit} · Semaine ${t.positionSemaine} · ${LABELS_SURFACE[t.surface] || ''} · ${t.matchs.length} match${t.matchs.length > 1 ? 's' : ''}${reels ? ` · ${reels} avec un joueur de coach` : ''}</small></span></summary>`
                     + (tours.length > 1 ? `<div class="rf-mm-tours">${tours.map(x => `<button type="button" data-tour="${x}">${court(x)}</button>`).join('')}</div>` : '')
-                    + '<ul class="rf-mm-liste"></ul>';
+                    + '<ul class="rf-mm-liste"></ul>'
+                    + `<p class="rf-mm-voir-tableau"><a href="tournoi-detail.html?calendrierId=${t.calendrierId}&semaine=${t.semaine}&playerId=${t.playerId}&onglet=tableau">Voir le tableau du tournoi ›</a></p>`;
                 const ul = $('ul', d);
                 // joueurs de coachs en premier, puis l'ordre du tableau
                 [...t.matchs].sort((a, b) => rangTour(a.numero_tour) - rangTour(b.numero_tour) || (!!(b.joueur1_player_id || b.joueur2_player_id) - !!(a.joueur1_player_id || a.joueur2_player_id)) || a.ordre - b.ordre).forEach(m => {
@@ -450,10 +452,11 @@
             fin.insertAdjacentHTML('afterbegin', (drapeauChampion ? `<span class="rf-tb-fl" style="background-image:url(https://flagcdn.com/w320/${drapeauChampion}.png)"></span>` : '')
                 + '<svg class="rf-tb-coupe" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0V4zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8 20h8M9 17h6"/></svg>');
         }
-        // mobile : un tour a la fois
+        // mobile : colonnes qu'on fait glisser a partir du tour choisi (2026-12-29, comme l'appli)
         const nav = el('rf-tb-tours', rounds.map((r, i) => `<button type="button" data-i="${i}">${($('.bracket-round-title', r) || {}).textContent || i + 1}</button>`).join(''));
         const voir = i => {
-            rounds.forEach((r, j) => r.classList.toggle('rf-on', j === i));
+            rounds.forEach((r, j) => { r.classList.toggle('rf-on', j === i); r.classList.toggle('rf-avant', j < i); });
+            br.scrollLeft = 0;
             $$('button', nav).forEach(b => b.classList.toggle('on', +b.dataset.i === i));
         };
         nav.addEventListener('click', e => { const b = e.target.closest('button'); if (b) voir(+b.dataset.i); });
@@ -1406,7 +1409,23 @@
                 tete.append(a);
             }
         }
+        if (page === 'pronostics') {
+            // « Pronos des autres coachs » a la DA abcef (2026-12-29) : drapeaux en fondu
+            // comme le tableau des tournois (la fenetre est creee au clic, on la guette)
+            const habiller = () => $$('#autres-contenu .bracket:not([data-rf])').forEach(br => {
+                br.dataset.rf = '1';
+                $$('img.flag-icon', br).forEach(img => {
+                    const m = /flagcdn\.com\/[^/]+\/([a-z-]+)\.png/.exec(img.src);
+                    const cible = img.closest('.bracket-match-final') || img.closest('.bracket-match-row');
+                    if (m && cible) cible.insertAdjacentHTML('afterbegin', `<span class="rf-tb-fl" style="background-image:url(https://flagcdn.com/w160/${m[1]}.png)"></span>`);
+                    img.remove();
+                });
+            });
+            new MutationObserver(habiller).observe(document.body, { childList: true, subtree: true });
+        }
         if (page === 'tournoi-detail') {
+            // a l'ouverture : directement l'onglet Tableau (2026-12-29), sauf onglet demande dans l'adresse
+            if (!new URLSearchParams(location.search).get('onglet')) { const b = $('.tab-btn[data-tab="tableau"]'); if (b) b.click(); }
             const tab = $('#tab-tableau');
             if (tab) suivre(tab, () => tableauTournoi(tab));
             const info = $('#tab-info');
