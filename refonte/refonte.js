@@ -498,9 +498,7 @@
                         row.title = 'Qualifié directement (adversaire BYE)';
                         return;
                     }
-                    const noms = source ? $$('.bracket-joueur', source).filter(x => !x.classList.contains('bracket-tbd') && !x.classList.contains('bracket-bye')).map(x => x.textContent.replace(/\s*\(\d+\)\s*$/, '').trim()) : [];
-                    const texte = noms.length === 2 ? `${echapT(noms[0])} <i>ou</i> ${echapT(noms[1])}` : `Vainqueur ${provenance(i, place)}`;
-                    tbd.innerHTML = `<span class="rf-tb-q">?</span><span class="rf-tb-prov"><b>${provenance(i, place)}</b>${texte}</span>`;
+                    tbd.innerHTML = `<span class="rf-tb-q">?</span><span class="rf-tb-prov">À déterminer</span>`; // 2026-12-29 : plus de « A, B ou C »
                 });
             });
         });
@@ -508,6 +506,21 @@
         if (depart < 0) depart = rounds.map(r => !!$('.bracket-score', r)).lastIndexOf(true);
         br.before(nav);
         voir(Math.max(0, depart));
+        // toucher un match : lui et tous les matchs qui peuvent y mener sont entoures en
+        // jaune (comme le survol du tableau de base) ; retoucher le meme match enleve (2026-12-29)
+        br.addEventListener('click', e => {
+            if (e.target.closest('a,button')) return;
+            const w = e.target.closest('.bracket-match-wrap[data-round-index]');
+            const deja = w && w.classList.contains('rf-tb-choisi');
+            $$('.rf-tb-sel', br).forEach(x => x.classList.remove('rf-tb-sel', 'rf-tb-choisi'));
+            if (!w || deja) return;
+            const r = +w.dataset.roundIndex, o = +w.dataset.ordre;
+            w.classList.add('rf-tb-sel', 'rf-tb-choisi');
+            for (let k = 1; r - k >= 0; k++) {
+                const l = 2 ** k;
+                for (let i = 0; i < l; i++) { const c = $(`.bracket-match-wrap[data-key="${r - k}-${o * l + i}"]`, br); if (c) c.classList.add('rf-tb-sel'); }
+            }
+        });
     }
     // Calendrier (2026-12-20) : frise de toute la saison (une barre par semaine, couleur de
     // la surface, hauteur selon la categorie, mes inscriptions reperees), filtres par
