@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/png" href="logo-icone.png">
-<title>Simulation par style : forme sur un Grand Chelem</title>
+<title>Simulation par style : forme en fin de tournoi</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -50,96 +50,90 @@ td.moi{color:var(--blanc);font-weight:600}
 .bascule{display:inline-flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
 .bascule button{background:#0F1E33;color:var(--gris);border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:6px 14px;font:inherit;font-size:.88rem;cursor:pointer}
 .bascule button.on{background:var(--balle);color:#0A1628;border-color:var(--balle);font-weight:700}
+.formats{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 22px}
+.formats button{background:#0F1E33;color:var(--gris);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:10px 16px;font:inherit;font-size:.95rem;cursor:pointer;text-align:left;line-height:1.25}
+.formats button small{display:block;font-size:.75rem;color:var(--gris-doux)}
+.formats button.on{background:var(--balle);color:#0A1628;border-color:var(--balle);font-weight:700}
+.formats button.on small{color:#2a3a10}
+.grille{display:grid;grid-template-columns:1fr;gap:16px}
+.style-carte h3{font-family:var(--display);font-weight:900;font-size:1.6rem;color:var(--blanc);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
+.style-carte h3 span{color:var(--balle)}
+.style-carte .resume{font-size:.88rem;color:var(--gris-doux);margin-bottom:10px}
+.matrice td.lib{color:var(--gris);font-weight:500}
 </style>
 </head>
 <body>
 <div class="page">
 <h1>Simulation <span>par style</span></h1>
-<p class="chapo">Avec quelle forme ton joueur termine-t-il un Grand Chelem s'il gagne ses 7 matchs en jouant tout le tournoi avec le même style ? 100 000 tournois simulés pour chaque combinaison de style, avec le moteur point par point proposé et la perte de forme calculée jeu après jeu.</p>
+<p class="chapo">Avec quelle forme ton joueur termine-t-il un tournoi s'il gagne tous ses matchs en jouant tout le tournoi avec le même style ? 100 000 tournois simulés pour chaque combinaison de styles, avec le moteur point par point proposé et la perte de forme calculée jeu après jeu.</p>
+
+<div class="formats" id="formats">
+<button data-f="f5" class="on">5 matchs<small>2 sets gagnants</small></button>
+<button data-f="f6">6 matchs<small>2 sets gagnants</small></button>
+<button data-f="f7">7 matchs<small>2 sets gagnants</small></button>
+<button data-f="gc">7 matchs<small>3 sets gagnants (Grand Chelem)</small></button>
+</div>
 
 <div class="carte hyp">
-<div><b>Le tournoi</b>Grand Chelem hommes : 7 matchs en 3 sets gagnants, tous joués jusqu'au bout.</div>
+<div><b>Le tournoi</b><span id="txtTournoi"></span></div>
 <div><b>L'adversaire</b>Strictement le même niveau que toi : même niveau de base, et à chaque match la même forme et le même mental que toi.</div>
 <div><b>La forme</b>Départ à 100. −0,015 par point joué (Prudence 0,012, En avant 0,018), ×1,5 contre un Marathonien. Aucune récupération entre deux matchs.</div>
 <div><b>Les alertes</b>Tirage kiné avant chaque jeu. Une alerte est comptée mais n'arrête pas le tournoi. Second souffle : +10 de forme uniquement pour le calcul de l'alerte.</div>
 </div>
 
-<h2>Le tableau complet</h2>
-<div class="carte">
-<div class="filtres">
-<label>Style (moi)<select id="fMoi"><option value="">Tous</option></select></label>
-<label>Style (adversaires)<select id="fAdv"><option value="">Tous</option></select></label>
-</div>
-<div class="table-wrap"><table id="tab"><thead><tr>
-<th data-k="dep" class="n">Forme de départ</th>
-<th data-k="moi">Style (moi)</th>
-<th data-k="adv">Style (adversaires)</th>
-<th data-k="fin" class="n">Forme fin de tournoi</th>
-<th data-k="perte" class="n">Forme perdue</th>
-<th data-k="alerte" class="n">Chance d'alerte</th>
-<th data-k="blesse" class="n">Blessé</th>
-</tr></thead><tbody></tbody></table></div>
-<p class="note">Clique sur un titre de colonne pour trier. « Chance d'alerte » = pourcentage de tournois avec au moins une alerte kiné. « Blessé » = pourcentage de tournois où le joueur aurait été blessé (il aurait dû abandonner).</p>
-</div>
-
-<h2>Vue d'ensemble</h2>
-<div class="carte">
-<div class="bascule" id="bascule">
-<button data-v="fin" class="on">Forme fin de tournoi</button>
-<button data-v="alerte">Chance d'alerte</button>
-<button data-v="blesse">Blessé</button>
-</div>
-<div class="matrice"><table id="mat"></table></div>
-<p class="note">Lignes : ton style. Colonnes : le style de tes adversaires.</p>
-</div>
-
-<h2>Ce qu'il faut retenir</h2>
-<div class="carte lecture"><ul>
-<li>La plupart des styles finissent <b>autour de 72 de forme</b> (28 points perdus).</li>
-<li><b>Prudence</b> économise la forme : environ 78 à l'arrivée. <b>En avant</b> use davantage : environ 67.</li>
-<li>Contre des <b>Marathoniens</b>, on perd 1,5 fois plus de forme : environ 58 à l'arrivée, 50 en jouant En avant.</li>
-<li><b>Second souffle</b> n'économise aucune forme, mais il supprime presque les alertes (environ 0,3 % au lieu de 30 %).</li>
-<li>Le style de l'adversaire ne change presque rien à ta forme (±1 point), sauf s'il est Marathonien.</li>
-</ul>
-<p class="note">Proposition d'étude : ce moteur point par point n'est pas celui du jeu actuel.</p></div>
+<h2 id="titre"></h2>
+<div class="grille" id="grille"></div>
+<p class="note">Colonnes : le style de tes adversaires (le même à chaque match). « Chance d'alerte » = pourcentage de tournois avec au moins une alerte kiné. « Blessé » = pourcentage de tournois où le joueur aurait été blessé (il aurait dû abandonner). Proposition d'étude : ce moteur point par point n'est pas celui du jeu actuel.</p>
 </div>
 <script>
-const DONNEES = [{"moi":"Aucun","adv":"Aucun","fin":71.6,"alerte":30.5,"blesse":0.9},{"moi":"Aucun","adv":"Sprinter","fin":71.9,"alerte":28.6,"blesse":0.7},{"moi":"Aucun","adv":"Marathonien","fin":58.6,"alerte":78.8,"blesse":33.2},{"moi":"Aucun","adv":"Prudence","fin":72.5,"alerte":25.3,"blesse":0.7},{"moi":"Aucun","adv":"En avant","fin":72.5,"alerte":25.8,"blesse":0.6},{"moi":"Aucun","adv":"Repérage","fin":72.1,"alerte":27.1,"blesse":0.7},{"moi":"Aucun","adv":"Mental d'acier","fin":71.7,"alerte":29.5,"blesse":0.9},{"moi":"Aucun","adv":"Second souffle","fin":71.6,"alerte":30.5,"blesse":0.8},{"moi":"Aucun","adv":"Relanceur","fin":71.7,"alerte":29.2,"blesse":0.8},{"moi":"Sprinter","adv":"Aucun","fin":71.9,"alerte":28.3,"blesse":0.8},{"moi":"Sprinter","adv":"Sprinter","fin":71.6,"alerte":30.2,"blesse":0.9},{"moi":"Sprinter","adv":"Marathonien","fin":58.3,"alerte":78.5,"blesse":34.4},{"moi":"Sprinter","adv":"Prudence","fin":73.3,"alerte":21,"blesse":0.5},{"moi":"Sprinter","adv":"En avant","fin":71.8,"alerte":29,"blesse":0.8},{"moi":"Sprinter","adv":"Repérage","fin":72.9,"alerte":22.8,"blesse":0.6},{"moi":"Sprinter","adv":"Mental d'acier","fin":72.3,"alerte":25.9,"blesse":0.7},{"moi":"Sprinter","adv":"Second souffle","fin":71.9,"alerte":28.8,"blesse":0.8},{"moi":"Sprinter","adv":"Relanceur","fin":71.7,"alerte":29.9,"blesse":0.8},{"moi":"Marathonien","adv":"Aucun","fin":71.9,"alerte":28.5,"blesse":0.8},{"moi":"Marathonien","adv":"Sprinter","fin":71.7,"alerte":29.8,"blesse":0.8},{"moi":"Marathonien","adv":"Marathonien","fin":58.3,"alerte":79.2,"blesse":35},{"moi":"Marathonien","adv":"Prudence","fin":73.2,"alerte":21.3,"blesse":0.5},{"moi":"Marathonien","adv":"En avant","fin":71.9,"alerte":29.3,"blesse":0.8},{"moi":"Marathonien","adv":"Repérage","fin":72.8,"alerte":23.4,"blesse":0.6},{"moi":"Marathonien","adv":"Mental d'acier","fin":72.3,"alerte":26.3,"blesse":0.7},{"moi":"Marathonien","adv":"Second souffle","fin":71.8,"alerte":28.7,"blesse":0.7},{"moi":"Marathonien","adv":"Relanceur","fin":71.6,"alerte":29.7,"blesse":0.9},{"moi":"Prudence","adv":"Aucun","fin":77.9,"alerte":4.4,"blesse":0},{"moi":"Prudence","adv":"Sprinter","fin":78.6,"alerte":3.2,"blesse":0},{"moi":"Prudence","adv":"Marathonien","fin":67.9,"alerte":46.1,"blesse":2.9},{"moi":"Prudence","adv":"Prudence","fin":77.2,"alerte":6.3,"blesse":0},{"moi":"Prudence","adv":"En avant","fin":79.2,"alerte":2.2,"blesse":0},{"moi":"Prudence","adv":"Repérage","fin":77.3,"alerte":6.4,"blesse":0},{"moi":"Prudence","adv":"Mental d'acier","fin":77.4,"alerte":5.7,"blesse":0},{"moi":"Prudence","adv":"Second souffle","fin":77.9,"alerte":4.6,"blesse":0},{"moi":"Prudence","adv":"Relanceur","fin":78.2,"alerte":3.9,"blesse":0},{"moi":"En avant","adv":"Aucun","fin":67.1,"alerte":49.1,"blesse":4.4},{"moi":"En avant","adv":"Sprinter","fin":66.4,"alerte":53.2,"blesse":5.1},{"moi":"En avant","adv":"Marathonien","fin":50.5,"alerte":90.1,"blesse":72},{"moi":"En avant","adv":"Prudence","fin":68.7,"alerte":39.8,"blesse":3},{"moi":"En avant","adv":"En avant","fin":66.2,"alerte":54.8,"blesse":5.3},{"moi":"En avant","adv":"Repérage","fin":68.3,"alerte":41.8,"blesse":3.3},{"moi":"En avant","adv":"Mental d'acier","fin":67.6,"alerte":46,"blesse":3.9},{"moi":"En avant","adv":"Second souffle","fin":67,"alerte":50.1,"blesse":4.6},{"moi":"En avant","adv":"Relanceur","fin":66.4,"alerte":52.8,"blesse":5.3},{"moi":"Repérage","adv":"Aucun","fin":72.1,"alerte":27.7,"blesse":0.7},{"moi":"Repérage","adv":"Sprinter","fin":72.9,"alerte":23.6,"blesse":0.5},{"moi":"Repérage","adv":"Marathonien","fin":59.8,"alerte":75.3,"blesse":26},{"moi":"Repérage","adv":"Prudence","fin":71.7,"alerte":29.9,"blesse":0.8},{"moi":"Repérage","adv":"En avant","fin":73.6,"alerte":19.9,"blesse":0.3},{"moi":"Repérage","adv":"Repérage","fin":71.6,"alerte":30.4,"blesse":0.9},{"moi":"Repérage","adv":"Mental d'acier","fin":71.7,"alerte":29.7,"blesse":0.8},{"moi":"Repérage","adv":"Second souffle","fin":72.1,"alerte":27.6,"blesse":0.6},{"moi":"Repérage","adv":"Relanceur","fin":72.5,"alerte":25.5,"blesse":0.5},{"moi":"Mental d'acier","adv":"Aucun","fin":71.8,"alerte":29.5,"blesse":0.8},{"moi":"Mental d'acier","adv":"Sprinter","fin":72.3,"alerte":26.7,"blesse":0.6},{"moi":"Mental d'acier","adv":"Marathonien","fin":59.1,"alerte":77.4,"blesse":29.5},{"moi":"Mental d'acier","adv":"Prudence","fin":71.9,"alerte":28.5,"blesse":0.8},{"moi":"Mental d'acier","adv":"En avant","fin":73,"alerte":22.9,"blesse":0.4},{"moi":"Mental d'acier","adv":"Repérage","fin":71.7,"alerte":29.8,"blesse":0.9},{"moi":"Mental d'acier","adv":"Mental d'acier","fin":71.6,"alerte":29.9,"blesse":0.9},{"moi":"Mental d'acier","adv":"Second souffle","fin":71.8,"alerte":29.7,"blesse":0.8},{"moi":"Mental d'acier","adv":"Relanceur","fin":72,"alerte":28.2,"blesse":0.7},{"moi":"Second souffle","adv":"Aucun","fin":71.6,"alerte":0.4,"blesse":0},{"moi":"Second souffle","adv":"Sprinter","fin":71.8,"alerte":0.3,"blesse":0},{"moi":"Second souffle","adv":"Marathonien","fin":58,"alerte":38.5,"blesse":2.2},{"moi":"Second souffle","adv":"Prudence","fin":72.5,"alerte":0.2,"blesse":0},{"moi":"Second souffle","adv":"En avant","fin":72.4,"alerte":0.3,"blesse":0},{"moi":"Second souffle","adv":"Repérage","fin":72.1,"alerte":0.3,"blesse":0},{"moi":"Second souffle","adv":"Mental d'acier","fin":71.7,"alerte":0.4,"blesse":0},{"moi":"Second souffle","adv":"Second souffle","fin":71.5,"alerte":0.4,"blesse":0},{"moi":"Second souffle","adv":"Relanceur","fin":71.6,"alerte":0.4,"blesse":0},{"moi":"Relanceur","adv":"Aucun","fin":71.7,"alerte":29.1,"blesse":0.8},{"moi":"Relanceur","adv":"Sprinter","fin":71.6,"alerte":30.2,"blesse":0.9},{"moi":"Relanceur","adv":"Marathonien","fin":58.2,"alerte":79.1,"blesse":35},{"moi":"Relanceur","adv":"Prudence","fin":72.8,"alerte":23.3,"blesse":0.6},{"moi":"Relanceur","adv":"En avant","fin":71.9,"alerte":28.3,"blesse":0.7},{"moi":"Relanceur","adv":"Repérage","fin":72.5,"alerte":24.9,"blesse":0.6},{"moi":"Relanceur","adv":"Mental d'acier","fin":71.9,"alerte":27.9,"blesse":0.8},{"moi":"Relanceur","adv":"Second souffle","fin":71.7,"alerte":29.4,"blesse":0.9},{"moi":"Relanceur","adv":"Relanceur","fin":71.6,"alerte":30.3,"blesse":0.9}];
-const STYLES = ["Aucun","Sprinter","Marathonien","Prudence","En avant","Repérage","Mental d'acier","Second souffle","Relanceur"];
-DONNEES.forEach(r => { r.dep = 100; r.perte = Math.round((100 - r.fin) * 10) / 10; });
+const NOMS = {"aucun":"Aucun","sprinter":"Sprinter","marathonien":"Marathonien","prudence":"Prudence","en_avant":"En avant","reperage":"Repérage","mental_acier":"Mental d'acier","second_souffle":"Second souffle","relanceur":"Relanceur"};
+const ORDRE = Object.keys(NOMS);
+const DONNEES = {"f5":[["aucun","aucun",87.7,0,0],["aucun","sprinter",87.8,0,0],["aucun","marathonien",81.5,0.2,0],["aucun","prudence",87.9,0,0],["aucun","en_avant",87.9,0,0],["aucun","reperage",87.8,0,0],["aucun","mental_acier",87.7,0,0],["aucun","second_souffle",87.7,0,0],["aucun","relanceur",87.7,0,0],["sprinter","aucun",87.8,0,0],["sprinter","sprinter",87.7,0,0],["sprinter","marathonien",81.6,0.2,0],["sprinter","prudence",88.3,0,0],["sprinter","en_avant",87.7,0,0],["sprinter","reperage",88.2,0,0],["sprinter","mental_acier",88,0,0],["sprinter","second_souffle",87.8,0,0],["sprinter","relanceur",87.7,0,0],["marathonien","aucun",87.7,0,0],["marathonien","sprinter",87.7,0,0],["marathonien","marathonien",81.5,0.2,0],["marathonien","prudence",88.1,0,0],["marathonien","en_avant",87.8,0,0],["marathonien","reperage",87.9,0,0],["marathonien","mental_acier",87.8,0,0],["marathonien","second_souffle",87.7,0,0],["marathonien","relanceur",87.6,0,0],["prudence","aucun",90.3,0,0],["prudence","sprinter",90.6,0,0],["prudence","marathonien",85.6,0,0],["prudence","prudence",90.1,0,0],["prudence","en_avant",90.7,0,0],["prudence","reperage",90.1,0,0],["prudence","mental_acier",90.2,0,0],["prudence","second_souffle",90.3,0,0],["prudence","relanceur",90.4,0,0],["en_avant","aucun",85.5,0,0],["en_avant","sprinter",85.2,0,0],["en_avant","marathonien",78.1,2.3,0],["en_avant","prudence",86.1,0,0],["en_avant","en_avant",85.2,0,0],["en_avant","reperage",86,0,0],["en_avant","mental_acier",85.7,0,0],["en_avant","second_souffle",85.5,0,0],["en_avant","relanceur",85.3,0,0],["reperage","aucun",87.8,0,0],["reperage","sprinter",88.2,0,0],["reperage","marathonien",81.9,0.1,0],["reperage","prudence",87.7,0,0],["reperage","en_avant",88.3,0,0],["reperage","reperage",87.6,0,0],["reperage","mental_acier",87.7,0,0],["reperage","second_souffle",87.8,0,0],["reperage","relanceur",87.9,0,0],["mental_acier","aucun",87.7,0,0],["mental_acier","sprinter",88,0,0],["mental_acier","marathonien",81.6,0.2,0],["mental_acier","prudence",87.7,0,0],["mental_acier","en_avant",88.1,0,0],["mental_acier","reperage",87.7,0,0],["mental_acier","mental_acier",87.6,0,0],["mental_acier","second_souffle",87.7,0,0],["mental_acier","relanceur",87.7,0,0],["second_souffle","aucun",87.7,0,0],["second_souffle","sprinter",87.8,0,0],["second_souffle","marathonien",81.5,0,0],["second_souffle","prudence",87.9,0,0],["second_souffle","en_avant",87.9,0,0],["second_souffle","reperage",87.8,0,0],["second_souffle","mental_acier",87.7,0,0],["second_souffle","second_souffle",87.6,0,0],["second_souffle","relanceur",87.7,0,0],["relanceur","aucun",87.7,0,0],["relanceur","sprinter",87.7,0,0],["relanceur","marathonien",81.5,0.2,0],["relanceur","prudence",88,0,0],["relanceur","en_avant",87.7,0,0],["relanceur","reperage",87.9,0,0],["relanceur","mental_acier",87.7,0,0],["relanceur","second_souffle",87.7,0,0],["relanceur","relanceur",87.6,0,0]],"f6":[["aucun","aucun",85.2,0,0],["aucun","sprinter",85.4,0,0],["aucun","marathonien",77.8,3,0],["aucun","prudence",85.5,0,0],["aucun","en_avant",85.5,0,0],["aucun","reperage",85.4,0,0],["aucun","mental_acier",85.2,0,0],["aucun","second_souffle",85.2,0,0],["aucun","relanceur",85.2,0,0],["sprinter","aucun",85.4,0,0],["sprinter","sprinter",85.2,0,0],["sprinter","marathonien",78,2.7,0],["sprinter","prudence",86,0,0],["sprinter","en_avant",85.2,0,0],["sprinter","reperage",85.9,0,0],["sprinter","mental_acier",85.6,0,0],["sprinter","second_souffle",85.4,0,0],["sprinter","relanceur",85.2,0,0],["marathonien","aucun",85.2,0,0],["marathonien","sprinter",85.3,0,0],["marathonien","marathonien",77.8,2.9,0],["marathonien","prudence",85.7,0,0],["marathonien","en_avant",85.4,0,0],["marathonien","reperage",85.5,0,0],["marathonien","mental_acier",85.3,0,0],["marathonien","second_souffle",85.2,0,0],["marathonien","relanceur",85.2,0,0],["prudence","aucun",88.4,0,0],["prudence","sprinter",88.8,0,0],["prudence","marathonien",82.8,0,0],["prudence","prudence",88.1,0,0],["prudence","en_avant",88.9,0,0],["prudence","reperage",88.2,0,0],["prudence","mental_acier",88.2,0,0],["prudence","second_souffle",88.4,0,0],["prudence","relanceur",88.5,0,0],["en_avant","aucun",82.6,0,0],["en_avant","sprinter",82.2,0.1,0],["en_avant","marathonien",73.7,11.5,0.1],["en_avant","prudence",83.4,0,0],["en_avant","en_avant",82.2,0.1,0],["en_avant","reperage",83.2,0,0],["en_avant","mental_acier",82.9,0,0],["en_avant","second_souffle",82.6,0,0],["en_avant","relanceur",82.4,0.1,0],["reperage","aucun",85.4,0,0],["reperage","sprinter",85.8,0,0],["reperage","marathonien",78.2,2.4,0],["reperage","prudence",85.2,0,0],["reperage","en_avant",85.9,0,0],["reperage","reperage",85.2,0,0],["reperage","mental_acier",85.2,0,0],["reperage","second_souffle",85.4,0,0],["reperage","relanceur",85.5,0,0],["mental_acier","aucun",85.2,0,0],["mental_acier","sprinter",85.6,0,0],["mental_acier","marathonien",78,2.6,0],["mental_acier","prudence",85.3,0,0],["mental_acier","en_avant",85.7,0,0],["mental_acier","reperage",85.2,0,0],["mental_acier","mental_acier",85.2,0,0],["mental_acier","second_souffle",85.2,0,0],["mental_acier","relanceur",85.3,0,0],["second_souffle","aucun",85.2,0,0],["second_souffle","sprinter",85.4,0,0],["second_souffle","marathonien",77.8,0,0],["second_souffle","prudence",85.5,0,0],["second_souffle","en_avant",85.5,0,0],["second_souffle","reperage",85.4,0,0],["second_souffle","mental_acier",85.2,0,0],["second_souffle","second_souffle",85.2,0,0],["second_souffle","relanceur",85.2,0,0],["relanceur","aucun",85.2,0,0],["relanceur","sprinter",85.2,0,0],["relanceur","marathonien",77.8,3,0],["relanceur","prudence",85.7,0,0],["relanceur","en_avant",85.3,0,0],["relanceur","reperage",85.5,0,0],["relanceur","mental_acier",85.3,0,0],["relanceur","second_souffle",85.2,0,0],["relanceur","relanceur",85.2,0,0]],"f7":[["aucun","aucun",82.7,0,0],["aucun","sprinter",82.9,0,0],["aucun","marathonien",74.1,11.9,0.1],["aucun","prudence",83.1,0,0],["aucun","en_avant",83.1,0,0],["aucun","reperage",83,0,0],["aucun","mental_acier",82.8,0,0],["aucun","second_souffle",82.7,0,0],["aucun","relanceur",82.8,0,0],["sprinter","aucun",83,0,0],["sprinter","sprinter",82.7,0,0],["sprinter","marathonien",74.3,11.3,0.1],["sprinter","prudence",83.7,0,0],["sprinter","en_avant",82.7,0,0],["sprinter","reperage",83.5,0,0],["sprinter","mental_acier",83.2,0,0],["sprinter","second_souffle",83,0,0],["sprinter","relanceur",82.8,0,0],["marathonien","aucun",82.7,0,0],["marathonien","sprinter",82.8,0,0],["marathonien","marathonien",74.1,11.9,0.1],["marathonien","prudence",83.3,0,0],["marathonien","en_avant",82.9,0,0],["marathonien","reperage",83.1,0,0],["marathonien","mental_acier",82.9,0,0],["marathonien","second_souffle",82.8,0,0],["marathonien","relanceur",82.7,0,0],["prudence","aucun",86.5,0,0],["prudence","sprinter",86.9,0,0],["prudence","marathonien",79.9,0.8,0],["prudence","prudence",86.2,0,0],["prudence","en_avant",87,0,0],["prudence","reperage",86.2,0,0],["prudence","mental_acier",86.2,0,0],["prudence","second_souffle",86.5,0,0],["prudence","relanceur",86.6,0,0],["en_avant","aucun",79.7,1,0],["en_avant","sprinter",79.3,1.3,0],["en_avant","marathonien",69.4,27.2,0.7],["en_avant","prudence",80.6,0.5,0],["en_avant","en_avant",79.3,1.4,0],["en_avant","reperage",80.4,0.7,0],["en_avant","mental_acier",80,0.8,0],["en_avant","second_souffle",79.7,0.9,0],["en_avant","relanceur",79.4,1.2,0],["reperage","aucun",82.9,0,0],["reperage","sprinter",83.4,0,0],["reperage","marathonien",74.6,10.4,0.1],["reperage","prudence",82.7,0,0],["reperage","en_avant",83.6,0,0],["reperage","reperage",82.7,0,0],["reperage","mental_acier",82.7,0,0],["reperage","second_souffle",82.9,0,0],["reperage","relanceur",83.1,0,0],["mental_acier","aucun",82.8,0,0],["mental_acier","sprinter",83.2,0,0],["mental_acier","marathonien",74.3,11.2,0.1],["mental_acier","prudence",82.9,0,0],["mental_acier","en_avant",83.3,0,0],["mental_acier","reperage",82.8,0,0],["mental_acier","mental_acier",82.7,0,0],["mental_acier","second_souffle",82.8,0,0],["mental_acier","relanceur",82.8,0,0],["second_souffle","aucun",82.7,0,0],["second_souffle","sprinter",82.9,0,0],["second_souffle","marathonien",74.1,0,0],["second_souffle","prudence",83.1,0,0],["second_souffle","en_avant",83.1,0,0],["second_souffle","reperage",82.9,0,0],["second_souffle","mental_acier",82.8,0,0],["second_souffle","second_souffle",82.7,0,0],["second_souffle","relanceur",82.8,0,0],["relanceur","aucun",82.8,0,0],["relanceur","sprinter",82.8,0,0],["relanceur","marathonien",74.1,12,0.1],["relanceur","prudence",83.3,0,0],["relanceur","en_avant",82.8,0,0],["relanceur","reperage",83.1,0,0],["relanceur","mental_acier",82.8,0,0],["relanceur","second_souffle",82.8,0,0],["relanceur","relanceur",82.7,0,0]],"gc":[["aucun","aucun",71.6,30.5,0.9],["aucun","sprinter",71.9,28.6,0.7],["aucun","marathonien",58.6,78.8,33.2],["aucun","prudence",72.5,25.3,0.7],["aucun","en_avant",72.5,25.8,0.6],["aucun","reperage",72.1,27.1,0.7],["aucun","mental_acier",71.7,29.5,0.9],["aucun","second_souffle",71.6,30.5,0.8],["aucun","relanceur",71.7,29.2,0.8],["sprinter","aucun",71.9,28.3,0.8],["sprinter","sprinter",71.6,30.2,0.9],["sprinter","marathonien",58.3,78.5,34.4],["sprinter","prudence",73.3,21,0.5],["sprinter","en_avant",71.8,29,0.8],["sprinter","reperage",72.9,22.8,0.6],["sprinter","mental_acier",72.3,25.9,0.7],["sprinter","second_souffle",71.9,28.8,0.8],["sprinter","relanceur",71.7,29.9,0.8],["marathonien","aucun",71.9,28.5,0.8],["marathonien","sprinter",71.7,29.8,0.8],["marathonien","marathonien",58.3,79.2,35],["marathonien","prudence",73.2,21.3,0.5],["marathonien","en_avant",71.9,29.3,0.8],["marathonien","reperage",72.8,23.4,0.6],["marathonien","mental_acier",72.3,26.3,0.7],["marathonien","second_souffle",71.8,28.7,0.7],["marathonien","relanceur",71.6,29.7,0.9],["prudence","aucun",77.9,4.4,0],["prudence","sprinter",78.6,3.2,0],["prudence","marathonien",67.9,46.1,2.9],["prudence","prudence",77.2,6.3,0],["prudence","en_avant",79.2,2.2,0],["prudence","reperage",77.3,6.4,0],["prudence","mental_acier",77.4,5.7,0],["prudence","second_souffle",77.9,4.6,0],["prudence","relanceur",78.2,3.9,0],["en_avant","aucun",67.1,49.1,4.4],["en_avant","sprinter",66.4,53.2,5.1],["en_avant","marathonien",50.5,90.1,72],["en_avant","prudence",68.7,39.8,3],["en_avant","en_avant",66.2,54.8,5.3],["en_avant","reperage",68.3,41.8,3.3],["en_avant","mental_acier",67.6,46,3.9],["en_avant","second_souffle",67,50.1,4.6],["en_avant","relanceur",66.4,52.8,5.3],["reperage","aucun",72.1,27.7,0.7],["reperage","sprinter",72.9,23.6,0.5],["reperage","marathonien",59.8,75.3,26],["reperage","prudence",71.7,29.9,0.8],["reperage","en_avant",73.6,19.9,0.3],["reperage","reperage",71.6,30.4,0.9],["reperage","mental_acier",71.7,29.7,0.8],["reperage","second_souffle",72.1,27.6,0.6],["reperage","relanceur",72.5,25.5,0.5],["mental_acier","aucun",71.8,29.5,0.8],["mental_acier","sprinter",72.3,26.7,0.6],["mental_acier","marathonien",59.1,77.4,29.5],["mental_acier","prudence",71.9,28.5,0.8],["mental_acier","en_avant",73,22.9,0.4],["mental_acier","reperage",71.7,29.8,0.9],["mental_acier","mental_acier",71.6,29.9,0.9],["mental_acier","second_souffle",71.8,29.7,0.8],["mental_acier","relanceur",72,28.2,0.7],["second_souffle","aucun",71.6,0.4,0],["second_souffle","sprinter",71.8,0.3,0],["second_souffle","marathonien",58,38.5,2.2],["second_souffle","prudence",72.5,0.2,0],["second_souffle","en_avant",72.4,0.3,0],["second_souffle","reperage",72.1,0.3,0],["second_souffle","mental_acier",71.7,0.4,0],["second_souffle","second_souffle",71.5,0.4,0],["second_souffle","relanceur",71.6,0.4,0],["relanceur","aucun",71.7,29.1,0.8],["relanceur","sprinter",71.6,30.2,0.9],["relanceur","marathonien",58.2,79.1,35],["relanceur","prudence",72.8,23.3,0.6],["relanceur","en_avant",71.9,28.3,0.7],["relanceur","reperage",72.5,24.9,0.6],["relanceur","mental_acier",71.9,27.9,0.8],["relanceur","second_souffle",71.7,29.4,0.9],["relanceur","relanceur",71.6,30.3,0.9]]};
+const FORMATS = {
+  f5: { titre: 'Tournoi en 5 matchs, 2 sets gagnants', txt: '5 matchs en 2 sets gagnants (ATP 500), tous joués jusqu\'au bout.' },
+  f6: { titre: 'Tournoi en 6 matchs, 2 sets gagnants', txt: '6 matchs en 2 sets gagnants (Masters 1000), tous joués jusqu\'au bout.' },
+  f7: { titre: 'Tournoi en 7 matchs, 2 sets gagnants', txt: '7 matchs en 2 sets gagnants (Masters 1000 à 96), tous joués jusqu\'au bout.' },
+  gc: { titre: 'Grand Chelem : 7 matchs, 3 sets gagnants', txt: 'Grand Chelem hommes : 7 matchs en 3 sets gagnants, tous joués jusqu\'au bout.' }
+};
+const LIGNES = [
+  { k: 2, lib: 'Forme fin de tournoi', fmt: v => fr(v) },
+  { k: 'perte', lib: 'Forme perdue', fmt: v => fr(v) },
+  { k: 3, lib: "Chance d'alerte", fmt: v => fr(v) + ' %' },
+  { k: 4, lib: 'Blessé', fmt: v => fr(v) + ' %' }
+];
 const fr = v => v.toFixed(1).replace('.', ',');
 function couleur(k, v) {
-  if (k === 'fin' || k === 'perte') { const f = k === 'fin' ? v : 100 - v; const x = Math.max(0, Math.min(1, (f - 50) / 30)); return 'hsla(' + Math.round(x * 110) + ',70%,45%,.35)'; }
-  if (k === 'alerte' || k === 'blesse') { const x = Math.max(0, Math.min(1, v / (k === 'alerte' ? 90 : 72))); return 'hsla(' + Math.round((1 - x) * 110) + ',70%,45%,.35)'; }
-  return 'transparent';
+  let x;
+  if (k === 2) x = (v - 50) / 40;
+  else if (k === 'perte') x = (50 - v) / 40;
+  else x = 1 - v / (k === 3 ? 90 : 72);
+  x = Math.max(0, Math.min(1, x));
+  return 'hsla(' + Math.round(x * 110) + ',70%,45%,.35)';
 }
-const fMoi = document.getElementById('fMoi'), fAdv = document.getElementById('fAdv');
-STYLES.forEach(s => { fMoi.add(new Option(s, s)); fAdv.add(new Option(s, s)); });
-let tri = null, sens = 1;
-function rendreTableau() {
-  let l = DONNEES.filter(r => (!fMoi.value || r.moi === fMoi.value) && (!fAdv.value || r.adv === fAdv.value));
-  if (tri) l = l.slice().sort((a, b) => (typeof a[tri] === 'string' ? a[tri].localeCompare(b[tri]) : a[tri] - b[tri]) * sens);
-  document.querySelector('#tab tbody').innerHTML = l.map(r =>
-    '<tr><td class="n">100</td><td class="moi">' + r.moi + '</td><td>' + r.adv + '</td>' +
-    ['fin', 'perte', 'alerte', 'blesse'].map(k => '<td class="n"><span class="pastille" style="background:' + couleur(k, r[k]) + '">' + fr(r[k]) + (k === 'alerte' || k === 'blesse' ? ' %' : '') + '</span></td>').join('') + '</tr>').join('');
-  document.querySelectorAll('#tab th').forEach(th => th.classList.toggle('actif', th.dataset.k === tri));
+function rendre(f) {
+  document.getElementById('txtTournoi').textContent = FORMATS[f].txt;
+  document.getElementById('titre').textContent = FORMATS[f].titre;
+  const lignes = DONNEES[f];
+  document.getElementById('grille').innerHTML = ORDRE.map(moi => {
+    const rangs = ORDRE.map(adv => lignes.find(r => r[0] === moi && r[1] === adv));
+    const sansMara = rangs.filter(r => r[1] !== 'marathonien'), mara = rangs.find(r => r[1] === 'marathonien');
+    const moy = sansMara.reduce((a, r) => a + r[2], 0) / sansMara.length;
+    let t = '<div class="carte style-carte"><h3>Moi : <span>' + NOMS[moi] + '</span></h3>' +
+      '<p class="resume">Forme d\'arrivée ≈ ' + fr(moy) + ' en moyenne, ' + fr(mara[2]) + ' contre des Marathoniens.</p>' +
+      '<div class="matrice"><table><tr><th>Adversaires →</th>' + ORDRE.map(a => '<th>' + NOMS[a] + '</th>').join('') + '</tr>';
+    for (const L of LIGNES) {
+      t += '<tr><td class="lib">' + L.lib + '</td>' + rangs.map(r => {
+        const v = L.k === 'perte' ? Math.round((100 - r[2]) * 10) / 10 : r[L.k];
+        return '<td><span class="pastille" style="min-width:0;background:' + couleur(L.k, v) + '">' + L.fmt(v) + '</span></td>';
+      }).join('') + '</tr>';
+    }
+    return t + '</table></div></div>';
+  }).join('');
 }
-document.querySelectorAll('#tab th').forEach(th => th.addEventListener('click', () => {
-  const k = th.dataset.k; if (tri === k) sens = -sens; else { tri = k; sens = (k === 'moi' || k === 'adv') ? 1 : -1; } rendreTableau();
+document.querySelectorAll('#formats button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#formats button').forEach(x => x.classList.toggle('on', x === b)); rendre(b.dataset.f);
 }));
-fMoi.onchange = fAdv.onchange = rendreTableau;
-let vue = 'fin';
-function rendreMatrice() {
-  let h = '<tr><th>Moi \\ Adv.</th>' + STYLES.map(s => '<th>' + s + '</th>').join('') + '</tr>';
-  STYLES.forEach(m => {
-    h += '<tr><td>' + m + '</td>' + STYLES.map(a => { const r = DONNEES.find(x => x.moi === m && x.adv === a); return '<td><span class="pastille" style="min-width:0;background:' + couleur(vue, r[vue]) + '">' + fr(r[vue]) + (vue === 'fin' ? '' : ' %') + '</span></td>'; }).join('') + '</tr>';
-  });
-  document.getElementById('mat').innerHTML = h;
-}
-document.querySelectorAll('#bascule button').forEach(b => b.addEventListener('click', () => {
-  vue = b.dataset.v; document.querySelectorAll('#bascule button').forEach(x => x.classList.toggle('on', x === b)); rendreMatrice();
-}));
-rendreTableau(); rendreMatrice();
+rendre('f5');
 </script>
 </body>
 </html>
