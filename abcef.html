@@ -64,6 +64,8 @@ footer{background:#060d18;padding-block:26px;font-size:15px;color:var(--doux)}fo
 @media(max-width:820px){.deux{grid-template-columns:minmax(0,1fr)}.lead{min-height:430px}}
 @media(max-width:560px){.todo{grid-template-columns:1fr!important}.vq{grid-template-columns:1fr}.todo li{flex-wrap:wrap}.actus{grid-template-columns:1fr}.actus a{display:grid;grid-template-columns:120px 1fr;gap:0 14px;align-items:start}.actus img{grid-row:span 3;aspect-ratio:1}.rien{aspect-ratio:4/3;border-radius:14px;background:#1c5fb8;display:grid;place-items:center}.rien img{width:90px!important;aspect-ratio:auto!important}.actus h3{margin-top:4px;font-size:20px}.actus p{display:none}.aff{grid-template-columns:1fr}.anc a{flex-direction:column;gap:0}.anc b{flex:none}.lead div{padding-inline:18px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* noms cliquables : exactement l'apparence du texte autour */
+.nl,.nl:hover,.cl .moi .nl:hover{color:inherit;text-decoration:none}
 </style></head><body>
 
 <header><div class="in">
@@ -111,19 +113,27 @@ const uid=localStorage.getItem('currentUserId');
 const api=async u=>{const r=await fetch('/api/'+u);const d=await r.json();if(!r.ok)throw Object.assign(new Error(d.error),{code:r.status});return d};
 const nom=s=>{s=String(s||'').replace(/\s+/g,' ').trim();const i=s.lastIndexOf(' ');return i<0?s:s.slice(0,i).toLowerCase().replace(/(^|[\s'-])\p{L}/gu,c=>c.toUpperCase())+' '+s.slice(i+1).toUpperCase()};
 const fl=c=>c?`<img class="fl" src="https://flagcdn.com/w40/${esc(c)}.png" alt="">`:'<span></span>';
+// Noms cliquables sans changement d'apparence (2026-12-30) : fiche(j) = adresse de la fiche,
+// lj/lc = nom de joueur / de coach en lien, dl = lien pose DANS une carte deja cliquable
+const fiche=j=>{const[k,n]=String(j?.id||'').split(':');return n?`adversaire.html?type=${k==='joueur'?'reel':'rival'}&id=${encodeURIComponent(n)}`:''};
+const nl=(h,t)=>h?`<a class="nl" href="${h}">${t}</a>`:t,lj=j=>nl(fiche(j),esc(nom(j.nom))),lc=j=>nl(j.coachId?'coach.html?id='+Number(j.coachId):'',esc(j.coach||''));
+const dl=(h,t)=>h?`<span role="link" tabindex="0" data-h="${esc(h)}">${t}</span>`:t;
+const suivre=e=>{const x=e.target.closest?.('[data-h]');if(!x||(e.type==='keydown'&&e.key!=='Enter'))return;e.preventDefault();e.stopPropagation();if(e.ctrlKey||e.metaKey)open(x.dataset.h);else location.href=x.dataset.h};
+addEventListener('click',suivre,true);addEventListener('keydown',suivre,true);
 const C={dur:'#3f8ae0',terre:'#d4602f',herbe:'#62b85f'},FOND={dur:'#1c5fb8',terre:'#b3491f',herbe:'#2f7a3a'},SN={dur:'Dur',terre:'Terre battue',herbe:'Herbe'};
 const cat=t=>t.categorie==='slam'?'Grand Chelem':t.categorie==='finals'?'Masters':t.circuit+' '+t.categorie;
 const rate=(id,m)=>{$(id).innerHTML=`<p>${m}</p>`};
 
 // Presse : le dernier article a la une, les 4 suivants en colonnes, puis les titres
 const extrait=(t,n)=>{t=String(t||'').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n).replace(/\s+\S*$/,'')+'…':t};
-const lieu=a=>a.lienTournoi?`<span class="puce" style="--c:#1c5fb8">${esc(a.lienTournoi.nom)}</span>`:'';
+const lieu=a=>{const t=a.lienTournoi;return t?dl(t.calendrierId&&t.semaine?`tournoi-detail.html?calendrierId=${encodeURIComponent(t.calendrierId)}&semaine=${Number(t.semaine)}`:'',`<span class="puce" style="--c:#1c5fb8">${esc(t.nom)}</span>`):''};
+const par=a=>'Par '+dl(a.auteurUserId?'coach.html?id='+Number(a.auteurUserId):'',esc(a.auteur));
 api('presse').then(({articles:l})=>{
  const url=a=>'presse-detail.html?id='+Number(a.id),img=a=>a.imagePath?`<img src="${esc(a.imagePath)}" alt="">`:'<div class="rien"><img src="logo-w.png" alt=""></div>';
  const u=l[0];
  if(!u){$('lead').innerHTML='<div><h1>Tennis Web Manager</h1><p>Aucun article pour le moment.</p></div>';return}
- $('lead').href=url(u);$('lead').innerHTML=`<img src="${esc(u.imagePath||'court.jpg')}" alt=""><div>${lieu(u)}<h1>${esc(u.titre)}</h1><p>${esc(extrait(u.contenu,150))} Par ${esc(u.auteur)}</p></div>`;
- $('actus').innerHTML=l.slice(1,5).map(a=>`<a href="${url(a)}">${img(a)}<h3>${esc(a.titre)}</h3><p>${esc(extrait(a.contenu,90))}</p><p style="margin-top:6px">${lieu(a)} Par ${esc(a.auteur)}</p></a>`).join('');
+ $('lead').href=url(u);$('lead').innerHTML=`<img src="${esc(u.imagePath||'court.jpg')}" alt=""><div>${lieu(u)}<h1>${esc(u.titre)}</h1><p>${esc(extrait(u.contenu,150))} ${par(u)}</p></div>`;
+ $('actus').innerHTML=l.slice(1,5).map(a=>`<a href="${url(a)}">${img(a)}<h3>${esc(a.titre)}</h3><p>${esc(extrait(a.contenu,90))}</p><p style="margin-top:6px">${lieu(a)} ${par(a)}</p></a>`).join('');
  $('anc').innerHTML=l.slice(5,9).map(a=>`<li><a href="${url(a)}"><b>${esc(a.lienTournoi?a.lienTournoi.nom:a.auteur)}</b><span>${esc(a.titre)}</span></a></li>`).join('');
 }).catch(()=>rate('actus','Impossible de charger les articles.'));
 
@@ -132,7 +142,7 @@ const seg=(ids,f)=>ids.forEach((i,k)=>$(i).addEventListener('click',()=>{ids.for
 // Classements Live et Race, plus la place de mes joueurs quand je suis connecte
 let con=false,typ='live',mes=[];const cl={};
 const evo=j=>j.evolution>0?`<i class="ev up" title="${j.evolution} place${j.evolution>1?'s':''} gagnée${j.evolution>1?'s':''} depuis la semaine dernière">▲ +${j.evolution}</i>`:j.evolution<0?`<i class="ev down" title="${-j.evolution} place${j.evolution<-1?'s':''} perdue${j.evolution<-1?'s':''} depuis la semaine dernière">▼ ${j.evolution}</i>`:j.nouveau?'<i class="ev nv" title="Entré au classement cette semaine">NEW</i>':'';
-const ligne=(j,k='')=>`<li class="${k}"><b>${j.rang}</b>${fl(j.drapeau)}<span>${esc(nom(j.nom))}${k?'<small>Ton équipe</small>':j.coach?`<small>${esc(j.coach)}</small>`:''}</span><span>${j.points.toLocaleString('fr-FR')}${evo(j)}</span></li>`;
+const ligne=(j,k='')=>`<li class="${k}"><b>${j.rang}</b>${fl(j.drapeau)}<span>${lj(j)}${k?'<small>Ton équipe</small>':j.coach?`<small>${lc(j)}</small>`:''}</span><span>${j.points.toLocaleString('fr-FR')}${evo(j)}</span></li>`;
 const classer=async()=>{const t=typ;for(const c of ['ATP','WTA'])try{
  const l=await(cl[c+t]??=api(`bot/classement/${c}?type=${t}`).then(d=>d.classement));if(t!==typ)return;
  const ids=new Set(con?mes.map(p=>'joueur:'+p.id):[]);
@@ -162,22 +172,22 @@ const affiches=async()=>{const o={};
  const dispo=['ATP','WTA'].filter(c=>o[c]);if(!dispo.length)return;
  const voir=c=>{const l=o[c];$('wt').textContent='Les meilleures affiches '+c;$('wim').style.setProperty('--w','var(--bloc)');
   const fj=j=>{const[k,n]=String(j.id||'').split(':');return n?`adversaire.html?type=${k==='joueur'?'reel':'rival'}&id=${n}`:''};
-  $('aff').innerHTML=l.map(m=>`<li style="--f:${m.tournoi.indoor?'#5b2a9e':FOND[m.tournoi.surface]}"><p class="ou"><a class="aff-l" href="tournoi-detail.html?calendrierId=${encodeURIComponent(m.tournoi.calendrierId)}&semaine=${m.tournoi.semaineAbsolue}">${esc(m.tournoi.nom)} · ${esc(m.tour)}</a></p>${[m.joueur1,m.joueur2].map(j=>{const h=fj(j);return `<div>${fl(j.drapeau)}<span>${h?`<a class="aff-l" href="${h}">${esc(nom(j.nom))}</a>`:esc(nom(j.nom))}<small>${esc(j.coach||'')}</small></span></div>`}).join('')}</li>`).join('')};
+  $('aff').innerHTML=l.map(m=>`<li style="--f:${m.tournoi.indoor?'#5b2a9e':FOND[m.tournoi.surface]}"><p class="ou"><a class="aff-l" href="tournoi-detail.html?calendrierId=${encodeURIComponent(m.tournoi.calendrierId)}&semaine=${m.tournoi.semaineAbsolue}">${esc(m.tournoi.nom)} · ${esc(m.tour)}</a></p>${[m.joueur1,m.joueur2].map(j=>{const h=fj(j);return `<div>${fl(j.drapeau)}<span>${h?`<a class="aff-l" href="${h}">${esc(nom(j.nom))}</a>`:esc(nom(j.nom))}<small>${lc(j)}</small></span></div>`}).join('')}</li>`).join('')};
  $('qf').hidden=dispo.length<2;seg(['qa','qw'],k=>voir(k?'WTA':'ATP'));voir(dispo[0]);$('wim').hidden=false};
 
 // Derniers vainqueurs : tournois termines ces deux dernieres semaines (sinon les 6 derniers)
 const vainqueurs=async ph=>{try{const {tournois}=await api('bot/tournois?statut=termine&saison='+ph.numeroSaison);
  const l=tournois.filter(t=>t.vainqueur);const r=l.filter(t=>t.semaine>=(ph.positionSemaine||0)-2);const v=(r.length?r:l).slice(0,6);if(!v.length)return;
  const fiche=x=>{const[k,n]=String(x.id||'').split(':');return n?`adversaire.html?type=${k==='joueur'?'reel':'rival'}&id=${n}`:''};
- const j=x=>{const h=fiche(x),n=esc(nom(x.nom));return `${fl(x.drapeau)}<span>${h?`<a class="vq-l" href="${h}">${n}</a>`:n}${x.coach?`<small>${esc(x.coach)}</small>`:''}</span>`};
- $('vainq').innerHTML=v.map(t=>`<li style="--c:${C[t.surface]};--k:${t.circuit==='WTA'?'#e0499b':'#3f8ae0'}"><p class="t"><a class="vq-l" href="tournoi-detail.html?calendrierId=${encodeURIComponent(t.calendrierId)}&semaine=${t.semaineAbsolue}">${esc(t.nom)}</a> <span>${esc(cat(t))}</span></p><div class="w">${j(t.vainqueur)}</div>${t.finaliste?`<p class="f">bat ${esc(nom(t.finaliste.nom))}${t.scoreFinale?' '+esc(t.scoreFinale):''}</p>`:''}</li>`).join('');
+ const j=x=>{const h=fiche(x),n=esc(nom(x.nom));return `${fl(x.drapeau)}<span>${h?`<a class="vq-l" href="${h}">${n}</a>`:n}${x.coach?`<small>${lc(x)}</small>`:''}</span>`};
+ $('vainq').innerHTML=v.map(t=>`<li style="--c:${C[t.surface]};--k:${t.circuit==='WTA'?'#e0499b':'#3f8ae0'}"><p class="t"><a class="vq-l" href="tournoi-detail.html?calendrierId=${encodeURIComponent(t.calendrierId)}&semaine=${t.semaineAbsolue}">${esc(t.nom)}</a> <span>${esc(cat(t))}</span></p><div class="w">${j(t.vainqueur)}</div>${t.finaliste?`<p class="f">bat ${lj(t.finaliste)}${t.scoreFinale?' '+esc(t.scoreFinale):''}</p>`:''}</li>`).join('');
  $('vainq-s').hidden=false}catch{}};
 
 // Records : les derniers battus, sinon les detenteurs actuels des plus parlants
 api('bot/records?limite=5').then(d=>{const val=x=>Number.isInteger(x)?x:x.toFixed(1);
- if(d.battus.length){$('rec-t').textContent='Records battus';$('rec').innerHTML=d.battus.map(e=>`<li><small>${esc(e.circuit)} · ${esc(e.record)}</small><div class="q">${fl(e.joueur.drapeau)}<span>${esc(nom(e.joueur.nom))}</span><b style="margin-left:auto">${val(e.valeur)}</b></div>${e.ancien&&e.ancien.nom?`<small>Ancien record : ${esc(nom(e.ancien.nom))} (${val(e.ancien.valeur)}), saison ${e.saison} semaine ${e.semaine}</small>`:''}</li>`).join('')}
+ if(d.battus.length){$('rec-t').textContent='Records battus';$('rec').innerHTML=d.battus.map(e=>`<li><small>${esc(e.circuit)} · ${esc(e.record)}</small><div class="q">${fl(e.joueur.drapeau)}<span>${lj(e.joueur)}</span><b style="margin-left:auto">${val(e.valeur)}</b></div>${e.ancien&&e.ancien.nom?`<small>Ancien record : ${lj(e.ancien)} (${val(e.ancien.valeur)}), saison ${e.saison} semaine ${e.semaine}</small>`:''}</li>`).join('')}
  else{const cles=['trophees','victoiresConsecutives','dureeNum1'];const l=d.detenteurs.filter(x=>cles.includes(x.cle)).sort((a,b)=>cles.indexOf(a.cle)-cles.indexOf(b.cle)||a.circuit.localeCompare(b.circuit));if(!l.length)return;
-  $('rec-t').textContent='Les records';$('rec').innerHTML=l.map(e=>`<li><small>${esc(e.circuit)} · ${esc(e.record)}</small><div class="q">${fl(e.joueur.drapeau)}<span>${esc(nom(e.joueur.nom))}</span><b style="margin-left:auto">${val(e.valeur)}</b></div></li>`).join('')}
+  $('rec-t').textContent='Les records';$('rec').innerHTML=l.map(e=>`<li><small>${esc(e.circuit)} · ${esc(e.record)}</small><div class="q">${fl(e.joueur.drapeau)}<span>${lj(e.joueur)}</span><b style="margin-left:auto">${val(e.valeur)}</b></div></li>`).join('')}
  $('rec-s').hidden=false}).catch(()=>{});
 
 // Blocs des coachs connectes

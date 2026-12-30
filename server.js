@@ -10191,17 +10191,18 @@ function filtresTournoiBot(q) {
 function joueurBot(l, prefixe, coachs) {
     if (!l[prefixe + 'nom']) return null;
     const playerId = l[prefixe + 'reel'] ? l[prefixe + 'player'] : null;
-    let coach = null;
+    let coach = null, coachId = null;
     if (playerId) {
         if (!coachs.has(playerId)) {
             const p = db.prepare('SELECT user_id FROM players WHERE id = ?').get(playerId);
-            coachs.set(playerId, p ? nomCoach(p.user_id) : null);
+            coachs.set(playerId, p ? { nom: nomCoach(p.user_id), id: p.user_id } : null);
         }
-        coach = coachs.get(playerId);
+        const c = coachs.get(playerId);
+        if (c) { coach = c.nom; coachId = c.id; }
     }
     return {
         id: playerId ? 'joueur:' + playerId : (l[prefixe + 'rival'] ? 'rival:' + l[prefixe + 'rival'] : null),
-        nom: l[prefixe + 'nom'], nationalite: l[prefixe + 'nat'], drapeau: drapeau(l[prefixe + 'nat']), coach
+        nom: l[prefixe + 'nom'], nationalite: l[prefixe + 'nat'], drapeau: drapeau(l[prefixe + 'nat']), coach, coachId
     };
 }
 
@@ -10417,7 +10418,7 @@ app.get('/api/bot/classement/:circuit', routeBot(function (req) {
         // meme calcul que la page Classements ; null si pas de points avant ou maintenant
         const brut = calculerClassementGlobal(circuit, min, semaine);
         return enrichirClassementEvolution(circuit, brut, min, type === 'race' ? min : min - 1, semaine, type === 'live').map(function (c, i) {
-            return { rang: i + 1, id: c.cle, nom: c.nom, nationalite: c.nationalite, drapeau: c.drapeau, points: c.points, evolution: c.evolutionRang, nouveau: !!c.nouveauClasse, coach: c.userId ? nomCoach(c.userId) : null };
+            return { rang: i + 1, id: c.cle, nom: c.nom, nationalite: c.nationalite, drapeau: c.drapeau, points: c.points, evolution: c.evolutionRang, nouveau: !!c.nouveauClasse, coach: c.userId ? nomCoach(c.userId) : null, coachId: c.userId || null };
         });
     });
     return { circuit, type, saison: phaseAffichee(semaine).numeroSaison, semaine: positionSemaineAffichee(semaine), total: liste.length,
