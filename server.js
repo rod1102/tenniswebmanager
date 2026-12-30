@@ -202,6 +202,10 @@ app.get(['/proposition-point-par-point', '/proposiiton-point-par-point'], functi
 app.get('/simulation-par-style', function (req, res) {
     res.sendFile(path.join(__dirname, 'simulation-par-style.html'));
 });
+// Meme simulation avec le moteur actuel des matchs (tirage par jeu), 2026-12-30.
+app.get('/simulation-par-style-tirage-par-jeu', function (req, res) {
+    res.sendFile(path.join(__dirname, 'simulation-par-style-tirage-par-jeu.html'));
+});
 // Fonds d'ecran du calendrier de l'Avent (2026-11-26) : servis seulement au coach
 // qui a debloque le fond (cosmetiques 'fond:<code>'), jamais en acces libre.
 // Lien signe (10 min) pour l'appli : le navigateur du telephone qui telecharge n'a
