@@ -198,6 +198,10 @@ app.use('/uploads', express.static(path.join(DOSSIER_DONNEES, 'uploads')));
 app.get(['/proposition-point-par-point', '/proposiiton-point-par-point'], function (req, res) {
     res.sendFile(path.join(__dirname, 'proposition-point-par-point.html'));
 });
+// Resultats de la simulation des styles sur un Grand Chelem (2026-12-30) : page publique, adresse courte.
+app.get('/simulation-par-style', function (req, res) {
+    res.sendFile(path.join(__dirname, 'simulation-par-style.html'));
+});
 // Fonds d'ecran du calendrier de l'Avent (2026-11-26) : servis seulement au coach
 // qui a debloque le fond (cosmetiques 'fond:<code>'), jamais en acces libre.
 // Lien signe (10 min) pour l'appli : le navigateur du telephone qui telecharge n'a
