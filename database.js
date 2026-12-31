@@ -2252,4 +2252,27 @@ db.exec(`
     );
 `);
 
+// Correctif unique demande par l'utilisateur le 2026-12-31 : Ella FRISK (id 63, sa joueuse),
+// entrainement de la semaine absolue 86 (S32) change de « surface_dur » en « generique ».
+// L'ordre avait deja ete applique au changement de semaine du matin : on remet exactement
+// le resultat qu'aurait donne un generique (8 XP a repartir ; automatismes Dur 4 - 5 -> 0 au
+// lieu de 4 + 15 = 19 ; l'erosion des competences est la meme dans les 2 cas).
+try { db.exec("ALTER TABLE jeu_etat ADD COLUMN patch_frisk_generique_20261231 INTEGER DEFAULT 0"); } catch (e) {}
+if (db.prepare('SELECT patch_frisk_generique_20261231 AS p FROM jeu_etat WHERE id = 1').get().p === 0) {
+    const semaineP = db.prepare('SELECT semaine_actuelle AS s FROM jeu_etat WHERE id = 1').get().s;
+    const ella = db.prepare('SELECT id, user_id, nom, surface_dur_automatismes AS dur, points_experience AS xp, xp_repartition_en_attente AS rep FROM players WHERE id = 63').get();
+    const jour = db.prepare('SELECT action_prevue AS action, automatismes_dur_avant AS avant, automatismes_dur_apres AS apres FROM journal_semaine_joueur WHERE player_id = 63 AND semaine = 86').get();
+    if (semaineP === 86 && ella && ella.user_id === 5 && /frisk/i.test(ella.nom) && ella.dur === 19 && ella.xp === 0 && !ella.rep &&
+        jour && jour.action === 'surface_dur' && jour.avant === 4 && jour.apres === 19) {
+        db.transaction(function () {
+            db.prepare('UPDATE players SET surface_dur_automatismes = 0, points_experience = 8 WHERE id = 63').run();
+            db.prepare("UPDATE journal_semaine_joueur SET action_prevue = 'generique', xp_credite = 8, automatismes_dur_apres = 0 WHERE player_id = 63 AND semaine = 86").run();
+        })();
+        console.log('[patch_frisk_generique_20261231] applique : semaine 86 en generique, 8 XP, automatismes Dur 19 -> 0');
+    } else {
+        console.log('[patch_frisk_generique_20261231] NON applique : semaine ' + semaineP + ', joueuse ' + JSON.stringify(ella || null) + ', journal ' + JSON.stringify(jour || null));
+    }
+    db.prepare('UPDATE jeu_etat SET patch_frisk_generique_20261231 = 1 WHERE id = 1').run();
+}
+
 module.exports = db;
