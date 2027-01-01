@@ -10489,7 +10489,7 @@ app.get('/api/bot/classement/:circuit', routeBot(function (req) {
 }));
 
 // Evolution du classement Live semaine par semaine : ?joueur=joueur:12, sinon les
-// ?top=20 (100 max) premiers du classement actuel. ?saison= pour une seule saison.
+// ?top=20 (500 max) premiers du classement actuel. ?saison= pour une seule saison.
 app.get('/api/bot/historique-classement/:circuit', routeBot(function (req) {
     const circuit = circuitBot(req.params.circuit);
     if (!circuit) return { erreur: 'circuit doit valoir ATP ou WTA.' };
@@ -10500,7 +10500,7 @@ app.get('/api/bot/historique-classement/:circuit', routeBot(function (req) {
     });
     const choisis = req.query.joueur !== undefined
         ? liste.filter(function (c) { return c.id === req.query.joueur; })
-        : liste.slice(0, entierBot(req.query.top, 20, 1, 100));
+        : liste.slice(0, entierBot(req.query.top, 20, 1, 500));
     const b = req.query.saison !== undefined ? bornesSaisonBot(Number(req.query.saison)) : [0, semaine];
     const photos = db.prepare('SELECT semaine, rang FROM classement_historique WHERE cle = ? AND circuit = ? AND semaine BETWEEN ? AND ? ORDER BY semaine, id');
     return { circuit, joueurs: choisis.map(function (c) {
