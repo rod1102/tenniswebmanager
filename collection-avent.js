@@ -229,8 +229,15 @@ module.exports = function installerCollectionAvent(app, db, outils) {
         { calendrierId: 'atp-miami', circuit: 'ATP', nom: 'Miami Open', saison: 1, image: '/moments/miami-atp-s1-finale.jpg' },
         { calendrierId: 'wta-madrid', circuit: 'WTA', nom: 'Madrid Open', saison: 1, image: '/moments/madrid-wta-s1-finale.jpg' },
         { calendrierId: 'wta-wimbledon', circuit: 'WTA', nom: 'Wimbledon', saison: 1, image: '/moments/wimbledon-wta-s1-finale.jpg' },
-        { calendrierId: 'atp-wimbledon', circuit: 'ATP', nom: 'Wimbledon', saison: 1, image: '/moments/wimbledon-atp-s1-finale.jpg' }
+        { calendrierId: 'atp-wimbledon', circuit: 'ATP', nom: 'Wimbledon', saison: 1, image: '/moments/wimbledon-atp-s1-finale.jpg' },
+        { calendrierId: 'atp-ao', circuit: 'ATP', nom: "Open d'Australie", saison: 1, image: '/moments/ao-atp-s1-finale.jpg' }
     ];
+    // Position du visage sur chaque photo de joueur ([x, y], de 0 a 1), mesuree une fois pour toutes
+    // (2027-01-01) : la carte Moment a un cadre tres large, elle centre la photo sur ce point.
+    // Photo absente du fichier (ajoutee depuis) : position habituelle d'un visage sur ces portraits.
+    const VISAGES = require('./visages-cartes.json');
+    const VISAGE_HABITUEL = [0.49, 0.18];
+    const visageDe = function (photo) { return photo ? VISAGES[String(photo).split('?')[0].split('/').pop()] || VISAGE_HABITUEL : null; };
     const sansAccent = function (x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ''); };
     function photoMomentPour(t, saison) {
         const m = PHOTOS_MOMENTS.find(function (p) {
@@ -271,7 +278,7 @@ module.exports = function installerCollectionAvent(app, db, outils) {
             const best = meilleurClassement(circuit, 'joueur:' + p.id);
             const info = {
                 playerId: p.id, prenom: String(p.prenom || '').trim(), nom: String(p.nom || '').trim(), circuit: circuit,
-                nationalite: p.nationalite, drapeau: drapeau(p.nationalite), photo: p.photo_avatar || null,
+                nationalite: p.nationalite, drapeau: drapeau(p.nationalite), photo: p.photo_avatar || null, visage: visageDe(p.photo_avatar),
                 surface: surface === 'herbe' ? 'gazon' : surface,
                 meilleurRang: best ? best.rang : null, titres: total, detailTitres: [det['250'], det['500'], det['1000'], det.slam]
             };
@@ -304,7 +311,7 @@ module.exports = function installerCollectionAvent(app, db, outils) {
                         carte.tournoi.photo = photoMoment;
                         // le site et l'appli affichent joueur.photo sur la carte Moment : copie
                         // (l'objet joueur est partage avec ses cartes Joueur, a ne pas modifier)
-                        carte.joueur = Object.assign({}, j, { photo: photoMoment });
+                        carte.joueur = Object.assign({}, j, { photo: photoMoment, visage: null });
                     }
                 }
             }

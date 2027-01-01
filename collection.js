@@ -70,6 +70,16 @@
             '<div class="pied"><span class="pied-logo"><img src="logo-w.png" alt="">COLLECTION</span><span class="rar">' + RLABEL[c.rarete] + '</span></div></div>' +
             '</div></div>';
     }
+    // Cadre large de la carte Moment : place le visage (j.visage, [x, y] de 0 a 1) un peu au-dessus
+    // du milieu. Sans position connue (photos de finale), la photo reste calee en haut.
+    function cadrer(img) {
+        const v = (img.getAttribute('data-visage') || '').split(',').map(Number);
+        if (v.length !== 2 || !img.naturalWidth) return;
+        const cadre = (img.clientWidth && img.clientHeight) ? img.clientHeight / img.clientWidth : 0.44;
+        const r = cadre * img.naturalWidth / img.naturalHeight; // part de la hauteur visible
+        const place = function (centre, part, cible) { return Math.max(0, Math.min(100, 100 * (centre - cible * part) / (1 - part))).toFixed(1) + '%'; };
+        img.style.objectPosition = r < 1 ? '50% ' + place(v[1], r, 0.46) : (r > 1 ? place(v[0], 1 / r, 0.5) + ' 0%' : '50% 0%');
+    }
     function faceMoment(c) {
         const j = c.joueur || {}, t = c.tournoi || {};
         const surf = surfaceDe(t.surface);
@@ -79,7 +89,7 @@
             '<div class="t-ligne"><span>' + esc((CAT[t.categorie] || t.categorie || '').toUpperCase()) + ' · ' + esc(t.circuit) + '</span><span>★ FINALE ★</span><span>ENTRÉE</span></div>' +
             '<div class="t-nom">' + esc(t.nom) + '</div>' +
             '<div class="t-ligne t-bas"><span>' + esc(SURF_NOM[surf].toUpperCase()) + '</span></div></div>' +
-            '<div class="t-photo">' + artMoment(surf) + (j.photo ? '<img src="' + esc(j.photo) + '" alt="" onerror="this.remove()">' : '') + '<span class="t-tampon">VAINQUEUR</span></div>' +
+            '<div class="t-photo">' + artMoment(surf) + (j.photo ? '<img src="' + esc(j.photo) + '" alt=""' + (j.visage ? ' data-visage="' + esc(j.visage.join(',')) + '" onload="TWMCollection.cadrer(this)"' : '') + ' onerror="this.remove()">' : '') + '<span class="t-tampon">VAINQUEUR</span></div>' +
             '<div class="t-match"><div class="t-joueur"><small>' + esc(j.prenom) + '</small> ' + esc(j.nom) + '</div>' +
             '<div class="t-contre">' + (t.adversaire ? 'bat ' + esc(t.adversaire) : 'Vainqueur du tournoi') + '</div>' +
             (score ? '<div class="t-score">' + score.split(/[,\s]+/).filter(Boolean).map(function (s) { return '<span>' + esc(s) + '</span>'; }).join('') + '</div>' : '') + '</div>' +
@@ -296,5 +306,5 @@
         }).join('');
     }
 
-    window.TWMCollection = { carte: carte, carteFlip: carteFlip, ouvrirPochette: ouvrirPochette, rendreAlbum: rendreAlbum, RNOM: RNOM };
+    window.TWMCollection = { cadrer: cadrer, carte: carte, carteFlip: carteFlip, ouvrirPochette: ouvrirPochette, rendreAlbum: rendreAlbum, RNOM: RNOM };
 })();

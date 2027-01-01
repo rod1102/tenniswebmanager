@@ -14,18 +14,18 @@
 .mur{display:grid;grid-template-columns:repeat(4,1fr);gap:34px 26px}.cad{display:block;text-align:center}
 .cad .c{display:block;background:#e9e2d2;padding:12px;border:9px solid;border-color:#b98a35 #8d641d #6f4c12 #a67a2b;box-shadow:0 16px 30px #000b,inset 0 0 0 2px #cdbf9e;transition:transform .25s}.cad:hover .c{transform:translateY(-4px)}
 .cad .c>span{display:block;aspect-ratio:4/5;background:var(--bloc2);overflow:hidden}.cad img.ph{width:100%;height:100%;object-fit:cover;object-position:center 10%}.cad .i{display:grid;place-items:center;height:100%;font:900 84px/1 var(--t);color:#ffffff59}
-.cad strong{display:block;margin-top:14px;font:700 21px/1.1 var(--t)}.cad small{color:var(--doux);font-size:14.5px}
+.cad strong{display:block;margin-top:14px;font:700 21px/1.1 var(--t)}.cad .rg{color:var(--lime)}.cad small{color:var(--doux);font-size:14.5px}
 @media(max-width:900px){.mur{grid-template-columns:1fr 1fr}}@media(max-width:560px){.etag{gap:0 2px;padding-inline:0}.vit{width:92px;min-height:160px;padding:0}.vit .tr{width:78px}.plq{font-size:11.5px;max-width:90px}.cad .c{border-width:6px;padding:7px}.mur{gap:26px 14px}}
 </style>
 <main class="in">
 <div class="entree"><div><h1>Le musée</h1><p>Les coupes de chaque coach, les titres en pleine lumière, les finales perdues en gris. Touche un trophée pour revivre la finale.</p></div><label>Salle du coach<select id="co"></select></label></div>
 <div class="salle" id="salle"></div>
-<section><div class="tete"><h2>Le mur des légendes</h2><div class="seg" id="mc" role="group" aria-label="Circuit"><button data-v="ATP" aria-pressed="true">ATP</button><button data-v="WTA" aria-pressed="false">WTA</button></div></div><div class="mur" id="mur"></div></section>
+<section><div class="tete"><div><h2>Le mur des légendes</h2><p class="doux">Les huit premiers du <a href="/abcef/statistiques.html" style="text-decoration:underline">Panthéon</a>.</p></div><div class="seg" id="mc" role="group" aria-label="Circuit"><button data-v="ATP" aria-pressed="true">ATP</button><button data-v="WTA" aria-pressed="false">WTA</button></div></div><div class="mur" id="mur"></div></section>
 <p class="doux petit" style="margin-top:40px">Trophées : <a href="/refonte/nouveautes/credits-trophees.txt" style="text-decoration:underline">auteurs des images</a></p>
 </main>
 <script>
 (async()=>{const W=WXYZ,{$,esc}=W;await W.charger();const P={slam:5,finals:4,1000:3,500:2,250:1};
-const L=Object.keys(W.d.joueurs).map(i=>{const b=W.bilan(Number(i));return{i:Number(i),b,s:b.titres.reduce((s,x)=>s+({slam:20,finals:12,1000:9,500:4,250:2})[x.t.cat],0)}});
+const pan=fetch('/api/statistiques/pantheon').then(r=>r.json());
 let co=Number(W.param('coach'))||(W.d.coachs[W.moi]?W.moi:0);if(!W.d.coachs[co])co=W.d.joueurs[119][4];
 const classe=l=>l.slice().sort((a,b)=>P[b.t.cat]-P[a.t.cat]||a.t.s-b.t.s);
 function salle(){W.adresse({coach:co});$('co').innerHTML=W.optionsCoachs(co);const js=W.d.coachs[co].joueurs.slice().sort((a,b)=>W.d.joueurs[a][2]<W.d.joueurs[b][2]?-1:1);
@@ -36,6 +36,7 @@ function salle(){W.adresse({coach:co});$('co').innerHTML=W.optionsCoachs(co);con
 function ouvrir(b){$('salle').querySelectorAll('.vit[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b));const p=Number(b.dataset.p),x=W.vu(W.d.matchs[b.dataset.m],p);const f=$('f');f.hidden=false;
  f.innerHTML=`${W.portrait(x.adv,58)}<div style="flex:1 1 260px"><h3>${esc(x.t.nom)}</h3><p>${x.gagne?'Victoire':'Défaite'} en finale contre ${W.fl(x.adv)} ${esc(W.nom(x.adv))}</p></div><div><h3>${W.scoreTexte(x.score)}</h3><p>${W.cat(x.t)}, ${W.surf[x.t.surface].toLowerCase()}, saison ${x.t.saison}, semaine ${x.t.sem}</p></div>`}
 $('salle').onclick=e=>{const b=e.target.closest('.vit[data-m]');if(b)ouvrir(b)};$('co').onchange=e=>{co=Number(e.target.value);salle()};
-function mur(c){$('mc').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===c));$('mur').innerHTML=L.filter(x=>W.d.joueurs[x.i][2]===c&&x.b.titres.length).sort((a,b)=>b.s-a.s||b.b.v-a.b.v).slice(0,8).map(({i,b})=>{const g=classe(b.titres)[0];return `<a class="cad" href="/abcef/adversaire.html?type=reel&id=${i}"><span class="c"><span>${W.photo(i)?`<img class="ph" loading="lazy" src="${esc(W.photo(i))}" alt="">`:`<span class="i">${esc(W.prenom(i)[0]||'')}${esc(W.famille(i)[0]||'')}</span>`}</span></span><strong>${W.fl(i)} ${esc(W.nom(i))}</strong><small>${b.titres.length>1?b.titres.length+' titres, dont ':'1 titre : '}${esc(W.court(g.t))}</small></a>`}).join('')}
+let mc='ATP';async function mur(c){mc=c;$('mc').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===c));let l;try{l=(await pan)[c.toLowerCase()].filter(x=>W.d.joueurs[x.id]).slice(0,8)}catch(e){l=null}if(mc!==c)return;
+ $('mur').innerHTML=!l?'<p class="doux">Le Panthéon ne répond pas. Recharge la page.</p>':l.map(x=>{const i=Number(x.id),b=W.bilan(i),g=classe(b.titres)[0];return `<a class="cad" href="/abcef/adversaire.html?type=reel&id=${i}"><span class="c"><span>${W.photo(i)?`<img class="ph" loading="lazy" src="${esc(W.photo(i))}" alt="">`:`<span class="i">${esc(W.prenom(i)[0]||'')}${esc(W.famille(i)[0]||'')}</span>`}</span></span><strong><span class="rg">${x.rang}</span> ${W.fl(i)} ${esc(W.nom(i))}</strong><small>${W.pl(x.points,'point')}<br>${g?(b.titres.length>1?b.titres.length+' titres, dont ':'1 titre : ')+esc(W.court(g.t)):'Pas encore de titre'}</small></a>`}).join('')}
 $('mc').onclick=e=>{if(e.target.dataset.v)mur(e.target.dataset.v)};salle();mur('ATP')})().catch(WXYZ.erreur);
 </script>

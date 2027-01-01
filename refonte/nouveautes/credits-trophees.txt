@@ -6,7 +6,6 @@ Roland-Garros, dames : Chabe01, retouche Kacir, CC BY-SA 4.0, https://commons.wi
 Wimbledon, messieurs et dames : Benjami Villoslada i Gil, CC BY-SA 2.0, https://commons.wikimedia.org/w/index.php?curid=1982483
 Coupe Davis : Draceane, CC BY-SA 3.0, https://commons.wikimedia.org/w/index.php?curid=22904636
 
-Tous les autres trophees sont des copies modelisees en 3D pour Tennis Web Manager, d'apres
-l'allure des vraies coupes : Open d'Australie, US Open, Masters, Indian Wells, Miami,
-Monte-Carlo, Madrid, Rome, Canada, Cincinnati, Shanghai, Paris, Pekin, Dubai, Doha (ATP),
-Acapulco, Tokyo (WTA), Gstaad. Les tournois restants ont une coupe inventee par categorie.
+Tous les autres trophees (Open d'Australie, US Open, Masters et tous les tournois 1000, 500 et 250)
+sont des copies modelisees en 3D pour Tennis Web Manager, d'apres l'allure des vraies coupes.
+Les fichiers tro-gen-* sont des coupes inventees, affichees seulement si un tournoi n'a pas la sienne.

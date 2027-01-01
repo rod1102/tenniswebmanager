@@ -2,8 +2,8 @@
 // Graphismes de /abcef/ (meme menu, memes couleurs) mais pages separees : /abcef/ n'est pas modifie.
 // Donnees : photo des resultats PUBLICS au 1er janvier 2027 (f/donnees.json), aucune lecture ni
 // ecriture dans la base, et jamais de niveau, de style ou de mise (regle absolue du jeu).
-// Grand Chelem, Face-a-face et Musee ont ete adoptes le jour meme : ils vivent dans /abcef/
-// (refonte/nouveautes/), leurs adresses /wxyz/ y renvoient.
+// Grand Chelem, Face-a-face, Musee et Victoire ont ete adoptes : ils vivent dans /abcef/
+// (refonte/nouveautes/), leurs anciennes adresses /wxyz/ y renvoient. Restent ici les maquettes a valider.
 // Pour tout retirer : supprimer ce dossier et la ligne app.use(require('./wxyz/routeur')...) de server.js.
 const fs = require('fs');
 const path = require('path');
@@ -12,15 +12,11 @@ const { cadre, onglets, PIED, POLICES, outils } = require('../refonte/routeur').
 
 const PAGES = [
     ['', 'Guide des nouveautés', 'Guide'],
-    ['grand-chelem', 'Grand Chelem', 'Grand Chelem'],
-    ['face-a-face', 'Face-à-face', 'Face-à-face'],
-    ['musee', 'Musée', 'Musée'],
     ['saison-en-images', 'Ta saison en images', 'Ta saison en images'],
     ['fiche-joueur', 'Fiche joueur', 'Fiche joueur'],
-    ['classements', 'Classements', 'Classements'],
-    ['victoire', 'Victoire en tournoi', 'Victoire']
+    ['classements', 'Classements', 'Classements']
 ];
-const ADOPTEES = ['grand-chelem', 'face-a-face', 'musee'];
+const ADOPTEES = { 'grand-chelem': 'grand-chelem', 'face-a-face': 'face-a-face', musee: 'musee', victoire: 'matchs' };
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.txt': 'text/plain', '.jpg': 'image/jpeg' };
 
 module.exports = function () {
@@ -61,7 +57,7 @@ ${abcef(PIED + onglets('wxyz'))}<script src="/confettis.js"></script><script src
         if (req.method !== 'GET' && req.method !== 'HEAD') return res.status(404).end();
         res.set('X-Robots-Tag', 'noindex, nofollow');
         const reste = req.path.slice('/wxyz/'.length).replace(/\/$/, '');
-        if (ADOPTEES.includes(reste)) return res.redirect(302, '/abcef/' + reste + '.html' + (/\?.*/.exec(req.originalUrl) || [''])[0]);
+        if (Object.hasOwn(ADOPTEES, reste)) return res.redirect(302, '/abcef/' + ADOPTEES[reste] + '.html' + (/\?.*/.exec(req.originalUrl) || [''])[0]);
         const p = PAGES.find(x => x[0] === reste);
         try {
             if (p) return res.set('Cache-Control', 'no-cache').type('html').send(page(p[0], p[1]));
