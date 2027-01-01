@@ -64,6 +64,10 @@ footer{background:#060d18;padding-block:26px;font-size:15px;color:var(--doux)}fo
 @media(max-width:820px){.deux{grid-template-columns:minmax(0,1fr)}.lead{min-height:430px}}
 @media(max-width:560px){.todo{grid-template-columns:1fr!important}.vq{grid-template-columns:1fr}.todo li{flex-wrap:wrap}.actus{grid-template-columns:1fr}.actus a{display:grid;grid-template-columns:120px 1fr;gap:0 14px;align-items:start}.actus img{grid-row:span 3;aspect-ratio:1}.rien{aspect-ratio:4/3;border-radius:14px;background:#1c5fb8;display:grid;place-items:center}.rien img{width:90px!important;aspect-ratio:auto!important}.actus h3{margin-top:4px;font-size:20px}.actus p{display:none}.aff{grid-template-columns:1fr}.anc a{flex-direction:column;gap:0}.anc b{flex:none}.lead div{padding-inline:18px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.faq details{border-top:1px solid var(--trait)}.faq details:first-child{border:0}
+.faq summary{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:44px;padding:12px 0;cursor:pointer;list-style:none}.faq summary::-webkit-details-marker{display:none}.faq summary:hover{color:var(--lime)}
+.faq summary h3{font:600 17px/1.35 'Drapeaux TWM','IBM Plex Sans',sans-serif}.faq summary::after{content:"+";font:600 26px/1 'IBM Plex Sans',sans-serif;color:var(--lime);flex:none}.faq details[open]>summary::after{content:"–"}
+.faq p{max-width:72ch;padding:0 0 16px;color:#dbe3ec}.faq p a{color:var(--lime);text-decoration:underline}
 /* noms cliquables : exactement l'apparence du texte autour */
 .nl,.nl:hover,.cl .moi .nl:hover{color:inherit;text-decoration:none}
 </style></head><body>
@@ -104,6 +108,17 @@ footer{background:#060d18;padding-block:26px;font-size:15px;color:var(--doux)}fo
 <div class="pave cap"><h2>Coupe Davis et BJK Cup</h2><p id="coupes">Retrouve les tableaux des deux compétitions par équipes.</p><a class="btn s" href="coupe.html">Voir les tableaux</a></div>
 </aside></div>
 </div>
+<!-- Questions frequentes (2027-01-01) : pour les visiteurs et pour Google quand /abcef/ deviendra le site officiel -->
+<section class="bande faq" id="faq"><div class="tete"><h2>Questions fréquentes</h2><a href="regles.html">Toutes les règles du jeu</a></div><div class="pave">
+<details><summary><h3>Tennis Web Manager est-il gratuit ?</h3></summary><p>Oui. L’inscription et le jeu sont gratuits.</p></details>
+<details><summary><h3>C’est quoi, le principe du jeu ?</h3></summary><p>Tu es le coach d’un joueur ATP et d’une joueuse WTA que tu crées toi-même. Chaque semaine, tu choisis entre entraînement, repos et tournoi, puis tu suis leurs matchs pour les faire grimper au classement mondial.</p></details>
+<details><summary><h3>Faut-il installer quelque chose ?</h3></summary><p>Non, tout se joue dans le navigateur, sur ordinateur comme sur téléphone. Il existe aussi <a href="application.html">une application Android et une web app pour iPhone</a>, avec le même compte.</p></details>
+<details><summary><h3>Faut-il être connecté au moment des matchs ?</h3></summary><p>Non. Tu prépares tes semaines à l’avance, les matchs se jouent tout seuls aux heures prévues et tu peux revoir leur déroulé ensuite.</p></details>
+<details><summary><h3>À quel rythme avance le jeu ?</h3></summary><p>Une nouvelle semaine de jeu commence chaque lundi et chaque jeudi à 8h (heure française). Une saison compte 52 semaines de jeu, soit environ six mois.</p></details>
+<details><summary><h3>Peut-on commencer en cours de saison ?</h3></summary><p>Oui. Les personnages créés en cours de saison reçoivent plus de points de compétences au départ, pour ne pas partir trop loin derrière les autres.</p></details>
+<details><summary><h3>Contre qui joue-t-on ?</h3></summary><p>Contre les joueurs des autres coachs inscrits. Des joueurs gérés par le jeu complètent les tableaux.</p></details>
+<details><summary><h3>Les joueurs sont-ils de vrais joueurs de tennis ?</h3></summary><p>Non, tous les personnages sont fictifs. Le calendrier, lui, suit d’assez près celui du vrai circuit : tournois 250, 500 et 1000, Grands Chelems, Masters de fin de saison, Coupe Davis et Billie Jean King Cup.</p></details>
+</div></section>
 </main>
 <footer><div class="in"><p>Tennis Web Manager</p><a href="regles.html">Règles</a><a href="confidentialite.html">Confidentialité</a><a href="https://discord.gg/G4NrCJQaxC">Discord</a></div></footer>
 <script>
