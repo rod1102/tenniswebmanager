@@ -58,8 +58,11 @@ module.exports = function (o) {
             r.matchs.push([m.t, tour, cle(m.ap, m.ar, m.an, m.ac), cle(m.bp, m.br, m.bn, m.bc), m.v ? 1 : 0, s.replace(/\s/g, ''), m.at || 0, m.bt || 0]);
         });
         // classement de chacun au tirage des Grands Chelems (rang public, fige par le tirage)
-        const entree = db.prepare('SELECT player_id AS p, rival_id AS v, rang_tirage AS r FROM tournoi_joueurs WHERE tournoi_id = ? AND rang_tirage IS NOT NULL');
-        slams.forEach(t => { r.rangsGC[t] = entree.all(t).filter(x => x.p || x.v).map(x => [x.p || -x.v, x.r]); });
+        // ; tableau tire avant que ce rang soit garde : photo de la semaine S-2, comme /api/tournois/detail
+        const entree = db.prepare(`SELECT j.player_id AS p, j.rival_id AS v, COALESCE(j.rang_tirage, (SELECT h.rang FROM classement_historique h
+            WHERE h.cle = CASE WHEN j.rival_id THEN 'rival:' || j.rival_id ELSE 'joueur:' || j.player_id END AND h.circuit = t.circuit AND h.semaine = t.semaine - 2)) AS r
+            FROM tournoi_joueurs j JOIN tournois t ON t.id = j.tournoi_id WHERE j.tournoi_id = ?`);
+        slams.forEach(t => { r.rangsGC[t] = entree.all(t).filter(x => x.r && (x.p || x.v)).map(x => [x.p || -x.v, x.r]); });
 
         const identifiant = k => k.startsWith('joueur:') ? +k.slice(7) : -k.slice(6);
         db.prepare('SELECT cle, MIN(rang) AS r FROM classement_historique WHERE semaine >= ? GROUP BY cle').all(base).forEach(x => {
