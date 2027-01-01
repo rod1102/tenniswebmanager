@@ -1,4 +1,5 @@
-// Outils partages des maquettes /wxyz/ : lecture de la photo des resultats, noms, drapeaux, trophees.
+// Outils partages de Grand Chelem, Face-a-face, Musee (/abcef/) et des maquettes /wxyz/ :
+// lecture des resultats, noms, drapeaux, trophees.
 (function () {
     const W = window.WXYZ, TOURS = W.TOURS = ['1er tour', '2e tour', '3e tour', '8e de finale', 'Quart', 'Demi', 'Finale'];
     const esc = W.esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -11,13 +12,13 @@
     W.pl = (n, mot) => W.nb(n) + ' ' + mot + (n > 1 ? 's' : '');
 
     W.charger = async function () {
-        const d = W.d = await (await fetch('/wxyz/f/donnees.json?v=' + W.v)).json();
+        const d = W.d = await (await fetch(W.source || '/wxyz/f/donnees.json?v=' + W.v)).json();
         W.brut = id => d.joueurs[id] || d.autres[id] || ['|?', ''];
-        W.T = id => { const t = d.tournois[id]; return { id, slug: t[0], nom: t[1], circuit: t[2], cat: t[3], surface: t[4], sem: t[5], saison: t[6] }; };
+        W.T = id => { const t = d.tournois[id]; return { id, slug: t[0], nom: t[1], circuit: t[2], cat: t[3], surface: t[4], sem: t[5], saison: t[6], s: t[7] ?? t[5] }; };
         d.matchs.forEach((m, i) => { m.i = i; });
-        d.par = {}; // matchs de la saison 1, par joueur
+        d.par = {}; // matchs par joueur, toutes saisons (sauf la saison 0)
         d.matchs.forEach(m => { if (d.tournois[m[0]][6]) [m[2], m[3]].forEach(p => (d.par[p] ??= []).push(m)); });
-        for (const p in d.par) d.par[p].sort((a, b) => W.T(a[0]).sem - W.T(b[0]).sem || a[1] - b[1]);
+        for (const p in d.par) d.par[p].sort((a, b) => W.T(a[0]).s - W.T(b[0]).s || a[1] - b[1]);
         d.coachs = {};
         for (const id in d.joueurs) { const j = d.joueurs[id]; (d.coachs[j[4]] ??= { id: j[4], nom: j[3], joueurs: [] }).joueurs.push(Number(id)); }
         return d;
@@ -51,7 +52,7 @@
         const rg = Object.values(W.d.rangs[p] || {});
         const surf = {};
         l.forEach(x => { const s = surf[x.t.surface] ??= { v: 0, d: 0 }; s[x.gagne ? 'v' : 'd']++; });
-        return { l, v: v.length, d: l.length - v.length, titres, finales, surf, meilleur: rg.length ? Math.min(...rg) : null, rang: W.rangActuel(p), points: W.d.points.filter(x => x[1] === p).reduce((s, x) => s + x[2], 0) };
+        return { l, v: v.length, d: l.length - v.length, titres, finales, surf, meilleur: (W.d.meilleurs || {})[p] || (rg.length ? Math.min(...rg) : null), rang: W.rangActuel(p), points: W.d.points.filter(x => x[1] === p).reduce((s, x) => s + x[2], 0) };
     };
     // joueur par defaut : celui du coach connecte, sinon un exemple
     W.defaut = (circuit, repli) => { const c = W.d.coachs[W.moi]; const j = c && c.joueurs.find(i => !circuit || W.d.joueurs[i][2] === circuit); return j || repli; };
@@ -60,8 +61,15 @@
     W.optionsCoachs = choisi => Object.values(W.d.coachs).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map(c => `<option value="${c.id}"${c.id === choisi ? ' selected' : ''}>${esc(c.nom || 'Coach ' + c.id)}</option>`).join('');
 
     // Trophees dessines : un modele par categorie. argent = finale perdue.
+    // Pour un tournoi dont on a la vraie coupe (tro-<tournoi>-<circuit>.webp, auteurs dans
+    // credits-trophees.txt), c'est elle qui s'affiche ; finale perdue = la meme en gris.
     let n = 0;
     W.trophee = function (cat, larg, argent) {
+        if (typeof cat === 'object') {
+            const c = cat.slug + '-' + cat.circuit.toLowerCase(), f = (W.tro || []).find(x => x === c || x === cat.slug);
+            if (f) return `<img class="tr vrai${argent ? ' ag' : ''}" src="/refonte/nouveautes/tro-${f}.webp?v=${W.v}" alt="" style="width:${larg}px">`;
+            cat = cat.cat;
+        }
         const k = 'g' + (++n), o = argent ? ['#f4f8fc', '#aebccb', '#64748a', '#dfe8f0'] : ['#fff3b0', '#e9b93a', '#8c5a0d', '#ffe07a'];
         const g = `<linearGradient id="${k}"><stop offset="0" stop-color="${o[2]}"/><stop offset=".22" stop-color="${o[1]}"/><stop offset=".4" stop-color="${o[0]}"/><stop offset=".58" stop-color="${o[1]}"/><stop offset=".85" stop-color="${o[2]}"/><stop offset="1" stop-color="${o[1]}"/></linearGradient><linearGradient id="${k}n"><stop offset="0" stop-color="#05080d"/><stop offset=".35" stop-color="#3b4654"/><stop offset="1" stop-color="#05080d"/></linearGradient>`;
         const f = `fill="url(#${k})"`, a = `fill="none" stroke="url(#${k})" stroke-linecap="round"`, gr = `fill="none" stroke="${o[2]}" stroke-opacity=".55"`;
@@ -95,5 +103,5 @@ ${[...new Set([s0, 10, 20, 30, s1])].filter(s => s >= s0 && s <= s1 && (s === s1
 <path class="aire" d="${ligne}L${X(s1)} ${H - b}L${X(s0)} ${H - b}Z" fill="url(#cb${id})"/><path class="trace" pathLength="1" d="${ligne}" fill="none" stroke="var(--lime)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>${tit}<circle cx="${X(fin[0])}" cy="${Y(fin[1])}" r="7" fill="#fff" stroke="#0a1628" stroke-width="3"/></svg>`;
     };
     document.addEventListener('DOMContentLoaded', () => { const a = document.querySelector('.maq [aria-current]'); if (a) a.parentNode.scrollLeft = a.offsetLeft - innerWidth / 2 + a.offsetWidth / 2; });
-    W.erreur = e => { console.error(e); const z = document.querySelector('main'); if (z) z.insertAdjacentHTML('afterbegin', '<p class="attente">Cette maquette n’a pas pu se charger. Recharge la page.</p>'); };
+    W.erreur = e => { console.error(e); const z = document.querySelector('main'); if (z) z.insertAdjacentHTML('afterbegin', '<p class="attente">Cette page n’a pas pu se charger. Recharge-la dans un instant.</p>'); };
 })();

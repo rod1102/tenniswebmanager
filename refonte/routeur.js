@@ -13,7 +13,7 @@ const PAGES = ['joueur', 'planification-saison', 'tournois', 'tournoi-detail', '
     'presse', 'presse-detail', 'annuaire', 'capitanat', 'statistiques', 'collection', 'regles', 'admin', 'adversaire',
     'coach', 'pays', 'coupe', 'coupe-tableau', 'connexion', 'inscription', 'creation-joueurs', 'mot-de-passe-oublie',
     'reinitialiser-mot-de-passe', 'confidentialite', 'scouting', 'scouting-joueur', 'scouting-simulation',
-    'forum', 'ma-semaine']; // « Tenue et style » (refonte/tenue-et-style.html, 2026-12-22) retiree du menu et des pages le 2026-12-24 (demande utilisateur) ; fichiers et players.apparence gardes ; pages propres a la refonte : refonte/forum.html (relie a Discord, forum-discord.js) et refonte/ma-semaine.html (« Ma semaine », seulement depuis l'accueil)
+    'forum', 'ma-semaine', 'grand-chelem', 'face-a-face', 'musee']; // « Tenue et style » (refonte/tenue-et-style.html, 2026-12-22) retiree du menu et des pages le 2026-12-24 (demande utilisateur) ; fichiers et players.apparence gardes ; pages propres a la refonte : refonte/forum.html (relie a Discord, forum-discord.js) et refonte/ma-semaine.html (« Ma semaine », seulement depuis l'accueil)
 
 const DISCORD = 'https://discord.gg/G4NrCJQaxC';
 // Memes groupes et memes icones que la version ordinateur de l'appli (menu a gauche).
@@ -22,9 +22,10 @@ const MENU = [
     ['Mon équipe', [['Accueil', './', 'accueil'], ['Mes joueurs', 'joueur', 'joueurs'], ['Planifier la saison', 'planification-saison', 'plan'],
         ['Résultats', 'matchs', 'matchs']]],
     ['Le circuit', [['Calendrier', 'tournois', 'tournois'], ['Classements', 'classements', 'podium'],
-        ['Coupe Davis et BJK Cup', 'coupe-tableau', 'coupe'], ['Capitanat', 'capitanat', 'drapeau', 'rf-capitaine'], ['Statistiques', 'statistiques', 'stats']]],
+        ['Coupe Davis et BJK Cup', 'coupe-tableau', 'coupe'], ['Grand Chelem', 'grand-chelem', 'etoile'], ['Capitanat', 'capitanat', 'drapeau', 'rf-capitaine'],
+        ['Face-à-face', 'face-a-face', 'duel'], ['Statistiques', 'statistiques', 'stats']]],
     ['Communauté', [['Forum', 'forum', 'forum'], ['Presse', 'presse', 'journal'], ['Pronostics', 'pronostics', 'medaille'], ['Annuaire', 'annuaire', 'livre']]], // Discord : lien a cote du titre du Forum (2026-12-20)
-    ['Plus', [['Ma collection', 'collection', 'cartes'],
+    ['Plus', [['Musée', 'musee', 'vitrine'], ['Ma collection', 'collection', 'cartes'],
         ['Règles du jeu', 'regles', 'regles'], ['Administration', 'admin', 'outil', 'rf-admin']]]
 ];
 // Rubrique du menu a allumer pour les pages qui n'y figurent pas elles-memes.
@@ -43,6 +44,9 @@ const IC = {
     podium: '<path d="M9 20V5h6v15M9 10H3.500v10h17v-7H15"/>',
     drapeau: '<path d="M5 21V4c4-2 7 2 14 0v10c-7 2-10-2-14 0"/>',
     coupe: '<path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.500c0 3 1.300 4.700 3.800 5M17 6h3.500c0 3-1.300 4.700-3.800 5M12 15v4M8 20h8"/>',
+    etoile: '<path d="m12 3.500 2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/>',
+    duel: '<circle cx="6.500" cy="8" r="3"/><circle cx="17.500" cy="8" r="3"/><path d="M2 19c.4-3.500 2-5 4.500-5 1.500 0 2.700.6 3.500 1.800M22 19c-.4-3.500-2-5-4.500-5-1.500 0-2.700.6-3.500 1.800M12 4v16"/>',
+    vitrine: '<path d="M4 20V9l8-5 8 5v11M2.500 20h19M9 11h6v2.500a3 3 0 0 1-6 0zM12 16.500V20"/>',
     stats: '<path d="M5 20v-7M10 20V5M15 20v-10M20 20V8"/>',
     cartes: '<rect x="3.500" y="7" width="11" height="14" rx="2"/><path d="M8 4h10.500a2 2 0 0 1 2 2v11"/>',
     cadeau: '<path d="M4 9h16v4H4zM5.500 13v7h13v-7M12 9v11M12 9C9 9 7 7.500 8 5.500S12 6 12 9c0-3 3-5.500 4-3.500S15 9 12 9"/>',
@@ -108,7 +112,33 @@ function cacherAncienEntete(html) {
     return html;
 }
 
+// Pages a part entiere de la refonte (2027-01-01) : Grand Chelem, Face-a-face, Musee.
+// Resultats du jeu lus par /api/nouveautes/resultats (refonte/resultats.js).
+const NOUVELLES = { 'grand-chelem': 'Grand Chelem', 'face-a-face': 'Face-à-face', musee: 'Musée' };
+const N = '/refonte/nouveautes/';
+const outils = (racine, v) => {
+    const tro = fs.readdirSync(path.join(racine, N)).filter(f => /^tro-.*\.webp$/.test(f)).map(f => f.slice(4, -5));
+    return `<script>window.WXYZ=${JSON.stringify({ v, tro, source: '/api/nouveautes/resultats' })}</script><script src="${N}commun.js?v=${v}"></script>`;
+};
+function nouvelle(racine, page, v) {
+    return `<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${NOUVELLES[page]} · Tennis Web Manager</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" href="/logo-icone.png">
+${POLICES}
+<link rel="stylesheet" href="refonte/cadre.css?v=${v}"><link rel="stylesheet" href="${N}commun.css?v=${v}">
+${outils(racine, v)}
+</head><body data-page="${page}" class="w-${page}">
+<header><div class="in">${cadre(page)}</div></header>
+${fs.readFileSync(path.join(racine, N, page + '.html'), 'utf8')}
+${PIED}${onglets(page)}<script src="/confettis.js"></script><script src="/cloche.js?v=20261225"></script><script src="refonte/refonte.js?v=${v}"></script>
+</body></html>`;
+}
+
 function transformer(racine, page, v) {
+    if (NOUVELLES[page]) return nouvelle(racine, page, v);
     let html = fs.readFileSync(path.join(racine, page === 'accueil' ? 'abcef.html' : page === 'forum' || page === 'ma-semaine' || page === 'tenue-et-style' ? 'refonte/' + page + '.html' : page + '.html'), 'utf8');
     const css = f => `<link rel="stylesheet" href="refonte/${f}?v=${v}">`;
     // teinte des Grands Chelems : theme-saison.js sur toutes les pages de la proposition (l'accueil et le forum ne l'avaient pas)
@@ -123,7 +153,9 @@ function transformer(racine, page, v) {
     html = html.replace(/\?v=auto/g, () => '?v=' + v);
     html = html.replace('</head>', () => (html.includes('fonts.googleapis.com/css2') ? '' : POLICES) + css('cadre.css') + css('refonte.css') + '</head>');
     html = html.replace(/<body([^>]*)>/, (m, a) => `<body${a} class="rf rf-${page}" data-page="${page}"><div class="rf-haut">${cadre(page)}</div>`);
-    return html.replace(finCorps, () => PIED + scripts + '</body>');
+    // ecran de victoire, une fois le resultat de la finale vu
+    const fete = page === 'matchs' ? `<link rel="stylesheet" href="${N}fete.css?v=${v}">${outils(racine, v)}<script src="${N}fete.js?v=${v}"></script>` : '';
+    return html.replace(finCorps, () => PIED + scripts + fete + '</body>');
 }
 
 module.exports = function (racine) {
@@ -131,6 +163,8 @@ module.exports = function (racine) {
     const version = () => {
         const h = crypto.createHash('sha1');
         ['cadre.css', 'refonte.css', 'refonte.js', 'forum.css', 'forum.js', 'semaine.css', 'semaine.js', 'tenue.css', 'tenue.js', 'perso3d.js', 'seed3d.js'].forEach(f => h.update(fs.readFileSync(path.join(dossier, f))));
+        const n = path.join(dossier, 'nouveautes');
+        fs.readdirSync(n).sort().forEach(f => h.update(fs.readFileSync(path.join(n, f))));
         return h.digest('hex').slice(0, 10);
     };
     const enLigne = !!process.env.DATA_DIR && !process.env.REFONTE_DEV; // en local : relu a chaque affichage
@@ -155,4 +189,4 @@ module.exports = function (racine) {
 };
 
 // Morceaux du cadre reutilises par les maquettes /wxyz/ (wxyz/routeur.js, 2027-01-01).
-module.exports.morceaux = { cadre, onglets, PIED, POLICES };
+module.exports.morceaux = { cadre, onglets, PIED, POLICES, outils };

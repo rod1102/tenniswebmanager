@@ -265,7 +265,7 @@ function estFichierPublic(chemin) {
     const js = /^\/([\w-]+)\.js$/.exec(p);
     if (js) return JS_PUBLICS.includes(js[1]);
     if (/^\/[\w-]+\.(html|css|png|jpe?g|svg|ico|webp|txt|xml)$/.test(p)) return true;
-    return /^\/refonte\/(cadre|refonte|forum|semaine|tenue|perso3d|seed3d)\.(css|js)$/.test(p) || p === '/refonte/drapeaux.woff2' || /^\/videos\/[\w-]+\.(mp4|webm|jpe?g|png)$/.test(p) || /^\/modeles\/[\w-]+\.glb$/.test(p);
+    return /^\/refonte\/nouveautes\/[\w-]+\.(js|css|webp|txt)$/.test(p) || /^\/refonte\/(cadre|refonte|forum|semaine|tenue|perso3d|seed3d)\.(css|js)$/.test(p) || p === '/refonte/drapeaux.woff2' || /^\/videos\/[\w-]+\.(mp4|webm|jpe?g|png)$/.test(p) || /^\/modeles\/[\w-]+\.glb$/.test(p);
 }
 // Releve des lenteurs (2026-12-19, pages jugees lentes par l'utilisateur) : toute requete
 // de plus de 500 ms est notee dans le journal ([lent]), avec le nombre de requetes en
@@ -338,7 +338,7 @@ function estRoutePublique(req) {
         if (['/api/semaine', '/api/public/tournois-en-cours', '/api/public/classement', '/api/annuaire/coachs',
             '/api/presse', '/api/presse/options-liens', '/api/statistiques/confrontations',
             '/api/statistiques/almanach', '/api/statistiques/records', '/api/statistiques/pantheon',
-            '/api/annonce', '/api/interne/snapshot-db', '/api/cosmetiques/equipes', '/api/public/tournois-drapeaux'].includes(req.path)) {
+            '/api/annonce', '/api/interne/snapshot-db', '/api/cosmetiques/equipes', '/api/public/tournois-drapeaux', '/api/nouveautes/resultats'].includes(req.path)) {
             return true;
         }
         if (req.path.startsWith('/api/annuaire/joueurs/')) return true;
@@ -8465,6 +8465,37 @@ app.get('/api/public/tournois-drapeaux', (req, res) => {
     CALENDRIER_TOURNOIS.forEach(function (t) { const c = drapeau(t.pays); if (c) drapeaux[t.nom] = { code: c, pays: t.pays }; });
     res.set('Cache-Control', 'public, max-age=3600');
     res.json({ success: true, drapeaux });
+});
+
+// Grand Chelem, Face-a-face, Musee et ecran de victoire de /abcef/ (2027-01-01) : voir
+// refonte/resultats.js. Le resultat est garde en memoire jusqu'au prochain tour joue.
+const nouveautes = require('./refonte/resultats')({
+    db, calendrier: CALENDRIER_TOURNOIS, phase: phaseAffichee, position: positionSemaineAffichee, drapeau,
+    debutSemaine: function (s) {
+        const ancre = db.prepare("SELECT debut_reel FROM semaines_reelles WHERE semaine = ? AND debut_reel >= '2000'").get(s);
+        let d = ancre ? new Date(ancre.debut_reel) : new Date();
+        if (!ancre) for (let k = db.prepare('SELECT semaine_actuelle AS s FROM jeu_etat WHERE id = 1').get().s; k < s; k++) d = prochaineEcheanceApres(d);
+        return new Date(d.getTime() + CRENEAUX_TOUR_2_SEMAINES_S1[0] * 3600 * 1000).toISOString();
+    }
+});
+app.get('/api/nouveautes/resultats', (req, res) => {
+    try {
+        const r = memoLourd('nouveautes-resultats', 10 * 60 * 1000, function () {
+            const json = Buffer.from(JSON.stringify(nouveautes.resultats()));
+            return { json, gz: require('zlib').gzipSync(json), tag: '"' + crypto.createHash('sha1').update(json).digest('hex').slice(0, 16) + '"' };
+        });
+        res.set({ 'Cache-Control': 'no-cache', ETag: r.tag, Vary: 'Accept-Encoding', 'Content-Type': 'application/json; charset=utf-8' });
+        if (req.headers['if-none-match'] === r.tag) return res.status(304).end();
+        if (!/gzip/.test(req.headers['accept-encoding'] || '')) return res.end(r.json);
+        res.set('Content-Encoding', 'gzip').end(r.gz);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Impossible de charger les résultats.' });
+    }
+});
+app.get('/api/nouveautes/victoire/:matchId', (req, res) => {
+    try { res.json({ victoire: nouveautes.victoire(Number(req.params.matchId), req.userId) }); }
+    catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur.' }); }
 });
 
 // Dates reelles des semaines de jeu (2026-12-25, demande utilisateur : la date a

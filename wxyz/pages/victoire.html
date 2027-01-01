@@ -1,16 +1,10 @@
+<link rel="stylesheet" href="/refonte/nouveautes/fete.css">
 <style>
 .cho{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 26px}
-.scene{max-width:760px;margin:auto}.etp{text-align:center;color:var(--doux);margin-bottom:12px}
+.scene{max-width:760px;margin:auto}.scene+section{margin-top:48px}.etp{text-align:center;color:var(--doux);margin-bottom:12px}
 .res{border-radius:22px;background:var(--s);padding:24px clamp(16px,3vw,30px);text-align:center}.res>p{font-weight:600}.res h2{font-size:36px;margin-bottom:18px}
 .tb{background:#060d18d9;border-radius:14px;text-align:left;font-variant-numeric:tabular-nums}.tb li{display:flex;align-items:center;gap:12px;padding:11px 16px;font-weight:600;font-size:18px}.tb li+li{border-top:1px solid var(--trait)}.tb .n{flex:1;overflow:hidden;text-overflow:ellipsis}.tb .s{width:36px;height:42px;border-radius:8px;display:grid;place-items:center;font:900 27px/1 var(--t);background:#ffffff14;color:#9fb0c2}.tb .s.g{background:var(--lime);color:#0a1628}.tb .s.nv{animation:ret .4s backwards}@keyframes ret{from{transform:rotateX(90deg)}}
 .res .p{margin-top:20px;font-size:18px;padding:11px 28px}
-.fete{position:fixed;inset:0;z-index:200;overflow:auto;background:radial-gradient(70% 60% at 50% 38%,color-mix(in srgb,var(--s) 90%,#fff),color-mix(in srgb,var(--s) 34%,#050a12) 72%,#050a12);display:grid;place-items:center;padding:24px 16px;text-align:center;animation:ap .35s}@keyframes ap{from{opacity:0}}
-.ray{position:fixed;left:50%;top:38%;width:220vmax;height:220vmax;margin:-110vmax;background:repeating-conic-gradient(#ffffff14 0 7deg,#0000 7deg 20deg);animation:tou 70s linear infinite;-webkit-mask:radial-gradient(#000,#0000 46%);mask:radial-gradient(#000,#0000 46%)}@keyframes tou{to{transform:rotate(360deg)}}
-.fete .z{position:relative;max-width:940px;width:100%}.fete .tr{margin:0 auto;width:min(250px,30vh);filter:drop-shadow(0 22px 26px #0009);animation:tom .9s .15s cubic-bezier(.2,1.3,.4,1) backwards}@keyframes tom{from{transform:translateY(-90vh) rotate(-16deg)}}
-.fete .por{position:absolute;left:50%;top:0;margin-left:min(70px,9vh);border:5px solid #fff;animation:ent .5s 1s cubic-bezier(.2,1.4,.4,1) backwards}@keyframes ent{from{transform:scale(0)}}
-.fete h1{font-size:clamp(46px,9.500vw,124px);line-height:.88;margin-top:14px;animation:mont .6s .85s backwards}.fete .ou{font:700 clamp(21px,3vw,34px)/1.15 var(--t);margin-top:10px;animation:mont .6s 1s backwards}@keyframes mont{from{opacity:0;transform:translateY(40px)}}
-.gain{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:24px 0;animation:mont .6s 1.25s backwards}.gain div{background:#050a1299;border-radius:16px;padding:12px 20px 10px;min-width:130px}.gain b{display:block;font:900 38px/1 var(--t);color:#ffe79a}
-.fete .bt{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;animation:mont .6s 1.5s backwards}
 .regle{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.regle li{background:var(--bloc);border-radius:16px;padding:18px}.regle b{display:block;font:700 21px/1.15 var(--t);margin-bottom:6px}
 @media(max-width:700px){.regle{grid-template-columns:1fr}.tb li{font-size:16px;gap:8px;padding-inline:10px}.tb .s{width:28px;height:36px;font-size:22px}}
 </style>
@@ -19,8 +13,8 @@
 <div class="cho" id="cho"></div>
 <div class="scene" id="sc"></div>
 <section><h2 style="margin-bottom:16px">Zéro spoil : quand la fête se déclenche</h2><ol class="regle"><li><b>Après un clic sur le résultat</b>Tant que tu n’as pas ouvert le match, rien n’annonce la victoire : ni la cloche, ni l’accueil, ni cet écran.</li><li><b>Ou à la fin du match en Live</b>Si tu regardes la finale se dérouler, la fête arrive après la balle de match.</li><li><b>Une seule fois</b>L’écran ne revient pas à chaque visite. La coupe, elle, reste visible au musée.</li></ol></section>
-<div id="fe"></div>
 </main>
+<script src="/refonte/nouveautes/fete.js"></script>
 <script>
 (async()=>{const W=WXYZ,{$,esc}=W;await W.charger();
 const fins=W.d.matchs.filter(m=>m[1]===6&&W.d.tournois[m[0]][6]===1).map(m=>W.vu(m,m[4]?m[2]:m[3])).map(x=>({...x,p:x.m[4]?x.m[2]:x.m[3]})).filter(x=>x.p>0&&x.sets.length>1);
@@ -30,8 +24,7 @@ let x=ch[0],to=[];$('cho').innerHTML=ch.map((f,i)=>`<button data-i="${i}">${esc(
 const lg=(k,n,nv)=>{const p=k?x.adv:x.p;return `<li>${W.fl(p)}<span class="n">${esc(W.nom(p))}</span>${x.sets.map((s,i)=>i<n?`<span class="s ${s[k]>s[1-k]?'g':''} ${i===n-1&&nv?'nv':''}">${s[k]}</span>`:'<span class="s">·</span>').join('')}</li>`};
 function carte(n,nv){const o=x.m[2]===x.p?[0,1]:[1,0];$('sc').innerHTML=`<p class="etp">${n?'Le résultat se dévoile, set après set':'Ce que tu vois d’abord : le résultat est caché'}</p><div class="res s-${x.t.surface}"><p>${W.cat(x.t)}, ${W.surf[x.t.surface].toLowerCase()}</p><h2>Finale, ${esc(W.court(x.t))}</h2><ul class="tb">${o.map(k=>lg(k,n,nv)).join('')}</ul>${n?'':'<button class="p" id="voir">Voir le résultat</button>'}</div>`;if(!n)$('voir').onclick=()=>{x.sets.forEach((_,i)=>to.push(setTimeout(()=>carte(i+1,1),500+i*850)));to.push(setTimeout(fete,500+x.sets.length*850+600))}}
 function fete(){const pk=/^(250|500)$/.test(x.t.cat)?2:3,pt=(W.d.points.find(q=>q[0]===x.t.id&&q[1]===x.p)||[])[2];
- $('fe').innerHTML=`<div class="fete s-${x.t.surface}" role="dialog" aria-modal="true" aria-label="Victoire"><div class="ray"></div><div class="z">${W.trophee(x.t.cat,250)}${W.photo(x.p)?W.portrait(x.p,104):''}<h1>${esc(W.nom(x.p))}</h1><p class="ou">remporte ${esc(x.t.nom)}</p><div class="gain"><div><b>${x.t.cat==='slam'?'Grand Chelem':x.t.cat}</b>${x.t.cat==='slam'?'au palmarès':'titre '+x.t.circuit}</div>${pt?`<div><b>+${W.nb(pt)}</b>points</div>`:''}<div><b>+${pk}</b>packs de cartes</div></div><div class="bt"><a class="btn p" href="/wxyz/musee?coach=${W.d.joueurs[x.p][4]}">Voir la coupe au musée</a><button id="fer">Fermer</button></div></div></div>`;document.body.style.overflow='hidden';
- const f=()=>{$('fe').innerHTML='';document.body.style.overflow='';document.removeEventListener('keydown',k);dessiner()},k=e=>{if(e.key==='Escape')f()};$('fer').onclick=f;document.addEventListener('keydown',k);$('fer').focus({preventScroll:true});setTimeout(()=>window.lancerConfettis&&lancerConfettis(6000),700)}
+ W.fete({nom:W.nom(x.p),portrait:W.photo(x.p)?W.portrait(x.p,104):'',t:x.t,points:pt,packs:pk,coach:W.d.joueurs[x.p][4],fin:dessiner})}
 function dessiner(){to.forEach(clearTimeout);to=[];$('cho').querySelectorAll('button').forEach(b=>{const s=ch[b.dataset.i]===x;b.setAttribute('aria-pressed',s);b.classList.toggle('p',s)});carte(0)}
 $('cho').onclick=e=>{if(e.target.dataset.i){x=ch[e.target.dataset.i];dessiner()}};dessiner()})().catch(WXYZ.erreur);
 </script>

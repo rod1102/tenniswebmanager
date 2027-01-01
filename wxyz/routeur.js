@@ -2,11 +2,13 @@
 // Graphismes de /abcef/ (meme menu, memes couleurs) mais pages separees : /abcef/ n'est pas modifie.
 // Donnees : photo des resultats PUBLICS au 1er janvier 2027 (f/donnees.json), aucune lecture ni
 // ecriture dans la base, et jamais de niveau, de style ou de mise (regle absolue du jeu).
+// Grand Chelem, Face-a-face et Musee ont ete adoptes le jour meme : ils vivent dans /abcef/
+// (refonte/nouveautes/), leurs adresses /wxyz/ y renvoient.
 // Pour tout retirer : supprimer ce dossier et la ligne app.use(require('./wxyz/routeur')...) de server.js.
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { cadre, onglets, PIED, POLICES } = require('../refonte/routeur').morceaux;
+const { cadre, onglets, PIED, POLICES, outils } = require('../refonte/routeur').morceaux;
 
 const PAGES = [
     ['', 'Guide des nouveautés', 'Guide'],
@@ -18,6 +20,7 @@ const PAGES = [
     ['classements', 'Classements', 'Classements'],
     ['victoire', 'Victoire en tournoi', 'Victoire']
 ];
+const ADOPTEES = ['grand-chelem', 'face-a-face', 'musee'];
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.txt': 'text/plain', '.jpg': 'image/jpeg' };
 
 module.exports = function () {
@@ -25,6 +28,7 @@ module.exports = function () {
     const enLigne = !!process.env.DATA_DIR && !process.env.REFONTE_DEV;
     const empreinte = () => {
         const h = crypto.createHash('sha1');
+        ['commun.js', 'commun.css', 'fete.js', 'fete.css'].forEach(f => h.update(fs.readFileSync(path.join(__dirname, '../refonte/nouveautes', f))));
         fs.readdirSync(path.join(__dirname, 'f')).sort().forEach(f => h.update(fs.readFileSync(path.join(__dirname, 'f', f))));
         return h.digest('hex').slice(0, 10);
     };
@@ -41,8 +45,8 @@ module.exports = function () {
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" type="image/png" href="/logo-icone.png">
 ${POLICES}
-<link rel="stylesheet" href="/abcef/refonte/cadre.css?v=${v}"><link rel="stylesheet" href="/wxyz/f/commun.css?v=${v}">
-<script>window.WXYZ={v:'${v}'}</script><script src="/wxyz/f/commun.js?v=${v}"></script>
+<link rel="stylesheet" href="/abcef/refonte/cadre.css?v=${v}"><link rel="stylesheet" href="/refonte/nouveautes/commun.css?v=${v}">
+${outils(path.join(__dirname, '..'), v)}<script>WXYZ.source=''</script>
 </head><body data-page="wxyz" class="w-${cle || 'guide'}">
 <header><div class="in">${abcef(cadre('wxyz'))}</div></header>
 <nav class="maq" aria-label="Maquettes"><div class="in">${PAGES.map(p => `<a href="/wxyz/${p[0]}"${p[0] === cle ? ' aria-current="page"' : ''}>${p[2]}</a>`).join('')}</div></nav>
@@ -57,6 +61,7 @@ ${abcef(PIED + onglets('wxyz'))}<script src="/confettis.js"></script><script src
         if (req.method !== 'GET' && req.method !== 'HEAD') return res.status(404).end();
         res.set('X-Robots-Tag', 'noindex, nofollow');
         const reste = req.path.slice('/wxyz/'.length).replace(/\/$/, '');
+        if (ADOPTEES.includes(reste)) return res.redirect(302, '/abcef/' + reste + '.html' + (/\?.*/.exec(req.originalUrl) || [''])[0]);
         const p = PAGES.find(x => x[0] === reste);
         try {
             if (p) return res.set('Cache-Control', 'no-cache').type('html').send(page(p[0], p[1]));
