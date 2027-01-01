@@ -28,3 +28,4 @@ main{padding-block:30px 20px}section+section{margin-top:48px}
 @media(max-width:640px){.pave{padding:18px 16px}section+section{margin-top:38px}h2{font-size:28px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition:none!important}}
 #corps{margin-top:44px}.ex+section{margin-top:40px}
+#l+section{margin-top:56px}
