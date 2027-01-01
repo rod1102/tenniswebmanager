@@ -98,7 +98,7 @@ function caseDuMoment(date) {
 }
 
 module.exports = function installerCollectionAvent(app, db, outils) {
-    const { estAdmin, meilleurClassement, drapeau, phaseAffichee, positionSemaineAffichee, niveauNormal } = outils;
+    const { estAdmin, meilleurClassement, drapeau, phaseAffichee, positionSemaineAffichee } = outils;
 
     /* ---------------- Stock de cartes ---------------- */
     const insererCarte = db.prepare('INSERT OR IGNORE INTO cartes (famille, player_id, tournoi_id, rarete, numero, total) VALUES (?, ?, ?, ?, ?, ?)');
@@ -270,16 +270,12 @@ module.exports = function installerCollectionAvent(app, db, outils) {
             const det = { '250': 0, '500': 0, '1000': 0, slam: 0 };
             let total = 0;
             titres.forEach(function (t) { total += t.n; if (det[t.categorie] !== undefined) det[t.categorie] += t.n; });
-            let surface = 'dur';
-            try {
-                const niveaux = { dur: niveauNormal(p, 'dur'), terre: niveauNormal(p, 'terre'), herbe: niveauNormal(p, 'herbe') };
-                surface = Object.keys(niveaux).sort(function (a, b) { return niveaux[b] - niveaux[a]; })[0];
-            } catch (e) { surface = 'dur'; }
             const best = meilleurClassement(circuit, 'joueur:' + p.id);
             const info = {
                 playerId: p.id, prenom: String(p.prenom || '').trim(), nom: String(p.nom || '').trim(), circuit: circuit,
                 nationalite: p.nationalite, drapeau: drapeau(p.nationalite), photo: p.photo_avatar || null, visage: visageDe(p.photo_avatar),
-                surface: surface === 'herbe' ? 'gazon' : surface,
+                // meme fond pour tout le monde (2027-01-01) : la meilleure surface donnait un indice du niveau
+                surface: 'dur',
                 meilleurRang: best ? best.rang : null, titres: total, detailTitres: [det['250'], det['500'], det['1000'], det.slam]
             };
             cacheJoueur.set(playerId, info);

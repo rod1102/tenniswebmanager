@@ -10956,7 +10956,7 @@ const forumDiscord = require('./forum-discord')(app, db, { estAdmin, siteUrl: SI
 // (ANTHROPIC_API_KEY), sinon validation par l'admin - routes /api/coach/avatar, /api/admin/avatar(s)-coach.
 const avatarCoach = require('./avatar-coach')(app, db, { estAdmin, dossierDonnees: DOSSIER_DONNEES });
 const collectionAvent = require('./collection-avent')(app, db, {
-    estAdmin, meilleurClassement, drapeau, phaseAffichee, positionSemaineAffichee, niveauNormal
+    estAdmin, meilleurClassement, drapeau, phaseAffichee, positionSemaineAffichee
 });
 
 // Sondage de la page d'accueil : un vote par compte (non modifiable), resultats visibles
