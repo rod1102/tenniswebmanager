@@ -293,6 +293,12 @@ app.use(function (req, res, next) {
         attendu = Date.now() + 1000;
     }, 1000).unref();
 }
+// Presse deja remplie par le serveur + sitemap avec les articles (referencement, 2027-01-01).
+app.use(require('./presse-publique')({
+    racine: __dirname,
+    lireArticles: () => db.prepare(SELECT_ARTICLE + ' ORDER BY ap.id DESC').all().map(formaterArticle),
+    lireArticle: id => { const a = db.prepare(SELECT_ARTICLE + ' WHERE ap.id = ?').get(id); return a ? formaterArticle(a) : null; }
+}));
 const statiqueSite = express.static(__dirname);
 app.use(function (req, res, next) {
     return estFichierPublic(req.path) ? statiqueSite(req, res, next) : next();

@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" href="logo-icone.png">
     <link rel="apple-touch-icon" href="logo-icone.png">
-    <meta name="robots" content="noindex, follow">
     <title>Presse — Tennis Web Manager</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -33,6 +32,8 @@
                         <a href="regles.html">Règles</a>
                         <a href="https://discord.gg/G4NrCJQaxC" target="_blank" rel="noopener">Discord</a>
                         <a href="admin.html" id="admin-link" style="display:none;">Administration</a>
+                        <a href="connexion.html" id="lien-connexion" style="display:none;">Connexion</a>
+                        <a href="inscription.html" id="lien-inscription" style="display:none;">Créer un compte</a>
                         <a href="#" id="logout-btn">Déconnexion</a>
                     </div>
                 </div>
@@ -46,13 +47,23 @@
             </div>
 
             <div id="articles-container"><p class="match-hint">Chargement...</p></div>
+
+            <div id="invitation-visiteur" style="display:none; text-align:center; margin-top:40px;">
+                <p class="regle-intro">Ces articles racontent la vie d'un circuit fictif, joué par de vrais coachs. Tennis Web Manager est un jeu de gestion de tennis gratuit : crée ton joueur et ta joueuse, et viens écrire la suite.</p>
+                <a href="inscription.html" class="cta cta-primary">Créer mon compte</a>
+            </div>
         </div>
     </div>
 
     <script>
         const userId = localStorage.getItem('currentUserId');
+        // Page lisible sans compte (2027-01-01) : menu de visiteur + invitation a jouer.
         if (!userId) {
-            window.location.href = 'connexion.html';
+            document.querySelectorAll('#nav-dropdown a').forEach(function (a) {
+                if (!['presse.html', 'regles.html'].includes(a.getAttribute('href')) && !a.target) a.style.display = 'none';
+            });
+            ['lien-connexion', 'lien-inscription'].forEach(function (id) { document.getElementById(id).style.display = 'block'; });
+            document.getElementById('invitation-visiteur').style.display = 'block';
         }
 
         let optionsLiens = null;
@@ -104,7 +115,7 @@
         }
 
         function carteArticle(a) {
-            const image = a.imagePath ? `<img class="article-card-image" src="${a.imagePath}" alt="">` : '';
+            const image = a.imagePath ? `<img class="article-card-image" src="${a.imagePath}" alt="${echapperHtml(a.titre)}">` : '';
             const extraitBrut = a.contenu.length > 220 ? a.contenu.slice(0, 220) + '…' : a.contenu;
             const lienExtra = lienArticleExtra(a);
             return `
@@ -245,11 +256,13 @@
             document.getElementById('nav-dropdown').classList.remove('open');
         });
 
-        verifierAdmin();
         chargerArticles();
-        chargerOptionsLiens();
+        if (userId) {
+            verifierAdmin();
+            chargerOptionsLiens();
+        }
     </script>
-    <script src="retour.js?v=20260829"></script>
+    <script src="retour.js?v=20270101"></script>
     <script src="cloche.js?v=20261225"></script>
     <script src="cadeaux.js?v=20261126b"></script>
     <script src="cosmetiques.js?v=20261202"></script>

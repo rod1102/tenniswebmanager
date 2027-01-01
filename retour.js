@@ -20,7 +20,9 @@
             if (window.history.length > 1) {
                 window.history.back();
             } else {
-                var surAuth = !document.querySelector('.dashboard-header');
+                var visiteur = false;
+                try { visiteur = !localStorage.getItem('currentUserId'); } catch (e) { /* stockage bloque */ }
+                var surAuth = visiteur || !document.querySelector('.dashboard-header');
                 window.location.href = surAuth ? 'index.html' : 'accueil.html';
             }
         });
