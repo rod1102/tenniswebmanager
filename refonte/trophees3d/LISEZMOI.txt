@@ -1,0 +1,4 @@
+Copies 3D des trophees (images tro-*.webp de refonte/nouveautes/). Outil de fabrication, non servi par le site.
+1. Deposer a cote : three.module.js (https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js) et un dossier out/
+2. node rendu.mjs <ce dossier> [nom du trophee...]  -> out/<nom>.png (fond transparent)
+3. Reduire a 440x500 max, enregistrer en webp : tro-<tournoi>-<circuit>.webp (ou tro-<tournoi>.webp pour les deux circuits)

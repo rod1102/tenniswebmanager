@@ -1,11 +1,12 @@
 Images des trophees : auteurs et licences (Wikimedia Commons). Toutes ont ete retouchees
 (detourage, contraste, reflets) ; les versions retouchees restent sous la meme licence.
 
-Open d'Australie, messieurs : Leovilok, CC BY-SA 4.0, https://commons.wikimedia.org/w/index.php?curid=19132212
-Open d'Australie, dames : Leovilok, CC BY-SA 4.0, https://commons.wikimedia.org/w/index.php?curid=19133980
 Roland-Garros, messieurs : Chabe01, retouche Kacir, CC BY-SA 4.0, https://commons.wikimedia.org/w/index.php?curid=148871431
 Roland-Garros, dames : Chabe01, retouche Kacir, CC BY-SA 4.0, https://commons.wikimedia.org/w/index.php?curid=148871821
 Wimbledon, messieurs et dames : Benjami Villoslada i Gil, CC BY-SA 2.0, https://commons.wikimedia.org/w/index.php?curid=1982483
-Masters ATP : Flappiefh, CC BY-SA 3.0, https://commons.wikimedia.org/w/index.php?curid=20037411
 Coupe Davis : Draceane, CC BY-SA 3.0, https://commons.wikimedia.org/w/index.php?curid=22904636
-US Open : dessin fait pour Tennis Web Manager.
+
+Tous les autres trophees sont des copies modelisees en 3D pour Tennis Web Manager, d'apres
+l'allure des vraies coupes : Open d'Australie, US Open, Masters, Indian Wells, Miami,
+Monte-Carlo, Madrid, Rome, Canada, Cincinnati, Shanghai, Paris, Pekin, Dubai, Doha (ATP),
+Acapulco, Tokyo (WTA), Gstaad. Les tournois restants ont une coupe inventee par categorie.

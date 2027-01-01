@@ -61,15 +61,18 @@
     W.optionsCoachs = choisi => Object.values(W.d.coachs).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map(c => `<option value="${c.id}"${c.id === choisi ? ' selected' : ''}>${esc(c.nom || 'Coach ' + c.id)}</option>`).join('');
 
     // Trophees dessines : un modele par categorie. argent = finale perdue.
-    // Pour un tournoi dont on a la vraie coupe (tro-<tournoi>-<circuit>.webp, auteurs dans
-    // credits-trophees.txt), c'est elle qui s'affiche ; finale perdue = la meme en gris.
+    // Chaque tournoi dont la vraie coupe est connue a son image (tro-<tournoi>-<circuit>.webp :
+    // photos libres ou copies modelisees en 3D, voir credits-trophees.txt) ; les autres ont une
+    // coupe par categorie (tro-gen-<categorie>.webp). Finale perdue = la meme en gris.
     let n = 0;
+    const image = (f, larg, argent) => `<img class="tr vrai${argent ? ' ag' : ''}" loading="lazy" src="/refonte/nouveautes/tro-${f}.webp?v=${W.v}" alt="" style="width:${larg}px">`;
     W.trophee = function (cat, larg, argent) {
         if (typeof cat === 'object') {
             const c = cat.slug + '-' + cat.circuit.toLowerCase(), f = (W.tro || []).find(x => x === c || x === cat.slug);
-            if (f) return `<img class="tr vrai${argent ? ' ag' : ''}" src="/refonte/nouveautes/tro-${f}.webp?v=${W.v}" alt="" style="width:${larg}px">`;
+            if (f) return image(f, larg, argent);
             cat = cat.cat;
         }
+        if ((W.tro || []).includes('gen-' + cat)) return image('gen-' + cat, larg, argent);
         const k = 'g' + (++n), o = argent ? ['#f4f8fc', '#aebccb', '#64748a', '#dfe8f0'] : ['#fff3b0', '#e9b93a', '#8c5a0d', '#ffe07a'];
         const g = `<linearGradient id="${k}"><stop offset="0" stop-color="${o[2]}"/><stop offset=".22" stop-color="${o[1]}"/><stop offset=".4" stop-color="${o[0]}"/><stop offset=".58" stop-color="${o[1]}"/><stop offset=".85" stop-color="${o[2]}"/><stop offset="1" stop-color="${o[1]}"/></linearGradient><linearGradient id="${k}n"><stop offset="0" stop-color="#05080d"/><stop offset=".35" stop-color="#3b4654"/><stop offset="1" stop-color="#05080d"/></linearGradient>`;
         const f = `fill="url(#${k})"`, a = `fill="none" stroke="url(#${k})" stroke-linecap="round"`, gr = `fill="none" stroke="${o[2]}" stroke-opacity=".55"`;

@@ -8471,12 +8471,13 @@ app.get('/api/public/tournois-drapeaux', (req, res) => {
 // refonte/resultats.js. Le resultat est garde en memoire jusqu'au prochain tour joue.
 const nouveautes = require('./refonte/resultats')({
     db, calendrier: CALENDRIER_TOURNOIS, phase: phaseAffichee, position: positionSemaineAffichee, drapeau,
-    debutSemaine: function (s) {
+    ancre: function (s) {
         const ancre = db.prepare("SELECT debut_reel FROM semaines_reelles WHERE semaine = ? AND debut_reel >= '2000'").get(s);
         let d = ancre ? new Date(ancre.debut_reel) : new Date();
         if (!ancre) for (let k = db.prepare('SELECT semaine_actuelle AS s FROM jeu_etat WHERE id = 1').get().s; k < s; k++) d = prochaineEcheanceApres(d);
-        return new Date(d.getTime() + CRENEAUX_TOUR_2_SEMAINES_S1[0] * 3600 * 1000).toISOString();
-    }
+        return d;
+    },
+    attenteTour1: CRENEAUX_TOUR_2_SEMAINES_S1[0] * 3600 * 1000
 });
 app.get('/api/nouveautes/resultats', (req, res) => {
     try {
@@ -9692,49 +9693,72 @@ app.get('/api/tournois/style-en-attente/:playerId', (req, res) => {
 // joueurs » sur /abcef/). Meme appariement que simulerUnTour : les joueurs encore en
 // lice, ranges par position, jouent 2 par 2 (0-1, 2-3...). Rien sur le niveau ni le
 // style de l'adversaire (regle absolue) : nom, drapeau, classement, coach, lien fiche.
+function prochainsMatchs(player) {
+    const semaineActuelle = db.prepare('SELECT semaine_actuelle FROM jeu_etat WHERE id = 1').get().semaine_actuelle;
+    const circuit = player.type === 'joueur' ? 'ATP' : 'WTA';
+    const tournois = db.prepare(`
+        SELECT tournois.* FROM tournois
+        JOIN tournoi_joueurs ON tournoi_joueurs.tournoi_id = tournois.id
+        WHERE tournois.statut = 'a_venir' AND tournois.semaine >= ? AND tournois.semaine <= ?
+          AND tournoi_joueurs.player_id = ? AND tournoi_joueurs.est_reel = 1 AND tournoi_joueurs.tour_elimine IS NULL
+        ORDER BY tournois.semaine ASC
+    `).all(semaineActuelle - 1, semaineActuelle + 1, player.id);
+    const matchs = [];
+    tournois.forEach(function (t) {
+        const base = { tournoiId: t.id, tournoiNom: t.nom, calendrierId: t.calendrier_id, semaine: t.semaine, positionSemaine: positionSemaineAffichee(t.semaine) };
+        if (t.format === 'poules') { matchs.push(Object.assign(base, { tour: 'Phase de poules', poules: true })); return; }
+        const vivants = db.prepare('SELECT * FROM tournoi_joueurs WHERE tournoi_id = ? AND tour_elimine IS NULL ORDER BY position_tableau').all(t.id);
+        const i = vivants.findIndex(function (v) { return v.est_reel === 1 && v.player_id === player.id; });
+        if (i < 0 || vivants.length < 2) return;
+        const tour = ROUND_LABELS[vivants.length] || (vivants.length + 'e de finale');
+        const a = vivants[i ^ 1];
+        if (!a || a.nom === 'BYE') {
+            // exempte de ce tour : il affrontera le vainqueur du match voisin
+            const suivant = ROUND_LABELS[vivants.length / 2] || ((vivants.length / 2) + 'e de finale');
+            matchs.push(Object.assign(base, { tour: suivant, exempte: tour, adversaire: null }));
+            return;
+        }
+        const cle = a.player_id ? 'joueur:' + a.player_id : (a.rival_id ? 'rival:' + a.rival_id : null);
+        let coach = null;
+        if (a.player_id) { const p = db.prepare('SELECT user_id FROM players WHERE id = ?').get(a.player_id); coach = p ? nomCoach(p.user_id) : null; }
+        matchs.push(Object.assign(base, { tour, adversaire: {
+            nom: a.nom, drapeau: drapeau(a.nationalite), nationalite: a.nationalite,
+            // dernier classement photographie (la semaine en cours peut ne pas l'etre encore)
+            classement: cle ? ((db.prepare('SELECT rang FROM classement_historique WHERE cle = ? AND circuit = ? AND semaine <= ? ORDER BY semaine DESC LIMIT 1').get(cle, circuit, semaineActuelle) || {}).rang || null) : null,
+            playerId: a.player_id || null, rivalId: a.rival_id || null, coach
+        } }));
+    });
+    return matchs;
+}
 app.get('/api/joueur/prochains-matchs/:playerId', (req, res) => {
     try {
         const player = db.prepare('SELECT * FROM players WHERE id = ? AND user_id = ?').get(req.params.playerId, req.userId);
         if (!player) return res.status(404).json({ error: 'Joueur introuvable.' });
-        const semaineActuelle = db.prepare('SELECT semaine_actuelle FROM jeu_etat WHERE id = 1').get().semaine_actuelle;
-        const circuit = player.type === 'joueur' ? 'ATP' : 'WTA';
-        const tournois = db.prepare(`
-            SELECT tournois.* FROM tournois
-            JOIN tournoi_joueurs ON tournoi_joueurs.tournoi_id = tournois.id
-            WHERE tournois.statut = 'a_venir' AND tournois.semaine >= ? AND tournois.semaine <= ?
-              AND tournoi_joueurs.player_id = ? AND tournoi_joueurs.est_reel = 1 AND tournoi_joueurs.tour_elimine IS NULL
-            ORDER BY tournois.semaine ASC
-        `).all(semaineActuelle - 1, semaineActuelle + 1, player.id);
-        const matchs = [];
-        tournois.forEach(function (t) {
-            const base = { tournoiId: t.id, tournoiNom: t.nom, calendrierId: t.calendrier_id, semaine: t.semaine, positionSemaine: positionSemaineAffichee(t.semaine) };
-            if (t.format === 'poules') { matchs.push(Object.assign(base, { tour: 'Phase de poules', poules: true })); return; }
-            const vivants = db.prepare('SELECT * FROM tournoi_joueurs WHERE tournoi_id = ? AND tour_elimine IS NULL ORDER BY position_tableau').all(t.id);
-            const i = vivants.findIndex(function (v) { return v.est_reel === 1 && v.player_id === player.id; });
-            if (i < 0 || vivants.length < 2) return;
-            const tour = ROUND_LABELS[vivants.length] || (vivants.length + 'e de finale');
-            const a = vivants[i ^ 1];
-            if (!a || a.nom === 'BYE') {
-                // exempte de ce tour : il affrontera le vainqueur du match voisin
-                const suivant = ROUND_LABELS[vivants.length / 2] || ((vivants.length / 2) + 'e de finale');
-                matchs.push(Object.assign(base, { tour: suivant, exempte: tour, adversaire: null }));
-                return;
-            }
-            const cle = a.player_id ? 'joueur:' + a.player_id : (a.rival_id ? 'rival:' + a.rival_id : null);
-            let coach = null;
-            if (a.player_id) { const p = db.prepare('SELECT user_id FROM players WHERE id = ?').get(a.player_id); coach = p ? nomCoach(p.user_id) : null; }
-            matchs.push(Object.assign(base, { tour, adversaire: {
-                nom: a.nom, drapeau: drapeau(a.nationalite), nationalite: a.nationalite,
-                // dernier classement photographie (la semaine en cours peut ne pas l'etre encore)
-                classement: cle ? ((db.prepare('SELECT rang FROM classement_historique WHERE cle = ? AND circuit = ? AND semaine <= ? ORDER BY semaine DESC LIMIT 1').get(cle, circuit, semaineActuelle) || {}).rang || null) : null,
-                playerId: a.player_id || null, rivalId: a.rival_id || null, coach
-            } }));
-        });
-        res.json({ success: true, matchs });
+        res.json({ success: true, matchs: prochainsMatchs(player) });
     } catch (err) {
         console.error(err);
         res.status(500).json({ error: 'ERREUR : ' + err.message });
     }
+});
+// Face-a-face de /abcef/ (2027-01-01) : prochain match de chacun de mes joueurs, le plus proche d'abord.
+app.get('/api/nouveautes/mon-duel', (req, res) => {
+    try {
+        const duels = db.prepare("SELECT * FROM players WHERE user_id = ? AND statut = 'valide'").all(req.userId).map(function (p) {
+            const m = prochainsMatchs(p).find(function (x) { return x.adversaire; });
+            return m ? { joueur: p.id, tournoi: m.tournoiNom, tour: m.tour, semaine: m.semaine, quand: dateProchainTour(m.tournoiId), adversaire: m.adversaire } : null;
+        }).filter(Boolean).sort(function (a, b) { return a.quand - b.quand; });
+        res.json({ duels });
+    } catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur.' }); }
+});
+function dateProchainTour(tournoiId) {
+    const t = db.prepare('SELECT * FROM tournois WHERE id = ?').get(tournoiId);
+    const deuxSemaines = t.taille_tableau > 64, suite = deuxSemaines && t.tour_actuel >= 3;
+    const heures = !deuxSemaines ? CRENEAUX_TOUR_1_SEMAINE[t.tour_actuel] : suite ? CRENEAUX_TOUR_2_SEMAINES_S2[t.tour_actuel - 3] : CRENEAUX_TOUR_2_SEMAINES_S1[t.tour_actuel];
+    return nouveautes.ancre(t.semaine + (suite ? 1 : 0)).getTime() + (heures || 0) * 3600 * 1000;
+}
+app.get('/api/nouveautes/rival/:id', (req, res) => {
+    try { res.json(nouveautes.rival(Number(req.params.id))); }
+    catch (err) { console.error(err); res.status(500).json({ error: 'Erreur serveur.' }); }
 });
 
 // Reglage de la mise d energie, deplace sur la page planification (juste a cote des
