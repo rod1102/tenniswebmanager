@@ -192,6 +192,8 @@ div{max-width:480px;}h1{font-size:1.6rem;}p{color:#8B98A5;}</style></head>
 // Proposition de refonte graphique a l'adresse cachee /abcef/ (2026-12-17, demande
 // utilisateur) : memes pages et memes API, habillage different (refonte/routeur.js).
 app.use(require('./refonte/routeur')(__dirname));
+// Maquettes des prochaines nouveautes visuelles a l'adresse cachee /wxyz/ (2027-01-01), donnees figees.
+app.use(require('./wxyz/routeur')());
 app.use('/uploads', express.static(path.join(DOSSIER_DONNEES, 'uploads')));
 // Page publique de presentation du projet "moteur point par point" (2026-11-06) :
 // adresse courte sans .html, + la variante avec la faute de frappe donnee au depart.

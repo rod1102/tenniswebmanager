@@ -1,0 +1,65 @@
+<style>
+.w-grand-chelem[data-g=ao]{--a:#0b63b0;--b:#06264f;--k:#8fdcff}.w-grand-chelem[data-g=rg]{--a:#b0481c;--b:#3f180a;--k:#ffc7a1}
+.w-grand-chelem[data-g=wimbledon]{--a:#1f6b34;--b:#0b2a16;--k:#dcc3ff}.w-grand-chelem[data-g=us-open]{--a:#3a2aa8;--b:#0e0a33;--k:#ffe04d}
+.w-grand-chelem::before{background:linear-gradient(color-mix(in srgb,var(--b) 72%,#0000),var(--b)),url(/court.jpg) center/cover!important;transition:background .4s}
+.w-grand-chelem .pave{background:#0000004d}
+.choix{display:flex;gap:10px 20px;justify-content:space-between;flex-wrap:wrap;margin-bottom:18px}
+.gc{position:relative;border-radius:24px;overflow:hidden;min-height:clamp(420px,46vw,560px);display:flex;align-items:end;background:linear-gradient(160deg,var(--a),var(--b));isolation:isolate}
+.gc>img,.gc>svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 12%;z-index:-2}
+.gc::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#0000 34%,color-mix(in srgb,var(--b) 88%,#0000) 74%,var(--b))}
+.gc .bas{padding:0 clamp(18px,3vw,36px) clamp(20px,3vw,34px);width:100%;display:flex;justify-content:space-between;align-items:end;gap:18px 40px;flex-wrap:wrap}
+.gc h1{font-size:clamp(52px,9vw,118px);line-height:.88}.gc .infos{color:var(--k);font-weight:600;font-size:18px;margin-top:12px}
+.tab{background:#060d18e6;border-radius:14px;overflow:hidden;min-width:min(440px,100%);font-variant-numeric:tabular-nums}
+.tab li{display:flex;align-items:center;gap:10px;padding:9px 14px;font-weight:600}.tab li+li{border-top:1px solid var(--trait)}.tab .n{flex:1;overflow:hidden;text-overflow:ellipsis}.tab .s{font:700 23px/1 var(--t);width:24px;text-align:center;color:#8fa0b4}.tab .s.g{color:var(--k)}.tab .pd{color:#a9b7c6}.tab .co{font-size:13px;font-weight:400;color:#a9b7c6}
+.rebours{display:flex;gap:10px}.rebours div{background:#060d18d9;border-radius:14px;padding:12px 10px 10px;min-width:78px;text-align:center}.rebours b{display:block;font:900 44px/1 var(--t);color:var(--k)}.rebours span{font-size:14px}
+.arbre{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 44px}.arbre .col{display:flex;flex-direction:column;justify-content:space-around;gap:14px;position:relative}
+.m{background:#060d18b3;border-radius:12px;position:relative;font-size:15px}.m p{display:flex;gap:8px;align-items:center;padding:7px 11px;color:#a9b7c6}.m p+p{border-top:1px solid #ffffff1a}.m p.g{color:#fff;font-weight:700}.m p span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.m p i{font:600 14px 'IBM Plex Sans',sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.12em}
+.m.or{box-shadow:0 0 0 2px var(--k)}.arbre .col+.col .m::before{content:"";position:absolute;right:100%;top:50%;width:44px;height:2px;background:#ffffff40}
+.ronde{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;counter-reset:r}.ronde li{background:#00000040;border-radius:14px;padding:14px 12px;border-top:4px solid var(--k);font-size:14.5px;line-height:1.35}.ronde small{display:block;color:var(--k);font-weight:600;font-size:14px;margin-bottom:8px}.ronde strong{display:block;margin:5px 0 4px}.ronde li:last-child{background:var(--a)}
+.trois{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.li li{display:flex;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--trait);line-height:1.35}.li li:first-child{border:0}.li li>div{flex:1}.li b.n{font:900 27px/1 var(--t);color:var(--k);min-width:42px;text-align:center}.li small{display:block;color:#c3cedb;font-size:14px}
+@media(max-width:900px){.trois{grid-template-columns:1fr}.ronde{grid-template-columns:repeat(7,150px);overflow-x:auto;padding-bottom:8px}.arbre{grid-template-columns:repeat(3,min(74vw,270px));overflow-x:auto;gap:0 30px;padding:3px 3px 10px}.arbre .col+.col .m::before{width:30px}}
+@media(max-width:560px){.rebours div{min-width:0;flex:1}.rebours{width:100%}.rebours b{font-size:36px}.gc{min-height:500px}}
+</style>
+<main class="in">
+<div class="choix"><div class="seg" id="g" role="group" aria-label="Grand Chelem"><button data-v="ao">Australie</button><button data-v="rg">Roland-Garros</button><button data-v="wimbledon">Wimbledon</button><button data-v="us-open">US Open</button></div>
+<div class="seg" id="c" role="group" aria-label="Circuit"><button data-v="ATP">ATP</button><button data-v="WTA">WTA</button></div></div>
+<div class="gc" id="gc"></div>
+<div id="corps"></div>
+</main>
+<script>
+(async()=>{const W=WXYZ,{$,esc}=W;await W.charger();
+const G={ao:['Open d’Australie','Melbourne, dur','Semaines 3 et 4'],rg:['Roland-Garros','Paris, terre battue','Semaines 22 et 23'],wimbledon:['Wimbledon','Londres, herbe','Semaines 27 et 28'],'us-open':['US Open','New York, dur','Semaines 36 et 37']};
+const PH={'ao-WTA':'ao-wta','rg-ATP':'rg-atp','rg-WTA':'rg-wta','wimbledon-ATP':'wimbledon-atp','wimbledon-WTA':'wimbledon-wta'};
+let g=G[W.param('t')]?W.param('t'):'wimbledon',c=W.param('c')==='WTA'?'WTA':'ATP',minuteur;
+const court=`<svg viewBox="0 0 1200 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0 0h1200v560H0z" fill="var(--b)"/><path d="M330 120h540l330 440H0z" fill="var(--a)"/><g fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="5"><path d="M385 150h430l250 410M385 150L135 560M440 150L235 560M760 150l205 410M402 230h396M600 230v210M318 440h564"/></g><path d="M300 292h600v44H300z" fill="#000" fill-opacity=".35"/><path d="M300 290h600" stroke="#fff" stroke-width="7"/></svg>`;
+const ligneT=(v,i,x)=>{const p=i?x.adv:x.p;return `<li class="${(i?!x.gagne:x.gagne)?'':'pd'}">${W.fl(p)}<span class="n">${esc(W.nom(p))}${W.coach(p)?` <span class="co">${esc(W.coach(p))}</span>`:''}</span>${x.sets.map(s=>`<span class="s ${s[i]>s[1-i]?'g':''}">${s[i]}</span>`).join('')}</li>`};
+const petit=m=>{const x=W.vu(m,m[2]),L=(p,i,gg)=>`<p class="${gg?'g':''}">${W.fl(p)}<span>${esc(W.famille(p))}</span><i>${x.sets.map(s=>s[i]).join('')}</i></p>`;return `<div class="m ${m[1]===6?'or':''}">${L(m[2],0,m[4])}${L(m[3],1,!m[4])}</div>`};
+function dessiner(){
+ clearInterval(minuteur);document.body.dataset.g=g;W.adresse({t:g,c});
+ document.querySelectorAll('#g button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===g));document.querySelectorAll('#c button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===c));
+ const ts=Object.keys(W.d.tournois).map(Number).map(W.T).filter(t=>t.slug===g&&t.circuit===c),t=ts.find(t=>t.saison===1),avant=ts.find(t=>t.saison===0);
+ const finale=x=>W.d.matchs.find(m=>m[0]===x.id&&m[1]===6),gagnant=m=>m[4]?m[2]:m[3],infos=`<p class="infos">${G[g][1]} · ${G[g][2]}</p>`;
+ const ph=PH[g+'-'+c];
+ const champs=ts.slice().sort((a,b)=>b.saison-a.saison).map(x=>{const f=finale(x);if(!f)return'';const w=gagnant(f),v=W.vu(f,w);return `<li><b class="n">S${x.saison}</b><div><strong>${W.fl(w)} ${esc(W.nom(w))}</strong><small>bat ${esc(W.nom(v.adv))} ${W.scoreTexte(v.score)}</small></div>${W.trophee('slam',34)}</li>`}).join('');
+ if(!t){ // a venir
+  $('gc').innerHTML=`${court}<div class="bas"><div><h1>${G[g][0]}</h1>${infos}</div><div><p style="margin-bottom:10px;font-weight:600">Premier tour jeudi 14 janvier à 12h</p><div class="rebours" id="rb"></div></div></div>`;
+  const fin=Date.parse('2027-01-14T11:00:00Z'),tic=()=>{const s=Math.max(0,Math.floor((fin-Date.now())/1e3));$('rb').innerHTML=[[Math.floor(s/86400),'jours'],[Math.floor(s/3600)%24,'heures'],[Math.floor(s/60)%60,'min'],[s%60,'s']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')};tic();minuteur=setInterval(tic,1000);
+  const fav=Object.keys(W.d.rangs).map(Number).filter(i=>(i>0?W.d.joueurs[i][2]===c:W.d.matchs.some(m=>(m[2]===i||m[3]===i)&&W.T(m[0]).circuit===c))&&W.rangActuel(i)).sort((a,b)=>W.rangActuel(a)-W.rangActuel(b)).slice(0,5);
+  const rois=Object.keys(W.d.joueurs).map(Number).filter(i=>W.d.joueurs[i][2]===c).map(i=>({i,s:W.bilan(i).surf.dur})).filter(x=>x.s).sort((a,b)=>b.s.v-a.s.v).slice(0,5);
+  $('corps').innerHTML=`<section class="trois"><div class="pave"><h2>En tête du classement</h2><ul class="li">${fav.map(i=>`<li><b class="n">${W.rangActuel(i)}</b>${W.portrait(i,44)}<div><strong>${W.fl(i)} ${esc(W.nom(i))}</strong><small>${esc(W.coach(i))||'Joueur du circuit'}</small></div></li>`).join('')}</ul></div>
+  <div class="pave"><h2>Ils aiment le dur</h2><ul class="li">${rois.map(x=>`<li><b class="n">${x.s.v}</b>${W.portrait(x.i,44)}<div><strong>${W.fl(x.i)} ${esc(W.nom(x.i))}</strong><small>${W.pl(x.s.v,'victoire')}, ${W.pl(x.s.d,'défaite')} cette saison</small></div></li>`).join('')}</ul></div>
+  <div class="pave"><h2>Anciens vainqueurs</h2><ul class="li">${champs}</ul><p class="doux petit" style="margin-top:12px">Le tableau et les affiches du jour prendront leur place ici dès le tirage au sort.</p></div></section>`;return}
+ const ms=W.d.matchs.filter(m=>m[0]===t.id),f=finale(t),w=gagnant(f),x=W.vu(f,w);x.p=w;
+ $('gc').innerHTML=`${ph?`<img src="/moments/${ph}-s1-finale.jpg" alt="Remise des trophées, ${esc(G[g][0])}">`:court}<div class="bas"><div><h1>${G[g][0]}</h1>${infos}</div><ul class="tab" aria-label="Finale">${ligneT(0,0,x)}${ligneT(0,1,x)}</ul></div>`;
+ // tableau : on remonte depuis la finale pour que les lignes se suivent
+ const de=(r,p)=>ms.find(m=>m[1]===r&&(m[2]===p||m[3]===p)),demi=[de(5,f[2]),de(5,f[3])],quarts=demi.flatMap(d=>d?[de(4,d[2]),de(4,d[3])]:[]);
+ const che=ms.filter(m=>m[2]===w||m[3]===w).sort((a,b)=>a[1]-b[1]).map(m=>W.vu(m,w));
+ const surp=ms.map(m=>W.vu(m,gagnant(m))).filter(v=>v.teteAdv&&(!v.tete||v.tete>v.teteAdv)).sort((a,b)=>(b.tete||40)-b.teteAdv-(a.tete||40)+a.teteAdv).slice(0,4);
+ const coach=W.d.coachs[W.moi]||W.d.coachs[5],mien=coach&&coach.joueurs.find(i=>W.d.joueurs[i][2]===c),par=mien?ms.filter(m=>m[2]===mien||m[3]===mien).sort((a,b)=>a[1]-b[1]).map(m=>W.vu(m,mien)):[];
+ $('corps').innerHTML=`<section><div class="tete"><h2>Le tableau final</h2><p class="doux">Des quarts de finale au titre</p></div><div class="arbre"><div class="col">${quarts.filter(Boolean).map(petit).join('')}</div><div class="col">${demi.filter(Boolean).map(petit).join('')}</div><div class="col">${petit(f)}</div></div></section>
+ <section><div class="tete"><h2>Le parcours de ${esc(W.nom(w))}</h2><p class="doux">${W.pl(che.length,'victoire')}, ${che.reduce((s,v)=>s+v.sets.filter(k=>k[1]>k[0]).length,0)} sets perdus</p></div><ol class="ronde">${che.map(v=>`<li><small>${W.TOURS[v.tour]}</small>${W.fl(v.adv)}<strong>${esc(W.famille(v.adv))}</strong>${W.scoreTexte(v.score)}</li>`).join('')}</ol></section>
+ <section class="trois"><div class="pave"><h2>Les surprises</h2><ul class="li">${surp.map(v=>{const p=gagnant(v.m);return `<li>${W.portrait(p,44)}<div><strong>${esc(W.nom(p))}</strong><small>sort ${esc(W.famille(v.adv))}, tête de série n°${v.teteAdv}, ${W.TOURS[v.tour].toLowerCase()}</small></div></li>`}).join('')||'<li>Aucune tête de série battue.</li>'}</ul></div>
+ <div class="pave"><h2>${mien?esc(W.nom(mien)):'Ton joueur'}</h2><ul class="li">${par.map(v=>`<li><b class="n" style="${v.gagne?'':'color:var(--rouge)'}">${v.gagne?'V':'D'}</b><div><strong>${W.fl(v.adv)} ${esc(W.nom(v.adv))}</strong><small>${W.TOURS[v.tour]}, ${W.scoreTexte(v.score)}</small></div></li>`).join('')||'<li>N’a pas participé à cette édition.</li>'}</ul></div>
+ <div class="pave"><h2>Anciens vainqueurs</h2><ul class="li">${champs}</ul></div></section>`}
+$('g').onclick=e=>{if(e.target.dataset.v){g=e.target.dataset.v;dessiner()}};$('c').onclick=e=>{if(e.target.dataset.v){c=e.target.dataset.v;dessiner()}};dessiner()})().catch(WXYZ.erreur);
+</script>

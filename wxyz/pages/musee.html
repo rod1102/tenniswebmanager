@@ -1,0 +1,40 @@
+<style>
+.entree{display:flex;justify-content:space-between;align-items:end;gap:18px 40px;flex-wrap:wrap;margin-bottom:24px}.entree label{font-weight:600;font-size:14px;display:grid;gap:5px}.entree p{max-width:56ch;margin-top:8px;color:#d3dce6}
+.salle{border-radius:24px;overflow:hidden;background:radial-gradient(90% 70% at 50% 0,#2b3f5c,#101d30 62%,#0a1422);position:relative;padding:28px clamp(14px,3vw,40px) 34px}
+.nomj{display:flex;gap:14px;align-items:center;margin:6px 0 0}.nomj small{display:block;color:var(--doux);font-size:15px}
+.etag{display:flex;flex-wrap:wrap;gap:0 10px;align-items:end;position:relative;padding:34px 10px 0;margin-bottom:34px;min-height:200px}
+.etag::after{content:"";position:absolute;left:-60px;right:-60px;bottom:-16px;height:16px;background:linear-gradient(#6d4a2b,#3b2513);box-shadow:0 16px 26px #000a}
+.etag::before{content:"";position:absolute;left:-60px;right:-60px;bottom:0;height:22px;background:linear-gradient(#0000,#0007)}
+.vit{background:none!important;border-radius:14px;padding:0 6px;display:grid;justify-items:center;align-content:end;position:relative;min-height:190px;flex:0 0 auto;width:134px;gap:0;z-index:1}
+.vit::before{content:"";position:absolute;top:-34px;bottom:0;left:-6px;right:-6px;background:radial-gradient(50% 78% at 50% 0,#fff6cf3d,#0000);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);opacity:.75;transition:opacity .2s}.vit:hover::before,.vit[aria-pressed=true]::before{opacity:1.9}
+.vit .tr{filter:drop-shadow(0 8px 8px #000a);transition:transform .25s;transform-origin:50% 100%;position:relative}.vit:hover .tr,.vit[aria-pressed=true] .tr{transform:scale(1.07)}
+.plq{position:relative;z-index:2;background:linear-gradient(#e7c76b,#a97a22);color:#241703;border-radius:3px;font:700 13px/1.15 'IBM Plex Sans',sans-serif;padding:4px 7px;margin-bottom:-13px;max-width:128px;box-shadow:0 2px 5px #0009}.plq.ag{background:linear-gradient(#e6edf4,#8f9fb1)}
+.vide{opacity:.3;filter:grayscale(1) brightness(.35)}.vidt{align-self:center;margin-left:8px;color:var(--doux);max-width:34ch;position:relative;z-index:1}
+.fiche{background:#060d18cc;border-radius:16px;padding:16px 20px;display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:30px}.fiche h3{font-size:27px}.fiche p{color:#d3dce6}
+.mur{display:grid;grid-template-columns:repeat(4,1fr);gap:34px 26px}.cad{display:block;text-align:center}
+.cad .c{display:block;background:#e9e2d2;padding:12px;border:9px solid;border-color:#b98a35 #8d641d #6f4c12 #a67a2b;box-shadow:0 16px 30px #000b,inset 0 0 0 2px #cdbf9e;transition:transform .25s}.cad:hover .c{transform:translateY(-4px)}
+.cad .c>span{display:block;aspect-ratio:4/5;background:var(--bloc2);overflow:hidden}.cad img.ph{width:100%;height:100%;object-fit:cover;object-position:center 10%}.cad .i{display:grid;place-items:center;height:100%;font:900 84px/1 var(--t);color:#ffffff59}
+.cad strong{display:block;margin-top:14px;font:700 21px/1.1 var(--t)}.cad small{color:var(--doux);font-size:14.5px}
+@media(max-width:900px){.mur{grid-template-columns:1fr 1fr}}@media(max-width:560px){.etag{gap:0 2px;padding-inline:0}.vit{width:92px;min-height:160px;padding:0}.vit .tr{width:78px}.plq{font-size:11.5px;max-width:90px}.cad .c{border-width:6px;padding:7px}.mur{gap:26px 14px}}
+</style>
+<main class="in">
+<div class="entree"><div><h1>Le musée</h1><p>Les coupes de chaque coach, en or pour les titres et en argent pour les finales perdues. Touche un trophée pour revivre la finale.</p></div><label>Salle du coach<select id="co"></select></label></div>
+<div class="salle" id="salle"></div>
+<section><div class="tete"><h2>Le mur des légendes</h2><div class="seg" id="mc" role="group" aria-label="Circuit"><button data-v="ATP" aria-pressed="true">ATP</button><button data-v="WTA" aria-pressed="false">WTA</button></div></div><div class="mur" id="mur"></div></section>
+</main>
+<script>
+(async()=>{const W=WXYZ,{$,esc}=W;await W.charger();const P={slam:5,finals:4,1000:3,500:2,250:1};
+const L=Object.keys(W.d.joueurs).map(i=>{const b=W.bilan(Number(i));return{i:Number(i),b,s:b.titres.reduce((s,x)=>s+({slam:20,finals:12,1000:9,500:4,250:2})[x.t.cat],0)}});
+let co=Number(W.param('coach'))||(W.d.coachs[W.moi]?W.moi:0);if(!W.d.coachs[co])co=W.d.joueurs[119][4];
+const classe=l=>l.slice().sort((a,b)=>P[b.t.cat]-P[a.t.cat]||a.t.sem-b.t.sem);
+function salle(){W.adresse({coach:co});$('co').innerHTML=W.optionsCoachs(co);const js=W.d.coachs[co].joueurs.slice().sort((a,b)=>W.d.joueurs[a][2]<W.d.joueurs[b][2]?-1:1);
+ const v=(x,p,ag)=>`<button class="vit" aria-pressed="false" data-m="${x.m.i}" data-p="${p}">${W.trophee(x.t.cat,{slam:122,finals:116,1000:110,500:100,250:90}[x.t.cat],ag)}<span class="plq ${ag?'ag':''}">${esc(W.court(x.t))}</span></button>`;
+ $('salle').innerHTML=js.map(p=>{const b=W.bilan(p);return `<div class="nomj">${W.portrait(p,54)}<div><h2>${W.fl(p)} ${esc(W.nom(p))}</h2><small>${W.pl(b.titres.length,'titre')}, ${b.finales.length} ${b.finales.length>1?'finales perdues':'finale perdue'}, ${W.pl(b.v,'victoire')}</small></div></div>
+ <div class="etag">${classe(b.titres).map(x=>v(x,p,0)).join('')}${classe(b.finales).map(x=>v(x,p,1)).join('')}${b.titres.length+b.finales.length?'':`<span class="vit" aria-hidden="true"><span class="vide">${W.trophee('1000',104)}</span></span><p class="vidt">L’étagère attend sa première coupe.</p>`}</div>`}).join('')+'<div class="fiche" id="f" hidden></div>';
+ const pr=$('salle').querySelector('.vit[data-m]');if(pr)ouvrir(pr)}
+function ouvrir(b){$('salle').querySelectorAll('.vit[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b));const p=Number(b.dataset.p),x=W.vu(W.d.matchs[b.dataset.m],p);const f=$('f');f.hidden=false;
+ f.innerHTML=`${W.portrait(x.adv,58)}<div style="flex:1 1 260px"><h3>${esc(x.t.nom)}</h3><p>${x.gagne?'Victoire':'Défaite'} en finale contre ${W.fl(x.adv)} ${esc(W.nom(x.adv))}</p></div><div><h3>${W.scoreTexte(x.score)}</h3><p>${W.cat(x.t)}, ${W.surf[x.t.surface].toLowerCase()}, semaine ${x.t.sem}</p></div>`}
+$('salle').onclick=e=>{const b=e.target.closest('.vit[data-m]');if(b)ouvrir(b)};$('co').onchange=e=>{co=Number(e.target.value);salle()};
+function mur(c){$('mc').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===c));$('mur').innerHTML=L.filter(x=>W.d.joueurs[x.i][2]===c&&x.b.titres.length).sort((a,b)=>b.s-a.s||b.b.v-a.b.v).slice(0,8).map(({i,b})=>{const g=classe(b.titres)[0];return `<a class="cad" href="/wxyz/fiche-joueur?j=${i}"><span class="c"><span>${W.photo(i)?`<img class="ph" loading="lazy" src="${esc(W.photo(i))}" alt="">`:`<span class="i">${esc(W.prenom(i)[0]||'')}${esc(W.famille(i)[0]||'')}</span>`}</span></span><strong>${W.fl(i)} ${esc(W.nom(i))}</strong><small>${b.titres.length>1?b.titres.length+' titres, dont ':'1 titre : '}${esc(W.court(g.t))}</small></a>`}).join('')}
+$('mc').onclick=e=>{if(e.target.dataset.v)mur(e.target.dataset.v)};salle();mur('ATP')})().catch(WXYZ.erreur);
+</script>

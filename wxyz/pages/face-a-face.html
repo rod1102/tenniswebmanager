@@ -1,0 +1,46 @@
+<style>
+.ring{position:relative;display:grid;grid-template-columns:1fr 1fr;min-height:clamp(430px,44vw,560px);border-radius:24px;overflow:hidden;isolation:isolate}
+.coin{position:relative;display:flex;flex-direction:column;justify-content:end;padding:clamp(16px,3vw,36px);overflow:hidden}
+.coin::before{content:"";position:absolute;inset:-6%;z-index:-2;background:var(--dr) center/cover;filter:saturate(1.15)}
+.coin::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#0812204d,#081220e6 72%,#081220)}
+.coin.b{text-align:right;align-items:end}.coin.a::before{animation:ga .7s cubic-bezier(.2,.8,.2,1)}.coin.b::before{animation:dr .7s cubic-bezier(.2,.8,.2,1)}@keyframes ga{from{transform:translateX(-50%)}}@keyframes dr{from{transform:translateX(50%)}}
+.coin .por{border:5px solid #fff;box-shadow:0 14px 40px #000a;margin-bottom:16px;width:clamp(104px,18vw,210px)!important;height:clamp(104px,18vw,210px)!important;font-size:clamp(44px,7vw,84px)!important}
+.coin .pre{display:block;font:700 clamp(18px,2.4vw,28px)/1.1 var(--t)}.coin .fam{display:block;font:900 clamp(30px,6vw,78px)/.9 var(--t);overflow-wrap:anywhere}.coin small{color:#d5deE8;font-size:15px;margin-top:8px}
+.bil{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) rotate(-4deg);background:var(--lime);color:#0a1628;border-radius:18px;padding:12px 26px 10px;text-align:center;box-shadow:0 16px 40px #000b;animation:tampon .45s .45s backwards cubic-bezier(.2,1.4,.4,1)}@keyframes tampon{from{transform:translate(-50%,-50%) rotate(-4deg) scale(2.4);opacity:0}}
+.bil b{display:block;font:900 clamp(52px,8vw,96px)/.9 var(--t);white-space:nowrap}.bil span{font-weight:600;font-size:14px}
+.qui{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:end;margin:16px 0}.qui select{width:100%}.qui label{font-weight:600;font-size:14px;display:grid;gap:5px}.qui label:last-child{text-align:right}
+.ex{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.ex button{font-size:15px;padding:6px 15px}
+.cmp{display:grid;gap:18px}.cmp div.r{display:grid;grid-template-columns:90px 1fr 90px;gap:6px 14px;align-items:center}.cmp b{font:900 30px/1 var(--t)}.cmp b:last-of-type{text-align:right}.cmp .l{text-align:center;color:var(--doux);font-size:15px}.cmp .l i{display:flex;gap:4px;margin-top:5px}.cmp .l i u{height:9px;background:#ffffff1f;border-radius:5px;flex:1;overflow:hidden;display:flex}.cmp .l i u:first-child{justify-content:end}.cmp .l i u s{background:#ffffff66;border-radius:5px}.cmp .l i u s.g{background:var(--lime)}.cmp b.g{color:var(--lime)}
+.deux{display:grid;grid-template-columns:1.15fr 1fr;gap:20px;align-items:start}
+.duel li{display:grid;grid-template-columns:8px 1fr auto;gap:14px;padding:12px 0;border-top:1px solid var(--trait);align-items:center}.duel li:first-child{border:0}.duel li>i{align-self:stretch;border-radius:4px;background:var(--s)}.duel small{display:block;color:var(--doux);font-size:14px}.duel .sc{font:700 21px/1 var(--t);white-space:nowrap}
+.forme{display:flex;justify-content:space-between;gap:16px;margin-top:22px;padding-top:18px;border-top:1px solid var(--trait)}.forme p{display:flex;gap:5px}.forme i{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font:700 16px/1 var(--t);background:#1e9e48}.forme i.d{background:#c93a3f}
+@media(max-width:820px){.deux{grid-template-columns:1fr}}@media(max-width:560px){.cmp div.r{grid-template-columns:56px 1fr 56px}.cmp b{font-size:25px}.qui{grid-template-columns:1fr auto}.qui label:last-child{text-align:left;grid-column:1/-1}.qui button{align-self:end}.duel li{grid-template-columns:8px 1fr}.duel .sc{grid-column:2}.bil{top:22%}}
+</style>
+<main class="in">
+<div class="ring" id="ring"></div>
+<div class="qui"><label>Joueur 1<select id="a"></select></label><button id="inv" title="Échanger les deux joueurs" aria-label="Échanger les deux joueurs">⇄</button><label>Joueur 2<select id="b"></select></label></div>
+<div class="ex" id="ex"></div>
+<section class="deux"><div class="pave"><h2 style="margin-bottom:18px">Leur saison, côte à côte</h2><div class="cmp" id="cmp"></div><div class="forme" id="forme"></div></div><div class="pave" id="duel"></div></section>
+</main>
+<script>
+(async()=>{const W=WXYZ,{$,esc}=W;await W.charger();const J=W.d.joueurs;
+let a=Number(W.param('a')),b=Number(W.param('b'));if(!J[a]||!J[b]||a===b||J[a][2]!==J[b][2]){a=127;b=137}
+const EX=[[127,137],[58,276],[119,133],[112,124],[70,58]].filter(p=>J[p[0]]&&J[p[1]]&&J[p[0]][2]===J[p[1]][2]);
+const mien=W.defaut(null,null);if(mien){const n={};W.matchs(mien).forEach(x=>{if(x.adv>0)n[x.adv]=(n[x.adv]||0)+1});const t=Object.entries(n).sort((x,y)=>y[1]-x[1])[0];if(t)EX.unshift([mien,Number(t[0])])}
+$('ex').innerHTML=EX.map(p=>`<button data-p="${p}">${esc(W.famille(p[0]))} – ${esc(W.famille(p[1]))}</button>`).join('');
+function dessiner(){
+ W.adresse({a,b});const c=J[a][2];$('a').innerHTML=W.options(()=>true,a);$('b').innerHTML=W.options(i=>J[i][2]===c&&i!==a,b);
+ const A=W.bilan(a),B=W.bilan(b),l=A.l.filter(x=>x.adv===b).reverse(),v=l.filter(x=>x.gagne).length;
+ const coin=(p,k,r)=>`<div class="coin ${k}" style="--dr:${W.drapeau(p)}">${W.portrait(p,200)}<h2>${W.nomDeux(p)}</h2><small>${r.rang?c+' n°'+r.rang+' · ':''}${esc(J[p][10])}${W.coach(p)?' · Coach '+esc(W.coach(p)):''}</small></div>`;
+ $('ring').innerHTML=coin(a,'a',A)+coin(b,'b',B)+`<div class="bil">${l.length?`<b>${v} – ${l.length-v}</b><span>${W.pl(l.length,'match')}</span>`.replace('matchs','matchs'):'<b>VS</b><span>Jamais affrontés</span>'}</div>`;
+ const pc=r=>r.v+r.d?Math.round(100*r.v/(r.v+r.d)):0,sf=(r,s)=>r.surf[s]?r.surf[s].v:0;
+ const R=[['Classement',A.rang,B.rang,1],['Meilleur classement',A.meilleur,B.meilleur,1],['Titres',A.titres.length,B.titres.length],['Victoires',A.v,B.v],['Matchs gagnés',pc(A),pc(B),0,' %'],['Victoires sur dur',sf(A,'dur')+sf(A,'indoor'),sf(B,'dur')+sf(B,'indoor')],['Victoires sur terre',sf(A,'terre'),sf(B,'terre')],['Victoires sur herbe',sf(A,'herbe'),sf(B,'herbe')]];
+ $('cmp').innerHTML=R.map(([t,x,y,inv,u])=>{const X=x||0,Y=y||0,px=inv?(X?1/Math.sqrt(X):0):X,py=inv?(Y?1/Math.sqrt(Y):0):Y,m=Math.max(px,py)||1;return `<div class="r"><b class="${px>py?'g':''}">${x??'–'}${x!=null&&u||''}</b><div class="l">${t}<i><u><s class="${px>py?'g':''}" style="width:${100*px/m}%"></s></u><u><s class="${py>px?'g':''}" style="width:${100*py/m}%"></s></u></i></div><b class="${py>px?'g':''}">${y??'–'}${y!=null&&u||''}</b></div>`}).join('');
+ const fo=r=>`<p>${r.l.slice(-5).map(x=>`<i class="${x.gagne?'':'d'}">${x.gagne?'V':'D'}</i>`).join('')}</p>`;$('forme').innerHTML=fo(A)+'<span class="doux petit">5 derniers matchs</span>'+fo(B);
+ const nA=new Map();A.l.forEach(x=>nA.set(x.adv,x));const com=[...new Map(B.l.filter(x=>nA.has(x.adv)&&x.adv!==a&&x.adv!==b).map(x=>[x.adv,x])).values()].slice(-5).reverse();
+ $('duel').innerHTML=(l.length?`<h2 style="margin-bottom:8px">Leurs duels</h2><ul class="duel">${l.map(x=>{const w=x.gagne?a:b;return `<li class="s-${x.t.surface}"><i></i><div><strong>${esc(W.nom(w))}</strong><small>${esc(W.court(x.t))}, ${W.TOURS[x.tour].toLowerCase()}, semaine ${x.t.sem}</small></div><span class="sc">${W.scoreTexte(W.vu(x.m,w).score)}</span></li>`}).join('')}</ul>`:`<h2>Une première</h2><p class="doux" style="margin:6px 0 14px">Ils ne se sont jamais croisés cette saison.</p>`)
+ +(com.length?`<h3 style="margin:22px 0 4px">Adversaires communs</h3><ul class="duel">${com.map(y=>{const x=nA.get(y.adv),r=(q,z)=>`<strong style="color:${z.gagne?'var(--vert)':'var(--rouge)'}">${esc(W.famille(q))} ${z.gagne?'gagne':'perd'}</strong>`;return `<li class="s-${y.t.surface}"><i></i><div>${W.fl(y.adv)} ${esc(W.nom(y.adv))}<small>${r(a,x)} · ${r(b,y)}</small></div></li>`}).join('')}</ul>`:'')}
+$('a').onchange=e=>{a=Number(e.target.value);if(J[a][2]!==J[b][2]||a===b){const n=W.matchs(a).map(x=>x.adv).filter(i=>i>0).pop();b=n||Object.keys(J).map(Number).find(i=>J[i][2]===J[a][2]&&i!==a)}dessiner()};
+$('b').onchange=e=>{b=Number(e.target.value);dessiner()};$('inv').onclick=()=>{[a,b]=[b,a];dessiner()};
+$('ex').onclick=e=>{const p=e.target.dataset.p;if(p){[a,b]=p.split(',').map(Number);dessiner()}};dessiner()})().catch(WXYZ.erreur);
+</script>

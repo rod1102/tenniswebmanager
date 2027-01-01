@@ -153,3 +153,6 @@ module.exports = function (racine) {
         next();
     };
 };
+
+// Morceaux du cadre reutilises par les maquettes /wxyz/ (wxyz/routeur.js, 2027-01-01).
+module.exports.morceaux = { cadre, onglets, PIED, POLICES };

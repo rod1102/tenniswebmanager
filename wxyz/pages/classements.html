@@ -1,0 +1,29 @@
+<style>
+.cmd{display:flex;gap:12px 20px;flex-wrap:wrap;justify-content:space-between;align-items:end;margin-bottom:10px}
+.pod{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:14px;align-items:end;max-width:900px;margin:auto}
+.pl{display:block;text-align:center}.pl .por{margin:0 auto 12px;border:5px solid var(--m);box-shadow:0 12px 34px #0009}.pl .fam{display:block;font:900 clamp(22px,3.3vw,40px)/.95 var(--t);overflow-wrap:anywhere}.pl .pre{font-weight:600}.pl small{color:var(--doux);font-size:14.5px;display:block;min-height:22px}
+.mar{display:block;margin-top:12px;border-radius:14px 14px 0 0;background:linear-gradient(var(--m),color-mix(in srgb,var(--m) 42%,#081220));color:#101a28;animation:mon .8s var(--w,0s) cubic-bezier(.2,.9,.2,1) backwards;transform-origin:bottom;padding-top:12px;overflow:hidden}@keyframes mon{from{height:0;padding-top:0}}
+.mar b{display:block;font:900 72px/.9 var(--t)}.mar span{font-weight:700}
+.lst{display:grid;gap:6px;margin-top:0}.lst li{display:grid;grid-template-columns:52px 62px 46px minmax(0,1fr) 150px 84px;gap:14px;align-items:center;background:var(--bloc);border-radius:14px;padding:8px 18px 8px 8px;animation:ent .45s calc(var(--n)*35ms) backwards}@keyframes ent{from{opacity:0;transform:translateY(var(--de,14px))}}
+.lst .r{font:900 30px/1 var(--t);text-align:center}.ev{font-weight:700;font-size:15px;display:inline-flex;gap:4px;align-items:center;justify-content:center;border-radius:16px;padding:4px 9px;background:#ffffff12;color:var(--doux)}.ev.up{color:#06230f;background:#7fdc9c}.ev.dn{color:#3a0705;background:#ff8d84}.ev.nv{color:#0a1628;background:var(--lime)}
+.ev.up svg{animation:hau 1s .8s 2}.ev.dn svg{animation:bas 1s .8s 2}@keyframes hau{50%{transform:translateY(-5px)}}@keyframes bas{50%{transform:translateY(5px)}}
+.lst strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lst small{color:var(--doux);font-size:14px}.lst .pts{font:700 23px/1 var(--t);text-align:right}.lst svg.sp,.lst .sp svg{width:150px;height:34px;display:block}.lst li.moi{background:#39450a;box-shadow:inset 0 0 0 2px var(--lime)}
+.sepa{text-align:center;color:var(--doux);padding:8px}
+@media(max-width:760px){.lst li{grid-template-columns:38px 40px minmax(0,1fr) auto;gap:10px;padding:8px 14px 8px 6px}.lst .ev{grid-column:4;grid-row:2;justify-self:end;font-size:13px;padding:2px 8px}.lst .por,.lst .r,.lst .id{grid-row:1/3}.lst .pts{grid-column:4;grid-row:1}.lst .sp{display:none}.lst .r{font-size:25px}.pod{gap:7px}.pl .por{width:84px!important;height:84px!important;font-size:34px!important}.pl:nth-child(2) .por{width:104px!important;height:104px!important}.mar b{font-size:52px}}
+</style>
+<main class="in">
+<div class="cmd"><h1>Classements</h1><div><div class="seg" id="c" role="group" aria-label="Circuit"><button data-v="ATP">ATP</button><button data-v="WTA">WTA</button></div> <div class="seg" id="t" role="group" aria-label="Type"><button data-v="live">Live</button><button data-v="race">Race</button></div></div></div>
+<div class="pod" id="pod"></div><ol class="lst" id="l"></ol>
+</main>
+<script>
+(async()=>{const W=WXYZ,{$,esc}=W;await W.charger();let c=W.param('c')==='WTA'?'WTA':'ATP',t='live';const M=['#ffd45a','#d3dde8','#e0955a'],mem={};
+const fle=u=>`<svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="${u?'M6 1l5.500 9H.5z':'M6 11L.5 2h11z'}"/></svg>`;
+const ev=j=>j.nouveau?'<span class="ev nv">Nouveau</span>':j.evolution>0?`<span class="ev up" title="Places gagnées depuis la semaine dernière">${fle(1)}${j.evolution}</span>`:j.evolution<0?`<span class="ev dn" title="Places perdues depuis la semaine dernière">${fle(0)}${-j.evolution}</span>`:'<span class="ev" title="Même place que la semaine dernière">=</span>';
+async function dessiner(){W.adresse({c});for(const[k,v]of[['c',c],['t',t]])$(k).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+ const ck=c+t,d=mem[ck]??=(await(await fetch(`/api/bot/classement/${c}?type=${t}`)).json()).classement;if(ck!==c+t)return;
+ const id=j=>{const[k,n]=j.id.split(':');const i=k==='joueur'?Number(n):-n;if(!W.d.joueurs[i])W.d.autres[i]=[j.nom.replace(/\s+/g,' ').trim().replace(/ ([^ ]+)$/,(m,f)=>'|'+f.toUpperCase()),j.drapeau||''];return i};
+ $('pod').innerHTML=[1,0,2].map(k=>{const j=d[k],i=id(j);return `<a class="pl" style="--m:${M[k]}" href="${i>0?'/wxyz/fiche-joueur?j='+i:'#'}"${i>0?'':' onclick="return false"'}>${W.portrait(i,[168,124,112][k])}${W.fl(i)} <span class="pre">${esc(W.prenom(i))}</span><span class="fam">${esc(W.famille(i))}</span><small>${esc(j.coach||'')}</small><span class="mar" style="height:${[190,140,108][k]}px;--w:${[.35,.15,0][k]}s"><b>${k+1}</b><span>${W.nb(j.points)} pts</span></span></a>`}).join('');
+ const moi=W.d.coachs[W.moi],mien=j=>moi&&moi.joueurs.includes(id(j)),li=(j,n)=>{const i=id(j);return `<li class="${mien(j)?'moi':''}" style="--n:${n};--de:${j.evolution>0?'34px':j.evolution<0?'-34px':'0px'}"><span class="r">${j.rang}</span>${ev(j)}${W.portrait(i,42)}<div class="id"><strong>${W.fl(i)} ${esc(W.nom(i))}</strong><small>${esc(j.coach||'')}</small></div><span class="sp" title="Son classement cette saison">${W.d.rangs[i]&&Object.keys(W.d.rangs[i]).length>4?W.courbe(i,{nu:1,l:150,h:34,g:0,b:4,c:j.evolution<0?'#ff8d84':'#d4f000'}):''}</span><span class="pts">${W.nb(j.points)}</span></li>`};
+ const ma=d.slice(25).filter(mien);$('l').innerHTML=d.slice(3,25).map(li).join('')+(ma.length?`<li class="sepa" style="display:block;background:none">Ton joueur</li>`+ma.map((j,n)=>li(j,n+22)).join(''):'')}
+for(const k of['c','t'])$(k).onclick=e=>{const v=e.target.dataset.v;if(v){if(k==='c')c=v;else t=v;dessiner().catch(W.erreur)}};await dessiner()})().catch(WXYZ.erreur);
+</script>
