@@ -136,7 +136,8 @@
         const precedentFocus = document.activeElement;
         function taille() {
             // carte = 15em x 21em : hauteur = 75 % de l'ecran, sans deborder en largeur
-            return Math.max(8, Math.min(window.innerHeight * 0.75 / 21, window.innerWidth * 0.92 / 15));
+            // (70 % quand un bouton d'echange est affiche dessous)
+            return Math.max(8, Math.min(window.innerHeight * (window.TWMCollection.actionZoom ? 0.68 : 0.75) / 21, window.innerWidth * 0.92 / 15));
         }
         function dessiner() {
             const c = exemplaires[i];
@@ -150,6 +151,9 @@
                 (plusieurs ? ' · exemplaire ' + (i + 1) + '/' + exemplaires.length : '') + '<br><small>Touche la carte pour la retourner</small></span>' +
                 (plusieurs ? '<button type="button" class="zoom-nav" data-pas="1" aria-label="Exemplaire suivant">›</button>' : '') +
                 '</div>';
+            // Bouton sous la carte (echanges, 2027-01-02) : defini par la page, { texte, lien }
+            const action = window.TWMCollection.actionZoom && window.TWMCollection.actionZoom(c);
+            if (action) fond.insertAdjacentHTML('beforeend', '<a class="btn zoom-action" href="' + esc(action.lien) + '">' + esc(action.texte) + '</a>');
             fond.querySelector('.zoom-fermer').focus();
         }
         function fermer() {
@@ -298,7 +302,8 @@
                     const own = p.possede[r];
                     const n = rest[r] || 0;
                     const lib = '<span style="color:var(--r-' + r + ')">' + RNOM[r] + '</span><span>' + n + ' restant' + (n > 1 ? 's' : '') + '</span>';
-                    if (!own) return '<div class="slot"><div class="case-vide"><div><b>?</b>' + RNOM[r] + '<br>/' + tirage[r] + '</div></div>' + lib + '</div>';
+                    if (!own) return '<div class="slot"><div class="case-vide"><div><b>?</b>' + RNOM[r] + '<br>/' + tirage[r] + '</div></div>' + lib +
+                        (data.chercherCase ? '<button type="button" class="slot-chercher" data-case="' + esc(p.cle + ':' + r) + '" aria-label="Quels coachs ont la carte ' + esc(titre) + ' ' + RNOM[r].toLowerCase() + ' ?">Qui l\'a ?</button>' : '') + '</div>';
                     zoomCartes.push(own);
                     const vignette = carteFlip(own[0], 7).replace('<button type="button" class="flip"', '<button type="button" class="flip" data-zoom="' + (zoomCartes.length - 1) + '"').replace('aria-label="Retourner la carte', 'aria-label="Afficher en grand la carte');
                     return '<div class="slot"><div class="' + (own.length > 1 ? 'double' : '') + '" data-n="×' + own.length + '">' + vignette + '</div>' + lib + '</div>';

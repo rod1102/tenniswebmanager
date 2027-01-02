@@ -627,7 +627,12 @@ module.exports = function installerCollectionAvent(app, db, outils) {
     // Stock cree au demarrage (puis complete a chaque ouverture de pochette).
     try { assurerStock(); } catch (e) { console.error('[collection] stock :', e.message); }
 
+    // Echanges de cartes entre coachs (2027-01-02) : routes /api/echanges*.
+    const echanges = require('./echanges-cartes')(app, db, decrireCartes);
+
     return {
+        notificationsEchanges: echanges.notifications,
+        oublierEchanges: echanges.oublier,
         // Notification de la cloche : case du jour pas encore ouverte.
         notificationAvent: function (userId) {
             const jour = caseDuMoment(maintenant());

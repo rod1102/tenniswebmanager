@@ -11,6 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=20261127b">
     <link rel="stylesheet" href="collection.css?v=20261221">
+    <link rel="stylesheet" href="echanges.css?v=20270102">
 </head>
 <body>
     <div class="dashboard-page">
@@ -422,7 +423,14 @@
         verifierAdmin();
         chargerFiche();
     </script>
-    <script src="collection.js?v=20270101"></script>
+    <script src="collection.js?v=20270102"></script>
+    <script>
+        // Carte en grand : proposer un echange (2027-01-02)
+        window.TWMCollection.actionZoom = function (c) {
+            return estMoi ? { texte: 'Échanger cette carte', lien: 'collection.html?onglet=echanges&donne=' + c.id }
+                : { texte: 'Proposer un échange', lien: 'collection.html?onglet=echanges&veut=' + c.id };
+        };
+    </script>
     <script src="retour.js?v=20260829"></script>
     <script src="cloche.js?v=20261225"></script>
     <script src="cadeaux.js?v=20261126b"></script>

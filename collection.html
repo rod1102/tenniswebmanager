@@ -11,6 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=20261127b">
     <link rel="stylesheet" href="collection.css?v=20261221">
+    <link rel="stylesheet" href="echanges.css?v=20270102">
 </head>
 <body>
     <div class="dashboard-page">
@@ -58,10 +59,12 @@
                     <div class="onglets" role="tablist" id="onglets">
                         <button type="button" class="onglet" role="tab" aria-selected="true" data-o="joueurs">Joueurs</button>
                         <button type="button" class="onglet" role="tab" aria-selected="false" data-o="moments">Moments</button>
+                        <button type="button" class="onglet" role="tab" aria-selected="false" data-o="echanges">Échanges<span class="ech-pastille" id="ech-pastille" hidden></span></button>
                     </div>
                     <div class="progres" id="progres"></div>
                 </div>
                 <div class="album" id="album"><p class="match-hint">Chargement...</p></div>
+                <div class="echanges" id="echanges" hidden></div>
             </div>
         </div>
     </div>
@@ -75,6 +78,10 @@
 
         function rendre() {
             document.querySelectorAll('#onglets .onglet').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.o === onglet)); });
+            const enEchange = onglet === 'echanges';
+            document.querySelector('.col-scope').classList.toggle('mode-echanges', enEchange);
+            document.getElementById('echanges').hidden = !enEchange;
+            if (enEchange) return;
             const cartes = (donnees.cartes || []).filter(function (c) { return (c.famille === 'moment') === (onglet === 'moments'); });
             const nbPages = new Set(cartes.map(function (c) { return (c.joueur ? c.joueur.playerId : 0) + ':' + (c.tournoi ? c.tournoi.id : 0); })).size;
             document.getElementById('progres').innerHTML = '<span>' + cartes.length + ' carte' + (cartes.length > 1 ? 's' : '') + ' · ' + nbPages + ' ' + (onglet === 'moments' ? 'Moment' : 'joueur') + (nbPages > 1 ? 's' : '') + '</span>';
@@ -89,6 +96,7 @@
                 return;
             }
             donnees = d;
+            donnees.chercherCase = true;
             rendre();
         }
 
@@ -134,6 +142,36 @@
             rendre();
         });
 
+        // Echanges entre coachs (2027-01-02, echanges.js) : onglet, bouton sous une carte en
+        // grand, « Qui l'a ? » sous une case vide. Adresses : ?onglet=echanges, &donne=<ma carte>,
+        // &veut=<carte d'un autre coach>.
+        let echanges = null;
+        async function demarrer() {
+            await charger();
+            chargerPacks();
+            if (!donnees) return;
+            echanges = window.TWMEchanges.installer(document.getElementById('echanges'), {
+                mesCartes: function () { return donnees.cartes; },
+                change: charger,
+                nombre: function (n) { const p = document.getElementById('ech-pastille'); p.textContent = n; p.hidden = !n; }
+            });
+            window.TWMCollection.actionZoom = function (c) { return { texte: 'Échanger cette carte', lien: '?onglet=echanges&donne=' + c.id }; };
+            const params = new URLSearchParams(location.search);
+            if (params.get('onglet') === 'echanges') { onglet = 'echanges'; rendre(); }
+            await echanges.charger();
+            if (Number(params.get('donne'))) echanges.donner(Number(params.get('donne')));
+            if (Number(params.get('veut'))) echanges.vouloir(Number(params.get('veut')));
+        }
+        document.getElementById('album').addEventListener('click', function (e) {
+            const b = e.target.closest('[data-case]');
+            if (!b || !echanges) return;
+            const c = b.dataset.case.split(':');
+            onglet = 'echanges';
+            rendre();
+            echanges.chercherCase(c[0], c[1], c[2], c[3]);
+            document.getElementById('echanges').querySelector('.ech-nouveau').scrollIntoView({ block: 'start' });
+        });
+
         document.getElementById('logout-btn').addEventListener('click', function (e) {
             e.preventDefault();
             fetch('/api/deconnexion', { method: 'POST' }).catch(function () {});
@@ -153,10 +191,10 @@
             document.getElementById('nav-dropdown').classList.remove('open');
         });
 
-        charger();
-        chargerPacks();
     </script>
-    <script src="collection.js?v=20270101"></script>
+    <script src="collection.js?v=20270102"></script>
+    <script src="echanges.js?v=20270102"></script>
+    <script>demarrer();</script>
     <script src="retour.js?v=20260829"></script>
     <script src="cloche.js?v=20261225"></script>
     <script src="cadeaux.js?v=20261126b"></script>

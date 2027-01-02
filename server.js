@@ -257,7 +257,7 @@ app.use('/moments', express.static(path.join(__dirname, 'moments')), function (r
 // contient aussi la base de donnees (data/ en production, volume Railway) et le code
 // du serveur. Avant, express.static(__dirname) servait TOUT, base comprise. Seuls les
 // fichiers listes ici sont servis ; tout le reste repond 404.
-const JS_PUBLICS = ['avent', 'cadeaux', 'cloche', 'collection', 'confettis', 'cosmetiques', 'retour', 'sondage', 'theme-saison'];
+const JS_PUBLICS = ['avent', 'cadeaux', 'cloche', 'collection', 'confettis', 'cosmetiques', 'echanges', 'retour', 'sondage', 'theme-saison'];
 function estFichierPublic(chemin) {
     let p;
     try { p = path.posix.normalize(decodeURIComponent(chemin).replace(/\\/g, '/')); } catch (e) { return false; }
@@ -1004,6 +1004,7 @@ function anonymiserCompte(user) {
             'Compte supprimé #' + user.id, new Date().toISOString(), user.id);
         forumDiscord.oublier(user.id);
         avatarCoach.oublier(user.id);
+        collectionAvent.oublierEchanges(user.id);
         db.prepare('DELETE FROM sessions WHERE user_id = ?').run(user.id);
     })();
 
@@ -11117,6 +11118,7 @@ function calculerNotifications(userId) {
         if (notifAvent) notifications.push(notifAvent);
         const notifPacks = collectionAvent.notificationPacks(userId);
         if (notifPacks) notifications.push(notifPacks);
+        try { collectionAvent.notificationsEchanges(userId).forEach(function (n) { notifications.push(n); }); } catch (e) { console.error('[echanges]', e.message); }
         const joueurs = db.prepare("SELECT * FROM players WHERE user_id = ? AND statut = 'valide' ORDER BY type").all(userId);
         joueurs.forEach(function (p) {
             const nom = nomJ(p);
